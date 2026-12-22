@@ -5,11 +5,14 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
+from marketplace.modules.platform.infrastructure.enrollment import PendingOwners
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.postgres import Postgres
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
+from marketplace.modules.platform.presentation.enrollment import install_enrollment
 from marketplace.modules.platform.presentation.http import contract, install
 from marketplace.modules.platform.presentation.sellers import install_sellers
 
@@ -23,10 +26,12 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.4.0")
+app = PlatformAPI(title="Grade Onze", version="0.5.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
-install(app, Stores(Postgres(engine).transaction), local=local)
+postgres = Postgres(engine)
+install(app, Stores(postgres.transaction), local=local)
+install_enrollment(app, Enrollment(PendingOwners(engine), postgres.hasher.hash), local=local)
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
 install_sellers(

@@ -75,3 +75,13 @@ test("a loja homônima em preparação conserva o subdomínio", async ({ page })
   await page.setViewportSize({ width: 320, height: 820 });
   await expect(page).toHaveScreenshot("preparacao-320.png", options);
 });
+
+test("o primeiro acesso mantém o endereço legível e a senha vazia", async ({ page }) => {
+  await page.goto("http://aurora-norte.localhost:5173/primeiro-acesso");
+  await expect(page.getByRole("button", { name: "Aceitar convite" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const options = { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("convite.png", options);
+  await page.setViewportSize({ width: 320, height: 840 });
+  await expect(page).toHaveScreenshot("convite-320.png", options);
+});

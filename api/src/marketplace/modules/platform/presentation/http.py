@@ -8,6 +8,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from ..application.enrollment import InvalidInvite
 from ..application.sellers import (
     AddressUnavailable,
     AlreadyVerified,
@@ -24,6 +25,7 @@ from ..application.stores import (
     Stores,
     UnknownStore,
 )
+from ..domain.password import WeakPassword
 from ..domain.seller import InvalidLabel
 from ..domain.store import InvalidName, Outdated, Store
 
@@ -101,6 +103,8 @@ ERRORS: dict[type[Exception], tuple[int, str, str]] = {
         "delivery_unavailable",
         "Envio indisponível. Confira a caixa de entrada antes de tentar novamente.",
     ),
+    InvalidInvite: (422, "invalid_invite", "Convite inválido, vencido ou já utilizado."),
+    WeakPassword: (422, "weak_password", "Escolha uma frase mais longa e menos previsível."),
     KeyConflict: (409, "key_conflict", "A chave já identifica outra alteração."),
 }
 

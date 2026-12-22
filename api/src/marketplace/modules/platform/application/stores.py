@@ -3,6 +3,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
+from unicodedata import normalize
 from uuid import UUID
 
 from ..domain.store import Store
@@ -90,7 +91,7 @@ class Stores:
 
     def login(self, host: str, email: str, password: str, old: str) -> tuple[str, str]:
         with self.transaction(host) as repo:
-            actor = repo.verify(email.strip().casefold(), password)
+            actor = repo.verify(email.strip().casefold(), normalize("NFC", password))
             if old:
                 repo.end(old)
             token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)

@@ -58,3 +58,13 @@ As duas lojas do ensaio se chamam Aurora. A [nova vitrine em tela larga](../web/
 [Em 320 px](../web/e2e/visual.spec.ts-snapshots/preparacao-320-linux.png), o endereço permanece junto ao nome, antes do desenho. A [jornada](../web/e2e/opening.spec.ts) verifica a resposta do servidor, a ausência de e-mail e da foto da outra loja, o refluxo e o axe. Na volta à Aurora original, a legenda e a imagem precisam aparecer. A primeira asserção de retorno encontrou o mesmo texto na descrição e na legenda. A revisão passou a localizar a legenda e a imagem separadamente.
 
 As duas vitrines da fundação continuam usando sua coleção de demonstração. As outras lojas recebem o estado de preparação até existir a publicação do catálogo. A revisão da administração entre homônimas em F6 e T4 ainda exige demonstração própria.
+
+## Entrega 02 · primeiro acesso
+
+A [entrada da loja](../web/e2e/visual.spec.ts-snapshots/entrar-linux.png) indica o caminho para quem recebeu o primeiro convite. A [tela em computador](../web/e2e/visual.spec.ts-snapshots/convite-linux.png) lembra um ingresso de futebol. No lugar de uma identificação genérica da equipe, o endereço exato fica em destaque. A ilustração original do [estádio](../web/src/features/owner-enrollment/ui/stadium.tsx) usa o azul e o coral do produto. O pôr do sol se move na entrada e o título de confirmação recebe foco ao concluir. A preferência por movimento reduzido mantém ambos estáticos.
+
+Na primeira captura a 320 px apareceram duas barras azuis nas laterais do gramado. A [versão ajustada](../web/e2e/visual.spec.ts-snapshots/convite-320-linux.png) usa a largura disponível e ancora o campo na base do ingresso. A [tela de leitura](../web/e2e/visual.spec.ts-snapshots/leitura-linux.png) explica o limite da permissão sem sugerir à titular que peça acesso a si mesma.
+
+A [jornada no navegador](../web/e2e/enrollment.spec.ts) percorre o convite no Mailpit, a correção de senhas diferentes, a rejeição de um código inválido, o aceite e a autenticação separada. O foco retorna ao campo que precisa de correção. As referências gráficas mostram exclusivamente formulários vazios. O ensaio verifica o HTML inicial, o armazenamento do navegador, a URL, o axe e o refluxo em 320 px. Incluímos a rota no Impeccable. A validação por uma pessoa com leitor de tela continua pendente.
+
+A primeira análise do Impeccable recusou a legenda pequena e em maiúsculas acima de **Primeiro acesso**. Removemos a legenda e aproximamos o ícone do ingresso do endereço que a titular deve conferir. A nova análise nas sete telas terminou sem bloqueios. O aviso já conhecido sobre o detalhe de costura da vitrine continua na folha compartilhada.

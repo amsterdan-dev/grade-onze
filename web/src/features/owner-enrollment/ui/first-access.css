@@ -1,0 +1,147 @@
+.enrollment {
+  display: grid;
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1fr);
+  gap: clamp(40px, 7.4vw, 108px);
+  align-items: center;
+  max-width: 1280px;
+  padding: clamp(38px, 5.4vw, 86px) 6%;
+}
+.entry-pass {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+  background: var(--blue);
+  border-radius: 4px;
+}
+.pass-copy {
+  padding: clamp(28px, 3.4vw, 52px) clamp(24px, 3.4vw, 48px) 0;
+}
+.pass-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 2px dashed #90abf3;
+}
+.pass-label svg {
+  transform: rotate(-12deg);
+  flex-shrink: 0;
+}
+.entry-pass h1 {
+  margin: 0 0 28px;
+  max-width: 7ch;
+  font-size: clamp(3.75rem, 6.7vw, 6.8rem);
+  line-height: 0.9;
+}
+.entry-pass p {
+  font-weight: 700;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.entry-pass .stand {
+  display: block;
+  width: 100%;
+  margin-top: -1%;
+  position: relative;
+  z-index: -1;
+}
+.enrollment section h2 {
+  margin: 0 0 16px;
+  font-size: clamp(2.4rem, 3.9vw, 3.9rem);
+}
+.enrollment section p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 49ch;
+}
+.enrollment label {
+  display: block;
+  margin: 21px 0 7px;
+  font-weight: 700;
+}
+.enrollment input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  font: inherit;
+  background: white;
+  border: 1px solid var(--muted);
+}
+.enrollment input[aria-invalid="true"] {
+  border-color: #92200b;
+}
+.enrollment #invite-length {
+  font-size: 0.9rem;
+  margin-top: 7px;
+}
+.enrollment #invite-error {
+  color: #92200b;
+  font-weight: 700;
+  margin: 16px 0 0;
+}
+.enrollment .actions {
+  margin-top: 28px;
+  gap: 14px 22px;
+  align-items: center;
+}
+.enrollment .actions a {
+  color: var(--blue);
+}
+
+.enrollment .entry-success > svg {
+  color: var(--blue);
+  margin-bottom: 24px;
+}
+.entry-success a {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+}
+.entry-success a:hover {
+  background: var(--ink);
+}
+@media (max-width: 820px) {
+  .enrollment {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 590px;
+    gap: 30px;
+    padding: 28px 5% 48px;
+  }
+  .pass-copy {
+    padding: 24px 6vw 0;
+  }
+  .pass-label {
+    padding-top: 12px;
+  }
+  .entry-pass h1 {
+    margin: 0 0 14px;
+    font-size: clamp(2rem, 10vw, 3.5rem);
+    max-width: none;
+  }
+  .entry-pass p {
+    font-size: 0.95rem;
+  }
+  .entry-pass .stand {
+    max-height: 230px;
+    margin-top: -3%;
+  }
+  .enrollment section h2 {
+    font-size: 2.22rem;
+    margin-bottom: 12px;
+  }
+  .enrollment label {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 490px) {
+  .enrollment .actions {
+    display: grid;
+    gap: 6px;
+  }
+  .enrollment .actions a {
+    justify-self: center;
+  }
+}

@@ -18,8 +18,7 @@ export function ViewerAccess({ busy, logout }: { busy: boolean; logout: () => vo
         Somente leitura
       </h2>
       <p>
-        Você pode consultar a vitrine. Para alterar o nome da loja, peça acesso de edição à pessoa
-        responsável pela equipe.
+        Você pode consultar a vitrine. Para mudar o nome da loja, é preciso ter permissão de edição.
       </p>
       <div className="actions">
         <Link to="/">

@@ -6,8 +6,11 @@ from uuid import UUID
 from review import local_desk
 
 from marketplace.bootstrap.database import database
+from marketplace.modules.platform.application.owner_invites import Invitations
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.domain.review import Verdict
+from marketplace.modules.platform.infrastructure.mail import LocalInbox
+from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 
 
@@ -32,7 +35,10 @@ def main() -> None:
     dossier = desk.inspect(application.protocol)
     result = desk.submit(dossier, "aurora-norte.localhost", "FIC-301200", "aprovar")
     assert result.verdict == Verdict.APPROVE
-    print("Aurora Norte preparada com titular inativa.")
+    operator = OwnerInvites(database("grade_review", "REVIEW_PASSWORD"))
+    invitations = Invitations(operator, LocalInbox(), frozenset([dossier.address]))
+    invitations.send(dossier.protocol, dossier.address)
+    print("Aurora Norte preparada com convite na caixa de teste.")
 
 
 if __name__ == "__main__":
