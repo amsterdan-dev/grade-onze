@@ -69,3 +69,9 @@ O PostgreSQL permite confirmar o efeito local e o resultado da tarefa em uma tra
 Aceita para a entrega 02 com dados fictícios. O fechamento do host e a revogação das sessões fazem parte da mesma transação. A consulta do endereço mantém um bloqueio compartilhado até a conclusão. Isso evita que uma autenticação iniciada durante a suspensão grave uma sessão reutilizável depois da reabertura. A moderação pode aguardar uma consulta em curso. O tempo de autenticação e o volume de operações simultâneas precisam entrar no ensaio de carga.
 
 A [política B4 e D2](suspensao.md) separa as obrigações anteriores da abertura de novas vendas. A causa define o canal de atendimento e o encaminhamento de um link emitido. Reavaliar com a operação antes do piloto e com o adaptador de pagamentos antes de atribuir efeito definitivo a uma expiração.
+
+## ADR 017 · Sessão e revisão do vínculo
+
+Aceita para o perfil da loja. Uma mesma pessoa pode consultar a vitrine de uma confecção e editar a de outra. O [contexto privado](lojas.md) informa a capacidade local e permite encerrar a sessão sem precisar ler o formulário restrito. A consulta não enumera vínculos em outros hosts. O navegador só envia o cookie na origem de destino.
+
+A permissão atual, sozinha, não distingue a devolução de um privilégio da continuidade da delegação. Uma revisão de acesso por vínculo invalida autorizações antigas, mesmo se a função atual tiver o mesmo nome. A sessão é encerrada na mudança e renovada com uma entrada autenticada. A decisão segue a [gestão de sessões](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) e a [autorização por requisição](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html). Reavaliar o modelo ao introduzir convites, transferência de titularidade e autenticação reforçada. Não unificar contas a partir de e-mails coincidentes.

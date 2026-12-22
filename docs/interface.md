@@ -26,3 +26,13 @@ Camisa fictícia do Aurora, criada por geração de imagem para o projeto. O esc
 - O detector de arquivos não cobre o DOM montado. O inicializador de navegador da CLI do Impeccable falhou com o isolamento desta máquina. O [ensaio de revisão](../web/scripts/review.mjs) recebe as páginas públicas renderizadas pelo Playwright com o CSS incorporado, sem scripts nem sessão. A vitrine e a entrada ficaram sem ocorrências bloqueantes. Permaneceu o aviso sobre as listras de costura. A prova automática não cobre a experiência real de um leitor de tela.
 - A primeira integração do Nitro em desenvolvimento devolvia HTML com 404 para `/api/store`. O Nitro participa do build de produção. Em desenvolvimento, o proxy do Vite encaminha a requisição ao serviço correto. A leitura anônima do painel volta a receber 401 e exibe a entrada.
 - Uma resposta privada retida em uma aba chegava depois de outra encerrar a sessão. A regressão agora exige que ambas exibam a entrada e que o campo de edição desapareça. A comunicação entre abas transmite somente que a sessão mudou.
+
+## Entrega 02 · leitura do perfil
+
+[Referência de Maré a 320 px](../web/e2e/visual.spec.ts-snapshots/leitura-linux.png). A tela mantém o endereço no cabeçalho azul. O olho acompanha a indicação textual de somente leitura. O painel explica a quem pedir permissão e permite visitar a vitrine ou sair. A entrada curta do texto usa Motion e respeita a preferência de movimento reduzido. O botão shadcn/ui usa a ação secundária da biblioteca e mantém o foco visível.
+
+Na versão anterior, a pessoa autenticada sem permissão de edição voltava ao formulário de entrada e não tinha como sair. A jornada do Chromium falhou ao procurar o estado de leitura. O teste em `./dev ui-check` parte do painel de Aurora com um rascunho, visita a Maré e usa o teclado para entrar e sair. Verifica o refluxo, as regras de acessibilidade do axe e a ausência de requisição às configurações de edição da Maré. O Impeccable também examina o HTML do painel de leitura, após autenticação no ambiente descartável.
+
+O outro cenário atrasa a resposta de uma alteração até depois da saída e de uma nova entrada em outra aba. O resultado antigo não deve substituir a mensagem ou o rascunho da nova sessão. A revisão da administração da plataforma e a prova de homônimas seguem pendentes. Esta verificação não substitui testes com leitor de tela real.
+
+Revisão de 22/12/2026. No recorte de 320 px, conferimos a separação entre o endereço, o nível de acesso, a ação de navegar e a ação de sair. O Impeccable analisou as três páginas. Cada uma carrega a mesma folha de estilos e recebeu o mesmo aviso sobre as listras da vitrine. O detalhe de costura não ocupa a área de leitura. Mantivemos a decisão visual da fundação.

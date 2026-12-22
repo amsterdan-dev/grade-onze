@@ -2,7 +2,7 @@
 
 Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
 
-**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. O produto ainda não recebe compras reais.
+**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). O produto ainda não recebe compras reais.
 
 ## Por que uma grade importa
 
@@ -27,5 +27,7 @@ Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, a
 [Produto](PRODUCT.md) · [Design e referências do CSS Design Awards](DESIGN.md) · [Confecção e administração no celular e no desktop](docs/interface.md)
 
 ![Vitrine do Aurora com a camisa azul da coleção Orla](web/e2e/visual.spec.ts-snapshots/aurora-linux.png)
+
+No [painel da Maré a 320 px](web/e2e/visual.spec.ts-snapshots/leitura-linux.png), a mesma tipografia distingue o endereço da loja e a permissão de leitura. A pessoa pode voltar à vitrine ou encerrar a sessão pelo teclado. A área de edição só aparece depois da confirmação do acesso pela API.
 
 [Créditos de componentes](THIRD_PARTY.md)

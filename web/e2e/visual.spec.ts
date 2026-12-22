@@ -23,3 +23,20 @@ test("a vitrine e a entrada preservam a hierarquia visual", async ({ page }) => 
     maxDiffPixelRatio: 0.002,
   });
 });
+
+test("o painel de leitura identifica a loja a 320 px", async ({ page }) => {
+  const password = process.env.DEMO_PASSWORD;
+  if (!password) throw new Error("Falta a senha descartável do teste");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("http://mare.localhost:5173/painel");
+  await page.getByLabel("E-mail").fill("lia@example.test");
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar na loja" }).click();
+  await expect(page.getByRole("heading", { name: "Somente leitura" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("leitura.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});

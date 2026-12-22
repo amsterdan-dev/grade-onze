@@ -35,3 +35,19 @@ test("consultas com o mesmo recurso variam por loja e acesso", () => {
   expect(original).not.toEqual(scoped("mare.localhost", "public", resource));
   expect(original).not.toEqual(scoped("aurora.localhost", "private", resource));
 });
+
+test("a leitura de sessão devolve o host e o papel sem identificar a conta", () => {
+  const contract = JSON.parse(spec);
+  const operation = contract.paths["/api/session"].get;
+  expect(operation.operationId).toBe("readSession");
+  expect(operation.security).toEqual([{ StoreSession: [] }]);
+  expect(Object.keys(contract.components.schemas.SessionContext.properties).sort()).toEqual([
+    "csrf",
+    "host",
+    "role",
+  ]);
+  expect(contract.components.schemas.SessionContext.properties.role.enum).toEqual([
+    "editor",
+    "viewer",
+  ]);
+});

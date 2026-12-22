@@ -154,3 +154,81 @@ test("uma resposta privada atrasada não reaparece após sair na aba vizinha", a
   await expect(other.getByLabel("Senha")).toBeVisible();
   await expect(other.getByLabel("Nome público")).toHaveCount(0);
 });
+
+test("a mesma pessoa muda de host sem levar o rascunho ou a permissão", async ({ page }) => {
+  await login(page);
+  await page.getByLabel("Nome público").fill("Rascunho da Aurora");
+  const privateReads: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.hostname === "mare.localhost" && url.pathname === "/api/store")
+      privateReads.push(request.method());
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("http://mare.localhost:5173/painel");
+  await expect(page.getByLabel("E-mail")).toBeVisible();
+  await page.getByLabel("E-mail").fill("lia@example.test");
+  const password = process.env.DEMO_PASSWORD;
+  if (!password) throw new Error("Falta a senha descartável do teste");
+  await page.getByLabel("Senha").fill(password);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Somente leitura" })).toBeVisible();
+  await expect(page.getByText("mare.localhost", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Nome público")).toHaveCount(0);
+  await expect(page.getByLabel("Senha")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await accessible(page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Somente leitura" })).toBeVisible();
+  await page.getByRole("button", { name: "Sair", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("E-mail")).toBeVisible();
+  expect(privateReads).toEqual([]);
+  await page.goBack();
+  await expect(page.getByLabel("Nome público")).toBeVisible();
+  await expect(page.getByLabel("Nome público")).not.toHaveValue("Rascunho da Aurora");
+  await expect(page.getByText("aurora.localhost", { exact: true })).toBeVisible();
+});
+
+test("o retorno da edição não escreve na sessão que entrou depois", async ({ page, context }) => {
+  await login(page);
+  const next = await context.newPage();
+  await next.goto("/painel");
+  await expect(next.getByLabel("Nome público")).toBeVisible();
+  const name = await page.getByLabel("Nome público").inputValue();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let accepted!: () => void;
+  const committed = new Promise<void>((resolve) => {
+    accepted = resolve;
+  });
+  await page.route("**/api/store", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    accepted();
+    await held;
+    await route.fulfill({ response });
+  });
+  await page.getByLabel("Nome público").fill(name + "  ");
+  await page.getByRole("button", { name: "Salvar nome" }).click();
+  await committed;
+  const completed = page.waitForResponse(
+    (reply) => reply.request().method() === "PATCH" && reply.url().endsWith("/api/store"),
+  );
+  try {
+    await next.getByRole("button", { name: "Sair" }).click();
+    await expect(page.getByLabel("Senha")).toBeVisible();
+    await login(next);
+    await expect(page.getByLabel("Nome público")).toBeVisible();
+    await page.getByLabel("Nome público").fill("Nova escalação");
+  } finally {
+    release();
+  }
+  await (await completed).finished();
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  await expect(page.getByLabel("Nome público")).toHaveValue("Nova escalação");
+  await expect(page.getByRole("status")).not.toContainText("Alteração confirmada");
+});

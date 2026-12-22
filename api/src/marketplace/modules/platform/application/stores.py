@@ -97,6 +97,10 @@ class Stores:
             repo.start(actor, token, csrf)
             return token, csrf
 
+    def current(self, host: str, token: str) -> Session:
+        with self.transaction(host) as repo:
+            return repo.session(token)
+
     def logout(self, host: str, token: str, csrf: str) -> None:
         with self.transaction(host) as repo:
             session = repo.session(token)

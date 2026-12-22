@@ -1,5 +1,5 @@
 import re
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, FastAPI, Header, Request, Response
@@ -35,6 +35,11 @@ class Credentials(BaseModel):
 
 class SessionInfo(BaseModel):
     csrf: str
+
+
+class SessionContext(SessionInfo):
+    host: str
+    role: Literal["editor", "viewer"]
 
 
 class Name(BaseModel):
@@ -131,6 +136,20 @@ def install(app: FastAPI, stores: Stores, *, local: bool) -> None:
     def storefront(request: Request) -> Name:
         return Name(name=stores.storefront(hostname(request)))
 
+    @router.get(
+        "/session",
+        operation_id="readSession",
+        responses={401: {"model": Problem}, 404: {"model": Problem}},
+    )
+    def current_session(request: Request) -> SessionContext:
+        host = hostname(request)
+        session = stores.current(host, token(request))
+        return SessionContext(
+            host=host,
+            role="editor" if session.can_edit else "viewer",
+            csrf=session.csrf,
+        )
+
     @router.post("/session", operation_id="startSession", responses=errors)
     def login(request: Request, credentials: Credentials, response: Response) -> SessionInfo:
         sid, csrf = stores.login(
@@ -199,7 +218,7 @@ def contract(app: FastAPI) -> dict[str, Any]:
     }
     for path, operations in schema["paths"].items():
         for verb, operation in operations.items():
-            if path == "/api/store" or (path == "/api/session" and verb == "delete"):
+            if path == "/api/store" or (path == "/api/session" and verb in {"get", "delete"}):
                 operation["security"] = [{"StoreSession": []}]
             for response in operation["responses"].values():
                 content = response.get("content", {})
