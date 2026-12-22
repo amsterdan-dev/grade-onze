@@ -220,6 +220,59 @@ def seed_listings(db: Connection) -> None:
     )
 
 
+def grant_checkout(db: Connection) -> None:
+    if os.getenv("ENVIRONMENT") not in {"test", "development"} or not os.getenv("REVIEW_PASSWORD"):
+        return
+    if db.scalar(text("SELECT to_regclass('public.carts') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION cart_shop(uuid,text,text,text,text),
+                cart_lock(uuid,uuid,uuid), cart_write(uuid,uuid,uuid,bigint,jsonb),
+                cart_replay(uuid,uuid,uuid), cart_record(uuid,uuid,uuid,jsonb,jsonb)
+            TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.payment_orders') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION payment_open(uuid,uuid,bigint,uuid),
+                payment_read(uuid,uuid),payment_adjust(uuid,uuid,uuid,bigint,text,uuid,integer),
+                payment_retry(uuid,uuid,uuid),
+                payment_simulate(uuid,uuid,text,uuid,uuid,uuid,uuid,bigint)
+            TO grade_app
+        """)
+        )
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION payment_read(uuid,uuid),payment_suspend(uuid,uuid,boolean),
+                payment_simulate(uuid,uuid,text,uuid,uuid,uuid,uuid,bigint)
+            TO grade_worker
+        """)
+        )
+
+    if db.scalar(text("SELECT to_regclass('public.direct_orders') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION order_operation(uuid,uuid,boolean,text,uuid,jsonb),
+                order_record(uuid,uuid,boolean,text,uuid,jsonb,uuid),
+                create_direct_order(uuid,uuid,uuid,uuid,bigint,jsonb,timestamptz),
+                order_page(uuid,uuid,boolean,uuid,uuid,uuid,boolean),
+                cancel_direct_units(uuid,uuid,uuid,uuid,integer,uuid)
+            TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.stock_allocations') IS NOT NULL")):
+        db.execute(text("GRANT EXECUTE ON FUNCTION stock_reserve(uuid,uuid,uuid) TO grade_app"))
+    if db.scalar(
+        text("SELECT to_regprocedure('public.payment_reconciliation(uuid,date)') IS NOT NULL")
+    ):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION payment_reconciliation(uuid,date) TO grade_worker
+        """)
+        )
+
+
 def seed() -> None:
     hasher = PasswordHasher()
     with database("grade_schema", "MIGRATION_PASSWORD").begin() as db:
@@ -297,6 +350,7 @@ def seed() -> None:
             seed_listings(db)
         seed_purchases(db)
         seed_catalog(db, hasher)
+        grant_checkout(db)
 
 
 if __name__ == "__main__":

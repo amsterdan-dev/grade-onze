@@ -38,6 +38,14 @@ A partir de `0002_tasks`, `./dev up` acrescenta ao `.env` as credenciais locais 
 
 ## Ensaio T10
 
+Na entrega 03, use `sh scripts/t10.sh` na raiz de um clone confiável. O [script](../scripts/t10.sh) usa o commit local em `HEAD` e ignora edições pendentes. Reserva um diretório em `/tmp` com espaço no nome, clona sem vínculos físicos com o original e cria duas branches locais de ensaio. Usa um projeto Compose exclusivo, um novo `.env` e portas dinâmicas em `127.0.0.1`. Se as faixas automáticas estiverem esgotadas, informe em `T10_SUBNET` uma faixa livre para esse ensaio. A revisão B precisa de acesso aos registros de pacotes para gerar os lockfiles e reconstruir as imagens.
+
+Na primeira passagem por A, a [prova por HTTP](../scripts/t10_order.py) edita Aurora para Orla Onze, compra uma camisa e simula o pagamento. Em A → B → A, `./dev up` reutiliza o PostgreSQL. O script compara os manifestos e os lockfiles com as versões instaladas nos serviços em execução. Também confere o contrato servido, executa `./dev contract-check` e verifica a versão no cliente Orval. A primeira passagem também chama `./dev reconcile` para a venda da Aurora e para um dia sem movimentos da Maré. A versão do contrato ganha o sufixo `-t10` apenas em B. O resumo do nome, revisão, ETag e recibo inteiro precisa permanecer idêntico, com pagamento confirmado e estoque comprometido. Não há cotação, cobrança ou envio real.
+
+Ao sair, o script encerra somente o projeto de ensaio e remove o clone temporário. Se a limpeza pelo Compose falhar, preserve o diretório e confira o identificador exibido antes de intervir. A compilação pode manter camadas no cache do Docker. O ensaio é local e sob demanda.
+
+### Roteiro manual da fundação
+
 Em um clone descartável com espaço no caminho, criar duas branches de ensaio a partir da mesma base. Na segunda, variar Ruff de 0.17.8 para 0.17.7 e clsx de 2.1.1 para 2.1.0. Para reproduzir, editar a versão de Ruff no manifesto e gerar os dois lockfiles usando as imagens de desenvolvimento já construídas na primeira branch.
 
 ```sh

@@ -305,3 +305,24 @@ def test_listing_review_is_restricted_to_the_operator_and_excludes_drafts() -> N
     assert models["ListingAnswer"]["properties"]["credential"]["writeOnly"]
     assert set(models["ListingReview"]["properties"]) == {"items", "next_after", "receipt"}
     assert "held" not in models["PublicOffer"]["properties"]
+
+
+def test_order_contract_distinguishes_read_and_conscious_financial_writes() -> None:
+    routes = app.openapi()["paths"]
+    assert "security" not in routes["/api/shop"]["get"]
+    for path in (
+        "/api/cart",
+        "/api/orders",
+        "/api/orders/{order_id}/events",
+        "/api/orders/{order_id}/adjustments",
+    ):
+        for verb, operation in routes[path].items():
+            assert operation["security"] == [{"StoreSession": []}]
+            headers = {
+                item["name"].lower() for item in operation["parameters"] if item["in"] == "header"
+            }
+            assert "x-csrf-token" in headers
+            if verb == "post":
+                assert "idempotency-key" in headers
+                assert "409" in operation["responses"]
+    assert "202" in routes["/api/orders/{order_id}/adjustments"]["post"]["responses"]

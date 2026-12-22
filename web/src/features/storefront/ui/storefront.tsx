@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
@@ -32,86 +34,96 @@ function Collection({ name, host }: { name: string; host: string }) {
     });
   }
   return (
-    <main className={enabled ? "pitch with-offer" : "pitch"} data-coast={!home}>
-      <article>
-        <p className="club">{name}</p>
-        <h1 ref={head} tabIndex={-1}>
-          {selected ? (
-            <>
-              Fora
-              <br />
-              de <em>casa.</em>
-            </>
-          ) : home ? (
-            <>
-              Azul da
-              <br />
-              primeira
-              <br />
-              <em>à última.</em>
-            </>
+    <>
+      <main className={enabled ? "pitch with-offer" : "pitch"} data-coast={!home}>
+        <article>
+          <p className="club">{name}</p>
+          <h1 ref={head} tabIndex={-1}>
+            {selected ? (
+              <>
+                Fora
+                <br />
+                de <em>casa.</em>
+              </>
+            ) : home ? (
+              <>
+                Azul da
+                <br />
+                primeira
+                <br />
+                <em>à última.</em>
+              </>
+            ) : (
+              <>
+                O mar
+                <br />
+                entra em
+                <br />
+                <em>campo.</em>
+              </>
+            )}
+          </h1>
+          <p className="copy">
+            {selected
+              ? "Escolha um dos tamanhos da grade desta camisa. A ilustração representa o modelo visitante da coleção Orla."
+              : home
+                ? "O desenho das ondas no tecido e o sol no peito. A camisa titular leva a orla para o campo."
+                : "A gola clara acompanha o desenho das ondas. Uma camisa para quem joga perto do mar."}
+          </p>
+          {offer ? (
+            <div className="offer-price">
+              <h2>{offer.name}</h2>
+              <strong>{price(offer.unit_cents)}</strong>
+            </div>
           ) : (
-            <>
-              O mar
-              <br />
-              entra em
-              <br />
-              <em>campo.</em>
-            </>
+            <div className="details">
+              Coleção Orla <strong>2027</strong>
+            </div>
           )}
-        </h1>
-        <p className="copy">
-          {selected
-            ? "Escolha um dos tamanhos da grade desta camisa. A ilustração representa o modelo visitante da coleção Orla."
-            : home
-              ? "O desenho das ondas no tecido e o sol no peito. A camisa titular leva a orla para o campo."
-              : "A gola clara acompanha o desenho das ondas. Uma camisa para quem joga perto do mar."}
-        </p>
-        {offer ? (
-          <div className="offer-price">
-            <h2>{offer.name}</h2>
-            <strong>{price(offer.unit_cents)}</strong>
-          </div>
-        ) : (
-          <div className="details">
-            Coleção Orla <strong>2027</strong>
-          </div>
-        )}
-      </article>
-      <figure>
-        {selected ? (
-          <Visitor />
-        ) : (
-          <motion.img
-            initial={false}
-            whileHover={reduced ? {} : { scale: 1.035 }}
-            transition={reduced ? motionPolicy.reduced : motionPolicy.panel}
-            alt="Camisa azul com ondas em relevo, gola creme e escudo de sol sobre o mar"
-            src="/images/aurora-720.webp"
-            srcSet="/images/aurora-360.webp 360w, /images/aurora-720.webp 720w, /images/aurora-1122.webp 1122w"
-            sizes="(max-width:750px) 100vw, 52vw"
-            fetchPriority="high"
-            width={1122}
-            height={1402}
+        </article>
+        <figure>
+          {selected ? (
+            <Visitor />
+          ) : (
+            <motion.img
+              initial={false}
+              whileHover={reduced ? {} : { scale: 1.035 }}
+              transition={reduced ? motionPolicy.reduced : motionPolicy.panel}
+              alt="Camisa azul com ondas em relevo, gola creme e escudo de sol sobre o mar"
+              src="/images/aurora-720.webp"
+              srcSet="/images/aurora-360.webp 360w, /images/aurora-720.webp 720w, /images/aurora-1122.webp 1122w"
+              sizes="(max-width:750px) 100vw, 52vw"
+              fetchPriority="high"
+              width={1122}
+              height={1402}
+            />
+          )}
+          <figcaption className={selected ? "shirt-code" : undefined}>
+            <b>{offer?.sku ?? "01"}</b> / {selected ? "Ilustração" : "Camisa titular"}
+          </figcaption>
+        </figure>
+        {enabled && <Purchase offer={offer} name={name} host={host} />}
+        {enabled && (
+          <Rack
+            items={shirts}
+            current={selected?.id}
+            choose={choose}
+            primary={Boolean(data.offer)}
+            more={groups.hasNextPage}
+            busy={groups.isFetching}
+            failed={groups.isError}
+            load={() => void (groups.hasNextPage ? groups.fetchNextPage() : groups.refetch())}
           />
         )}
-        <figcaption className={selected ? "shirt-code" : undefined}>
-          <b>{offer?.sku ?? "01"}</b> / {selected ? "Ilustração" : "Camisa titular"}
-        </figcaption>
-      </figure>
-      {enabled && <Purchase offer={offer} name={name} host={host} />}
+      </main>
       {enabled && (
-        <Rack
-          items={shirts}
-          current={selected?.id}
-          choose={choose}
-          primary={Boolean(data.offer)}
-          more={groups.hasNextPage}
-          busy={groups.isFetching}
-          failed={groups.isError}
-          load={() => void (groups.hasNextPage ? groups.fetchNextPage() : groups.refetch())}
-        />
+        <footer className="shop-launch">
+          <span>Coleção Orla · {host}</span>
+          <Link to="/loja">
+            Personalizar minha camisa <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </footer>
       )}
-    </main>
+    </>
   );
 }

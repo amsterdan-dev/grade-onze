@@ -9,6 +9,7 @@ export function publicRequest(path: string, init: RequestInit): Promise<Response
     ((stores.includes(host) &&
       (path === "/api/storefront" ||
         path === "/api/display-offer" ||
+        path === "/api/shop" ||
         path === "/api/collection")) ||
       (host === process.env.MARKETPLACE_HOST && path === "/api/seller-intake"));
   if (!allowed || init.method !== "GET") throw new Error("Loja indisponível");

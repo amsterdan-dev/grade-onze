@@ -146,3 +146,22 @@ A [jornada com chave virtual](../web/e2e/listings.ts) compara a vitrine e o pain
 Na vitrine, a aproximação da camisa ao mover o ponteiro convida a examinar a peça. A entrada de 8 px em 220 ms situa o painel e o diálogo sobre a página anterior. A preferência por movimento reduzido elimina o deslocamento e a aproximação. A confirmação segue acessível pelo teclado nas duas configurações.
 
 O [Impeccable](../web/scripts/review.mjs) examinou 21 estados, incluindo fila, diálogo de retenção e painel com a publicação bloqueada. Não detectou antipadrões. Houve um aviso por estado sobre as mesmas listras da marca. Preservamos a identificação visual. A leitura com tecnologia assistiva real ainda precisa de revisão humana.
+
+## Entrega 03 · Venda direta
+
+A [vitrine de personalização](vitrine.md) usa três desenhos vetoriais originais do Grade Onze. [Azul](../web/public/images/shop/blue.svg), [verde](../web/public/images/shop/green.svg) e [branca](../web/public/images/shop/white.svg) compartilham a grade. A escolha escrita identifica o SKU mesmo quando a imagem atrasa ou falha. O servidor entrega a coleção e o guia de medidas antes de o React assumir os controles. A estampa é texto no SVG, sem carregar imagens enviadas pela cliente.
+
+| Tarefa | Celular | Tela larga | Conferência |
+| --- | --- | --- | --- |
+| Comparar a prévia com a seleção | [320 px](../web/e2e/visual.spec.ts-snapshots/venda-direta-320-linux.png) | [1440 px](../web/e2e/visual.spec.ts-snapshots/venda-direta-1440-linux.png) | Código, tamanho M, nome ANA e número 10. Cada referência seleciona uma cor |
+| Conferir pedido e saldo | [320 px](../web/e2e/visual.spec.ts-snapshots/extrato-320-linux.png) | [1440 px](../web/e2e/visual.spec.ts-snapshots/extrato-1440-linux.png) | Número, peças, situação do recebimento, ajuste e valores em reais |
+
+No [ensaio da vitrine](../web/e2e/shop.spec.ts), a página sem JavaScript conserva o preço e o guia. Uma resposta de imagem antiga não troca a cor selecionada. Ao digitar antes da hidratação, o primeiro protótipo perdia o tamanho. A página agora libera a seleção junto com seus eventos. O cabeçalho indica a loja atual e a troca de conta desfaz a visualização privada.
+
+Na [jornada de pedido](../web/e2e/orders.spec.ts), o teclado conduz a revisão, a recuperação e o extrato. O foco acompanha o título e uma região de estado informa o andamento. A entrada de 8 px da área do pedido desaparece com a preferência por movimento reduzido. O Axe detectou a diferença entre o texto de perda de resposta e o nome acessível do botão. O nome agora começa com o texto visível e inclui a referência do ajuste.
+
+Os [cenários de revisão com Impeccable](../web/scripts/review.mjs) acrescentam a prévia e o extrato nas duas larguras. As referências têm valores fixos e não enviam compras. As provas transacionais usam a API e o banco descartável. A conferência assistida com leitor de tela real permanece pendente.
+
+Na primeira avaliação dos quatro estados, o Impeccable apontou nove problemas. O título do recibo repetia o endereço que já aparecia no cabeçalho. A estampa herdava uma cor clara na área de fundo claro. A tinta passou a ser própria do desenho, com contorno escuro sobre tecido azul ou verde e contorno branco sobre tecido claro. O texto da seleção permanece legível mesmo sem a foto. O cabeçalho e a confirmação de escolha receberam espaçamento explícito. O [Dockerfile](../web/Dockerfile) do navegador separa a cópia de dependências e das fontes para permitir reaproveitar a primeira camada durante a revisão das telas.
+
+Na repetição de 22/12/2026, Codex conferiu as quatro referências e o Impeccable registrou zero antipadrões nos 25 estados. Cada estado manteve um aviso pelas listras da marca, já documentadas na revisão da etapa anterior. A leitura das cores, dos tamanhos e dos valores tem identificação textual independente da decoração.

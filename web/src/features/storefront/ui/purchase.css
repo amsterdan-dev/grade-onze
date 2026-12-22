@@ -263,3 +263,26 @@
     width: 100%;
   }
 }
+
+.shop-launch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 5%;
+  background: var(--ink);
+  color: white;
+  border-top: 5px solid var(--coral);
+  overflow-wrap: anywhere;
+}
+.shop-launch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 800 clamp(1.4rem, 3vw, 2.25rem)/1.1 var(--display);
+  text-transform: uppercase;
+}
+.shop-launch a:is(:hover, :focus-visible) {
+  border-color: var(--coral);
+}

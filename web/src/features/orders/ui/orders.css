@@ -1,0 +1,236 @@
+.orders,
+.sale-resume {
+  margin: clamp(24px, 4vw, 70px) 5%;
+  overflow-wrap: anywhere;
+}
+:is(.orders, .sale-resume)[data-store="mare.localhost"] {
+  --blue: #005647;
+}
+.orders h1,
+.orders h2,
+.orders h3,
+.sale-resume strong,
+.sale-total {
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-weight: 800;
+  line-height: 1.03;
+}
+.orders h1 {
+  font-size: clamp(2.9rem, 6vw, 6.8rem);
+  margin: 8px 0 26px;
+}
+.orders h2,
+.sale-resume strong {
+  font-size: clamp(1.9rem, 3vw, 3.2rem);
+}
+.orders h3 {
+  font-size: 1.7rem;
+}
+.sale-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  gap: clamp(24px, 6vw, 100px);
+  align-items: start;
+}
+.sale-references,
+.sale-review-heading {
+  border-top: 3px solid var(--ink);
+  padding-top: 18px;
+}
+.sale-references p:nth-child(2) {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin: 6px 0;
+}
+.sale-pieces,
+.sale-history {
+  list-style: none;
+  padding-left: 0;
+  margin: 22px 0;
+}
+.sale-pieces li,
+.sale-history li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid #abb4c1;
+  padding: 20px 0;
+}
+.sale-pieces li > div {
+  display: grid;
+  gap: 3px;
+}
+.sale-pieces bdi {
+  font: 800 1.65rem/1 var(--display);
+  color: var(--blue);
+}
+.line-color {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 80px;
+  border: 1px solid var(--ink);
+  font: 800 2.35rem/1 var(--display);
+  background: var(--ink);
+  color: white;
+  box-shadow: inset 0 5px var(--coral);
+}
+.line-color.blue {
+  background: #183ea8;
+}
+.line-color.green {
+  background: #005647;
+}
+.line-color.white {
+  background: white;
+  color: var(--ink);
+}
+.sale-pieces span:not(.line-color),
+.sale-summary {
+  color: var(--muted);
+}
+.sale-sums {
+  border-top: 2px solid currentColor;
+  padding-top: 12px;
+  margin: 20px 0;
+}
+.sale-sums > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.sale-sums dd {
+  font-weight: 750;
+}
+.sale-sums .sale-total {
+  border-top: 1px dashed currentColor;
+  margin-top: 16px;
+  padding-top: 16px;
+  font-size: clamp(1.55rem, 2.4vw, 2.3rem);
+}
+.sale-ticket {
+  background: var(--ink);
+  color: white;
+  border-top: 8px solid var(--coral);
+  padding: clamp(18px, 2.8vw, 42px);
+  min-width: 0;
+}
+.sale-ticket h2 {
+  margin: 10px 0 22px;
+}
+.sale-ticket h2 svg {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--coral);
+}
+.sale-ticket p {
+  margin: 8px 0;
+}
+.sale-ticket .label {
+  color: white;
+}
+.sale-claim {
+  border-top: 1px dashed white;
+  margin: 16px 0;
+  padding-top: 16px;
+}
+.sale-ticket :is(select, label),
+.adjustment-form label {
+  display: block;
+  width: 100%;
+}
+.sale-ticket select,
+.adjustment-form input {
+  font: inherit;
+  min-height: 48px;
+  background: white;
+  color: var(--ink);
+  padding: 8px 12px;
+  margin: 6px 0 12px;
+  width: 100%;
+  border: 1px solid var(--ink);
+}
+.sale-ticket select:focus-visible {
+  outline-color: white;
+}
+.sale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+}
+.orders .action,
+.sale-resume .action {
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+  max-width: 100%;
+  padding: 12px 18px;
+}
+.sale-ticket .action {
+  width: 100%;
+  border-color: white;
+  color: white;
+  background: transparent;
+}
+.sale-ticket .action.primary {
+  background: white;
+  color: var(--ink);
+}
+.sale-ticket .action:hover:enabled {
+  background: #d8e4ff;
+  color: var(--ink);
+}
+.sale-ticket .action:focus-visible {
+  outline-color: var(--coral);
+}
+.sale-notice:not(:empty),
+.sale-resume,
+.adjustment-form {
+  border-left: 5px solid var(--blue);
+  background: white;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.sale-resume p,
+.adjustment-form p {
+  margin: 12px 0;
+}
+.sale-history li {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.sale-history h2 {
+  font-size: 2.1rem;
+  margin: 6px 0;
+}
+.sale-history strong {
+  font: 800 2rem/1 var(--display);
+  color: var(--blue);
+}
+@media (max-width: 800px) {
+  .sale-layout,
+  .sale-history li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sale-pieces li {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+  .line-color {
+    width: 45px;
+    height: 60px;
+    font-size: 1.8rem;
+  }
+  .sale-pieces li > strong {
+    grid-column: 2;
+  }
+  .sale-actions .action {
+    width: 100%;
+  }
+}

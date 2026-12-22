@@ -5,20 +5,32 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.integrations.carts import StoreCarts
 from marketplace.integrations.catalog import StoreCatalog
+from marketplace.integrations.orders import StoreOrders
 from marketplace.integrations.purchases import StorePurchases
+from marketplace.modules.commerce.application.carts import Carts
 from marketplace.modules.commerce.application.catalog import CatalogDenied, CatalogService
+from marketplace.modules.commerce.application.orders import DirectSales, MissingOrder
 from marketplace.modules.commerce.application.purchases import (
     BuyerDenied,
     Purchases,
     ReusedOperation,
 )
+from marketplace.modules.commerce.domain.cart import CartConflict, InvalidCart
 from marketplace.modules.commerce.domain.catalog import CatalogConflict, InvalidCatalog
+from marketplace.modules.commerce.domain.order import OrderConflict
 from marketplace.modules.commerce.domain.purchase import InvalidSelection, OfferChanged
+from marketplace.modules.commerce.infrastructure.carts import CartRepository
 from marketplace.modules.commerce.infrastructure.catalog import CatalogRepository
+from marketplace.modules.commerce.infrastructure.orders import OrderRepository
 from marketplace.modules.commerce.infrastructure.postgres import PurchaseRepository
+from marketplace.modules.commerce.presentation.carts import install_carts
 from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
+from marketplace.modules.commerce.presentation.orders import install_orders
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
+from marketplace.modules.inventory.public import StockConflict
+from marketplace.modules.payments.public import FinanceConflict
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.listings import Listings
 from marketplace.modules.platform.application.moderation import Moderation
@@ -60,13 +72,19 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.14.0")
+app = PlatformAPI(title="Grade Onze", version="0.15.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
 ERRORS.update(
     {
+        MissingOrder: (404, "order_missing", "Pedido indisponível nesta loja."),
+        OrderConflict: (409, "order_conflict", "Confira o pedido, os itens e o valor atual."),
+        FinanceConflict: (409, "finance_conflict", "Confira o saldo e a situação da tentativa."),
+        StockConflict: (409, "stock_conflict", "A quantidade disponível mudou. Confira a grade."),
+        CartConflict: (409, "cart_conflict", "O carrinho mudou. Confira os itens e o total."),
+        InvalidCart: (422, "invalid_cart", "Confira a peça, a estampa e as condições."),
         CatalogDenied: (403, "catalog_denied", "Sem acesso ao catálogo desta loja."),
         CatalogConflict: (409, "catalog_conflict", "Confira a revisão atual do catálogo."),
         InvalidDecision: (
@@ -107,6 +125,24 @@ purchase_store = StorePurchases(engine, access, PurchaseRepository)
 install_purchases(
     app,
     Purchases(purchase_store.transaction),
+    enabled=testing and central == "central.localhost",
+    cookie="grade_dev" if local else "__Host-grade",
+    host=hostname,
+    mutation_host=lambda request: require_origin(request, local=local),
+    problem=Problem,
+)
+install_carts(
+    app,
+    Carts(StoreCarts(engine, access, CartRepository).transaction),
+    enabled=testing and central == "central.localhost",
+    cookie="grade_dev" if local else "__Host-grade",
+    host=hostname,
+    mutation_host=lambda request: require_origin(request, local=local),
+    problem=Problem,
+)
+install_orders(
+    app,
+    DirectSales(StoreOrders(engine, access, OrderRepository, CartRepository).transaction),
     enabled=testing and central == "central.localhost",
     cookie="grade_dev" if local else "__Host-grade",
     host=hostname,
