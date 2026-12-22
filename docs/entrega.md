@@ -72,3 +72,16 @@ Guarde os dois relatórios de entrega e confira as respectivas somas do manifest
 ```
 
 Exigir falha nas três primeiras e sucesso na última. O verificador real compara os arquivos de digest com o manifesto selado antes do download e da migração. Verifica ainda as atestações e os IDs de configuração em execução. Essas verificações não autorizam tráfego real.
+
+## I7 · Migração sob disputa
+
+A primeira alteração da estrutura de uma tabela existente é a adição do motivo de suspensão na revisão `0003_suspension`. Para repetir a disputa, execute `./dev restore-test` no clone com histórico. Se o Git não contiver `f48f790` em um clone raso, use `git fetch --unshallow origin`. A CI do job Integration obtém o histórico. A construção da versão anterior usa o Dockerfile e os arquivos do Git desse commit, com as dependências fixadas. Nenhuma porta é publicada.
+
+1. Preparar `0002_tasks` com dados fictícios e iniciar a API anterior. Aquecer as duas vitrines. Conferir que não existe API candidata recebendo tráfego.
+2. Manter `ACCESS SHARE` em `store_hosts` e iniciar a migração em processo separado. Esperar pelo pedido de `AccessExclusiveLock` ainda não concedido em `pg_locks`. Disparar seis consultas HTTP distribuídas entre Aurora e Maré.
+3. Esperar código 75 e conferir que nem a revisão nem a coluna mudaram. A meta deste ensaio local é zero erro e menos de 400 ms **em cada consulta**. É uma verificação curta do bloqueio. O ensaio de capacidade com catálogo e a janela operacional da entrega 07 continuam pendentes.
+4. Liberar a transação, executar a correção e repetir a mesma migração. Conferir o identificador da versão e a transação que gravou a linha de `alembic_version`. A segunda passagem não deve gravar outra versão. Consultar ambas as lojas com o processo anterior. Só depois seguir com a integração e a restauração.
+
+O lançador de migração limita a operação a 20 s no contêiner Linux. Na transação, o PostgreSQL limita a espera por bloqueio a 180 ms, uma instrução a 5 s e a transação a 15 s. São limites do ensaio inicial, sujeitos à medição em dados representativos. Consulte os [tempos do PostgreSQL](https://www.postgresql.org/docs/current/runtime-config-client.html) e os [bloqueios de tabela](https://www.postgresql.org/docs/current/explicit-locking.html).
+
+Em caso de disputa, manter o conjunto anterior sem promover os novos processos. Verificar a revisão e identificar o responsável pela transação em andamento. Não encerrar sessões alheias. Repetir após a liberação. Um timeout durante o commit exige verificar o estado persistido antes de agir. Se já houver uma suspensão, preservar o motivo e as revogações na volta da aplicação. Suspender novas decisões de moderação até a confirmação da versão compatível.

@@ -36,7 +36,7 @@ services:
     networks: [data]
     environment:
       MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
-    command: ["alembic", "upgrade", "head"]
+    command: ["python", "-m", "marketplace.bootstrap.migrate"]
     depends_on:
       db:
         condition: service_healthy
