@@ -57,6 +57,12 @@ def enable_local_review() -> None:
           TO grade_review
         """)
         )
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION issue_recovery(text,text,bytea),fail_recovery(uuid),
+                recovery_candidate(text,bytea),consume_recovery(text,bytea,text) TO grade_app
+            """)
+        )
 
 
 def seed() -> None:

@@ -49,7 +49,7 @@ A emissão mantém a conta inativa. Prossiga com o convite mais recente que aind
 3. Depois de **Convite aceito**, escolha **Ir para a entrada**. Entre com `camisas@example.test` e a senha recém-criada. Confira **Somente leitura** e a ausência de **Salvar nome**. A titularidade fica registrada, mas editar a loja depende da etapa de administração de acessos e autenticação reforçada.
 4. Encerre a sessão e tente reutilizar o convite. O código não pode abrir outra conta ou trocar a senha. Se o navegador perder a resposta do aceite, tente entrar com a nova senha antes de solicitar outro convite. A operação cria a credencial e não inicia uma sessão.
 
-O aceite tem efeito uma vez. Se o convite venceu ou foi revogado antes do uso, repita a emissão. A loja suspensa não aceita a operação. Após o aceite, o operador local perde a capacidade de emitir convites para essa titular. A recuperação de uma senha perdida terá um procedimento próprio. Não use senhas reais ou compartilhadas com outro serviço.
+O aceite tem efeito uma vez. Se o convite venceu ou foi revogado antes do uso, repita a emissão. A loja suspensa não aceita a operação. Após o aceite, o operador local perde a capacidade de emitir convites para essa titular. Se esquecer a senha, siga a [recuperação de acesso](recuperacao.md). Não use senhas reais ou compartilhadas com outro serviço.
 
 ### Falha de envio
 
@@ -71,7 +71,7 @@ Cada destinatário pode receber uma emissão por minuto e até três em 15 minut
 ## Como conferir e voltar
 
 - `./dev test api` verifica a identificação inequívoca do endereço e a referência de parecer. `./dev integration` cobre acesso negado, disputa, decisão repetida, conflito, rollback e recusa de entrada antes do convite.
-- `./dev restore-test` reconstrói nove lojas no auxiliar e confere a transferência e a remoção registradas no [ensaio de papéis](equipe.md#verificações). A titular pendente continua sem acesso. A recuperação mantém a integrante aceita com permissão de leitura e revoga as sessões e os convites pendentes de ambos os tipos. A reconciliação completa do histórico de acessos, segundo I3 e D7, ainda será feita na entrega 07.
+- `./dev restore-test` reconstrói dez lojas no auxiliar e confere a transferência e a remoção registradas no [ensaio de papéis](equipe.md#verificações). A titular pendente continua sem acesso. A recuperação mantém a integrante aceita com permissão de leitura e revoga as sessões e os convites pendentes de ambos os tipos. O código de recuperação pendente perde a validade e o registro do código consumido permanece. A reconciliação completa do histórico de acessos, segundo I3 e D7, ainda será feita na entrega 07.
 - `./dev ui-check` prepara uma segunda Aurora por meio dos casos de uso, com confirmação em memória e entrega do convite no Mailpit. A [jornada](../web/e2e/opening.spec.ts) abre a Aurora Norte, confere a ausência dos produtos e dados privados da outra loja e navega até a Aurora original.
 - A [segunda jornada de equipe](../web/e2e/enrollment.spec.ts) usa a União do Vale com a titular já ativa, sem depender da ordem dos testes da Aurora Norte.
 - Para interromper o ensaio, suspenda as emissões no terminal e bloqueie os endpoints de aceite. Preserve o histórico. Uma versão antiga da vitrine pode aplicar uma coleção de demonstração a uma nova loja. Antes de voltar, restrinja a entrada web aos hosts compatíveis e mantenha as novas lojas fora da rota pública. Não execute um downgrade que apague titulares ou decisões.

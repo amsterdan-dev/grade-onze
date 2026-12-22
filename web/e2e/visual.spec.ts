@@ -87,3 +87,16 @@ test("o primeiro acesso mantém o endereço legível e a senha vazia", async ({ 
   await page.getByRole("radio", { name: "Equipe" }).check();
   await expect(page).toHaveScreenshot("equipe-320.png", options);
 });
+
+test("a recuperação identifica a loja antes e depois do pedido", async ({ page }) => {
+  await page.goto("http://uniao-vale.localhost:5173/recuperar-acesso");
+  await expect(page.getByRole("button", { name: "Pedir código" })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const options = { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("recuperar.png", options);
+  await page.setViewportSize({ width: 320, height: 840 });
+  await expect(page).toHaveScreenshot("recuperar-320.png", options);
+  await page.getByRole("button", { name: "Já tenho o código" }).click();
+  await expect(page.getByRole("button", { name: "Alterar senha" })).toBeVisible();
+  await expect(page).toHaveScreenshot("nova-senha-320.png", options);
+});

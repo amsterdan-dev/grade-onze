@@ -13,7 +13,7 @@ from marketplace.modules.platform.application.owner_invites import Invitations
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.team_invites import TeamInvitations, TeamTarget
 from marketplace.modules.platform.domain.review import Verdict
-from marketplace.modules.platform.infrastructure.enrollment import PendingOwners
+from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
@@ -32,6 +32,8 @@ class CapturedInvite:
 
     def invite(self, recipient: str, address: str, code: str) -> None:
         self.code = code
+
+    invite_team = invite
 
 
 def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None:
@@ -54,6 +56,14 @@ def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None
     register = TeamInvites(database("grade_review", "REVIEW_PASSWORD"))
     team = TeamInvitations(register, LocalInbox(), approved)
     team.send(TeamTarget(protocol, address, "banco@example.test"))
+    receiver = CapturedInvite()
+    TeamInvitations(register, receiver, approved).send(
+        TeamTarget(protocol, address, "rede@example.test")
+    )
+    members = PendingTeam(database("grade_app", "DB_PASSWORD"))
+    Enrollment(members, PasswordHasher().hash).accept(
+        address, receiver.code, os.environ["DEMO_PASSWORD"]
+    )
 
 
 def main() -> None:

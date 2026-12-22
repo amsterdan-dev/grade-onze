@@ -61,3 +61,31 @@ def test_enrollment_does_not_carry_a_host_or_return_credentials(kind: str) -> No
     assert all(item["writeOnly"] for item in fields.values())
     assert fields["code"]["minLength"] == fields["code"]["maxLength"] == 43
     assert fields["password"]["minLength"] == 15
+
+
+def test_password_recovery_does_not_disclose_account_status_or_open_a_session() -> None:
+    spec = app.openapi()
+    for path, name, status, model, fields in [
+        (
+            "password-recovery-requests",
+            "requestPasswordRecovery",
+            "202",
+            "RecoveryRequest",
+            {"email"},
+        ),
+        ("password-resets", "resetPassword", "204", "PasswordReset", {"code", "password"}),
+    ]:
+        op = spec["paths"]["/api/" + path]["post"]
+        assert op["operationId"] == name
+        assert not op.get("parameters")
+        assert status in op["responses"]
+        body = spec["components"]["schemas"][model]
+        assert body["additionalProperties"] is False
+        assert set(body["properties"]) == fields
+        assert all(field["writeOnly"] for field in body["properties"].values())
+        for error in ["403", "404", "422"]:
+            assert "application/problem+json" in op["responses"][error]["content"]
+    receipt = spec["components"]["schemas"]["RecoveryReceipt"]["properties"]
+    assert set(receipt) == {"status"}
+    assert receipt["status"]["const"] == "accepted"
+    assert "content" not in op["responses"]["204"]
