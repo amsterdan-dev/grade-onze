@@ -21,3 +21,5 @@ export function intake(host: string) {
     },
   });
 }
+
+export { useSendSellerCode, useVerifySellerContact } from "@/api/generated/platform";

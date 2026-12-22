@@ -24,3 +24,20 @@ def test_session_contract_is_private_and_does_not_expose_an_account_id() -> None
         "role",
         "csrf",
     }
+
+
+def test_contact_code_is_an_input_only_and_the_receipt_contains_no_secrets() -> None:
+    spec = app.openapi()
+    models = spec["components"]["schemas"]
+    proof = models["ContactProof"]
+    assert proof["additionalProperties"] is False
+    code = proof["properties"]["code"]
+    assert code["writeOnly"] is True
+    assert code["minLength"] == code["maxLength"] == 32
+    assert code["pattern"] == "^[a-fA-F0-9]{32}$"
+    for name in ("DeliveryReceipt", "ConfirmationReceipt"):
+        assert set(models[name]["properties"]) == {"status"}
+    for path in ("/api/seller-verifications", "/api/seller-confirmations"):
+        endpoint = spec["paths"][path]["post"]
+        assert not endpoint.get("parameters")
+        assert "application/problem+json" in endpoint["responses"]["422"]["content"]

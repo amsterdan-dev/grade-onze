@@ -134,3 +134,46 @@
     width: 100%;
   }
 }
+
+.intake .intake-options {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 1.4rem;
+}
+.intake .return-intake {
+  min-height: 48px;
+  cursor: pointer;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+.intake .verify-contact .return-intake {
+  display: block;
+  margin-top: 0.6rem;
+}
+.intake .return-intake:enabled:hover {
+  color: var(--ink);
+}
+.intake .return-intake:disabled {
+  cursor: wait;
+}
+.intake .issue-code {
+  margin-top: 0.75rem;
+}
+.intake [role="status"] {
+  margin-top: 1rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+.intake #expiry {
+  margin-top: 0.4rem;
+  font-size: 0.88rem;
+}
+@media (max-width: 750px) {
+  .intake .return-intake {
+    width: 100%;
+    margin-top: 0.4rem;
+  }
+}

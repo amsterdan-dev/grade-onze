@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
+from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.postgres import Postgres
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.presentation.http import contract, install
@@ -22,15 +23,21 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.3.0")
+app = PlatformAPI(title="Grade Onze", version="0.4.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 install(app, Stores(Postgres(engine).transaction), local=local)
+central = os.getenv("MARKETPLACE_HOST", "")
+testing = environment in {"development", "test"}
 install_sellers(
     app,
-    Sellers(os.getenv("MARKETPLACE_HOST", ""), SellerApplications(engine).transaction),
+    Sellers(
+        central,
+        SellerApplications(engine).transaction,
+        LocalInbox() if testing and central == "central.localhost" else None,
+    ),
     local=local,
-    testing=environment in {"development", "test"},
+    testing=testing,
 )
 
 

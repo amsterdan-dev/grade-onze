@@ -8,7 +8,14 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from ..application.sellers import AddressUnavailable, IntakeLimited
+from ..application.sellers import (
+    AddressUnavailable,
+    AlreadyVerified,
+    ConfirmationInvalid,
+    DeliveryUnavailable,
+    IntakeLimited,
+    VerificationLimited,
+)
 from ..application.stores import (
     AccessDenied,
     Edit,
@@ -78,6 +85,22 @@ ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     InvalidContact: (422, "invalid_contact", "Confira o e-mail de contato."),
     AddressUnavailable: (409, "address_unavailable", "Escolha outro endereço para a loja."),
     IntakeLimited: (429, "intake_limited", "Aguarde 15 minutos antes de tentar novamente."),
+    ConfirmationInvalid: (422, "invalid_confirmation", "Protocolo ou código inválido ou vencido."),
+    AlreadyVerified: (
+        409,
+        "contact_verified",
+        "Este contato já foi confirmado. Aguarde a análise.",
+    ),
+    VerificationLimited: (
+        429,
+        "verification_limited",
+        "Aguarde um minuto entre envios. O limite é de três em 15 minutos.",
+    ),
+    DeliveryUnavailable: (
+        503,
+        "delivery_unavailable",
+        "Envio indisponível. Confira a caixa de entrada antes de tentar novamente.",
+    ),
     KeyConflict: (409, "key_conflict", "A chave já identifica outra alteração."),
 }
 

@@ -51,3 +51,17 @@ test("a confecção confere o cadastro no computador e no celular", async ({ pag
   await page.setViewportSize({ width: 320, height: 840 });
   await expect(page).toHaveScreenshot("cadastro-320.png", options);
 });
+
+test("a confirmação do contato preserva foco e hierarquia a 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("http://central.localhost:5173/");
+  await page.getByRole("button", { name: "Já tenho protocolo" }).click();
+  await expect(page.getByRole("heading", { name: "Confirme seu e-mail" })).toBeFocused();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("contato-320.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});

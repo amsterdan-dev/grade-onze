@@ -3,7 +3,7 @@ from uuid import UUID
 
 from email_validator import EmailNotValidError, validate_email
 from fastapi import APIRouter, FastAPI, Header, Request
-from pydantic import UUID4, BaseModel, ConfigDict, Field
+from pydantic import UUID4, BaseModel, ConfigDict, Field, SecretStr
 
 from ..application.sellers import Sellers
 from .http import InvalidContact, Problem, hostname, require_origin
@@ -24,6 +24,25 @@ class ApplicationReceipt(BaseModel):
     protocol: UUID
     address: str
     status: Literal["pending"]
+
+
+class VerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    protocol: UUID4
+
+
+class ContactProof(VerificationRequest):
+    code: SecretStr = Field(
+        min_length=32, max_length=32, json_schema_extra={"pattern": "^[a-fA-F0-9]{32}$"}
+    )
+
+
+class DeliveryReceipt(BaseModel):
+    status: Literal["sent"]
+
+
+class ConfirmationReceipt(BaseModel):
+    status: Literal["verified"]
 
 
 def install_sellers(app: FastAPI, sellers: Sellers, *, local: bool, testing: bool) -> None:
@@ -59,5 +78,26 @@ def install_sellers(app: FastAPI, sellers: Sellers, *, local: bool, testing: boo
         return ApplicationReceipt(
             protocol=result.protocol, address=result.address, status="pending"
         )
+
+    @router.post(
+        "/seller-verifications",
+        operation_id="sendSellerCode",
+        status_code=202,
+        responses={i: {"model": Problem} for i in (403, 404, 409, 422, 429, 503)},
+    )
+    def send_code(request: Request, body: VerificationRequest) -> DeliveryReceipt:
+        sellers.request_code(require_origin(request, local=local), body.protocol)
+        return DeliveryReceipt(status="sent")
+
+    @router.post(
+        "/seller-confirmations",
+        operation_id="verifySellerContact",
+        responses={i: {"model": Problem} for i in (403, 404, 422)},
+    )
+    def confirm(request: Request, body: ContactProof) -> ConfirmationReceipt:
+        sellers.confirm_contact(
+            require_origin(request, local=local), body.protocol, body.code.get_secret_value()
+        )
+        return ConfirmationReceipt(status="verified")
 
     app.include_router(router)

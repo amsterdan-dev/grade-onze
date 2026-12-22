@@ -66,3 +66,69 @@ test("cadastro da confecção cabe a 320 px e aceita teclado", async ({ page }) 
     .analyze();
   expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
 });
+
+test("o comprovante do contato só vale uma vez e não abre a loja", async ({ page, request }) => {
+  const mailbox = "pedido-verificacao@example.test";
+  await page.goto(central);
+  await page.getByLabel("Nome da confecção").fill("União da Serra");
+  await page.getByLabel("Endereço da loja").fill("uniao-serra");
+  await page.getByLabel("E-mail de contato").fill(mailbox);
+  await page.getByRole("button", { name: "Enviar para análise" }).click();
+  await expect(page.getByRole("heading", { name: "Solicitação recebida" })).toBeFocused();
+  const protocol = await page.locator("dd").last().innerText();
+  await page.getByRole("button", { name: "Confirmar meu e-mail" }).click();
+  await expect(page.getByLabel("Protocolo da solicitação")).toHaveValue(protocol);
+  await page.getByRole("button", { name: "Enviar código" }).click();
+  await expect(page.getByRole("status")).toContainText("Confira seu e-mail");
+  const letters = await request.get("http://mailpit:8025/api/v1/messages");
+  const data = (await letters.json()) as { messages: { ID: string; To: { Address: string }[] }[] };
+  const entry = data.messages.find((item) =>
+    item.To.some((address) => address.Address === mailbox),
+  );
+  if (!entry) throw new Error("Mensagem ausente na caixa de teste");
+  const reply = await request.get("http://mailpit:8025/api/v1/message/" + entry.ID);
+  const message = (await reply.json()) as { Text: string };
+  const proof = message.Text.match(/\b[a-f0-9]{32}\b/)?.[0];
+  if (!proof || !message.Text.includes(protocol)) throw new Error("Mensagem incompleta");
+  await page.reload();
+  await page.getByRole("button", { name: "Já tenho protocolo" }).click();
+  await page.getByLabel("Protocolo da solicitação").fill(protocol);
+  const field = page.getByLabel("Código do e-mail");
+  await field.fill("0".repeat(32));
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await expect(page.getByRole("alert")).toContainText("inválido ou vencido");
+  await expect(field).toBeFocused();
+  await field.fill(proof);
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { name: "Contato confirmado" })).toBeFocused();
+  await expect(page).toHaveURL(central);
+  const persisted = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  expect([mailbox, proof, protocol].some((value) => persisted.includes(value))).toBe(false);
+  const html = await page.content();
+  expect([mailbox, proof].some((value) => html.includes(value))).toBe(false);
+  const replay = await request.post(central + "api/seller-confirmations", {
+    headers: { Origin: central.slice(0, -1) },
+    data: { protocol, code: proof },
+  });
+  expect(replay.status()).toBe(422);
+  expect((await request.get("http://uniao-serra.localhost:5173/api/storefront")).status()).toBe(
+    404,
+  );
+});
+
+test("retomar a confirmação cabe a 320 px e mantém a ordem de tabulação", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(central);
+  await page.getByRole("button", { name: "Já tenho protocolo" }).click();
+  await expect(page.getByRole("heading", { name: "Confirme seu e-mail" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Protocolo da solicitação")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Enviar código" })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+});

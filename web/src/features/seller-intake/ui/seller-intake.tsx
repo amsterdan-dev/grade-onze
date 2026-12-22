@@ -11,12 +11,19 @@ import {
   type ApplicationInput,
   type ApplicationReceipt,
 } from "../api/sellers";
+import { VerifyContact } from "./verify-contact";
 import { Jersey } from "./jersey";
 import "./seller-intake.css";
 
 type Submission = { data: ApplicationInput; headers: { "idempotency-key": string } };
 
-function Confirmation({ receipt }: { receipt: ApplicationReceipt }) {
+function Confirmation({
+  receipt,
+  onConfirm,
+}: {
+  receipt: ApplicationReceipt;
+  onConfirm: () => void;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const reduced = useReducedMotion();
   useEffect(() => heading.current?.focus(), []);
@@ -40,6 +47,9 @@ function Confirmation({ receipt }: { receipt: ApplicationReceipt }) {
         <dt>Protocolo</dt>
         <dd>{receipt.protocol}</dd>
       </dl>
+      <Button type="button" onClick={onConfirm}>
+        Confirmar meu e-mail
+      </Button>
     </motion.div>
   );
 }
@@ -50,6 +60,7 @@ export function SellerIntake({ host }: { host: string }) {
   } = useSuspenseQuery(intake(host));
   const mutation = useApplyAsSeller<Error>();
   const [ready, setReady] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [receipt, setReceipt] = useState<ApplicationReceipt>();
   const [message, setMessage] = useState("");
   const [invalid, setInvalid] = useState("");
@@ -127,8 +138,10 @@ export function SellerIntake({ host }: { host: string }) {
         <Jersey />
       </div>
       <section id="cadastro" aria-label="Cadastro de vendedor">
-        {receipt ? (
-          <Confirmation receipt={receipt} />
+        {checking ? (
+          <VerifyContact initialProtocol={receipt?.protocol} onBack={() => setChecking(false)} />
+        ) : receipt ? (
+          <Confirmation receipt={receipt} onConfirm={() => setChecking(true)} />
         ) : (
           <form method="post" onSubmit={submit}>
             <h2>Solicitar uma loja</h2>
@@ -192,10 +205,24 @@ export function SellerIntake({ host }: { host: string }) {
                 {message}
               </p>
             )}
-            <Button type="submit" disabled={!ready || mutation.isPending}>
-              {mutation.isPending ? "Enviando…" : retry ? "Conferir envio" : "Enviar para análise"}
-              <ArrowRight aria-hidden="true" size={20} />
-            </Button>
+            <div className="intake-options">
+              <Button type="submit" disabled={!ready || mutation.isPending}>
+                {mutation.isPending
+                  ? "Enviando…"
+                  : retry
+                    ? "Conferir envio"
+                    : "Enviar para análise"}
+                <ArrowRight aria-hidden="true" size={20} />
+              </Button>
+              <button
+                className="return-intake"
+                type="button"
+                disabled={!ready || frozen}
+                onClick={() => setChecking(true)}
+              >
+                Já tenho protocolo
+              </button>
+            </div>
           </form>
         )}
       </section>
