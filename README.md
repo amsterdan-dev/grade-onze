@@ -6,7 +6,7 @@ Marketplace de uniformes de futebol para confecções independentes. Uma loja ve
 
 **[Experimente uma compra em duas lojas](docs/compra.md).** A mesma camisa custa R$ 149,90 na Aurora e R$ 159,90 na Maré. Confirme um pedido em cada vitrine e volte para conferir os dois recibos. A simulação grava os pedidos no banco de desenvolvimento sem gerar cobranças ou envios.
 
-**[Edite a oferta pelo painel](docs/catalogo.md).** Salve um rascunho de nome e preço, compare com o que a torcida vê e decida quando publicar. O recibo de quem já comprou conserva os termos aceitos.
+**[Edite a oferta pelo painel](docs/catalogo.md).** Salve um rascunho de nome e preço, compare com o que a torcida vê e decida quando publicar. O recibo de quem já comprou conserva os termos aceitos. Para [cadastrar a visitante](docs/catalogo.md#cadastrar-outra-camisa), escolha o código e a grade de tamanhos. As duas camisas podem ficar à venda juntas.
 
 ## Por que uma grade importa
 
@@ -31,6 +31,8 @@ Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Abra o [cadastro de 
 Quando duas lojas se chamam Campo FC, o endereço precisa continuar legível durante uma suspensão. A [confirmação na central](docs/interface.md#moderação-de-lojas-homônimas) repete o subdomínio junto aos controles em telas baixas. A prova de navegador muda a ordem da fila enquanto a operadora lê o diálogo com zoom de 400%.
 
 Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, ao lado do número da peça e da revisão da arte. A equipe precisa reconhecer as duas. A numeração esportiva, a composição de uma súmula e a textura do tecido inspiram tanto a loja quanto os painéis. Na central de vendedores, o desenho original de uma camisa mostra o molde com linhas de corte e costura, uma referência ao trabalho de quem abre a loja. O movimento ajuda a entender o que mudou e deve respeitar quem prefere uma interface estática.
+
+A [camisa visitante](docs/interface.md#camisa-visitante) troca a fotografia da titular por uma ilustração original com as ondas e o sol da coleção. O foco acompanha a seleção e a grade é refeita para a peça escolhida. O painel repete código, tamanhos e preço antes de publicar.
 
 [Produto](PRODUCT.md) · [Design e referências do CSS Design Awards](DESIGN.md) · [Confecção e administração no celular e no desktop](docs/interface.md)
 
