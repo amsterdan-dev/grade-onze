@@ -8,7 +8,7 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 7
+test "$(source_sql 'SELECT count(*) FROM stores')" = 8
 ownership="SELECT count(*) FROM store_owners o
     JOIN members m USING(store_id,actor)
     JOIN seller_reviews r USING(store_id)
@@ -71,17 +71,29 @@ pending_codes="SELECT count(*) FROM seller_codes WHERE proof IS NOT NULL"
 test "$(restored "$pending_codes")" -gt 0
 pending_invites="SELECT count(*) FROM owner_invites WHERE proof IS NOT NULL"
 test "$(restored "$pending_invites")" = 1
+pending_team="SELECT count(*) FROM team_invites WHERE proof IS NOT NULL"
+accepted_team="SELECT count(*) FROM team_invites i JOIN members m
+    ON m.store_id=i.store_id AND m.actor=i.member_id
+    WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
+test "$(restored "$pending_team")" = 1
+test "$(restored "$accepted_team")" = 1
 restored "BEGIN;
+    UPDATE team_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
+        reason='restored' WHERE proof IS NOT NULL;
     DELETE FROM sessions;
     UPDATE seller_codes SET proof=NULL WHERE proof IS NOT NULL;
     UPDATE owner_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
     COMMIT"
+test "$(restored "$pending_team")" = 0
+test "$(restored "$accepted_team")" = 1
+test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 1
+echo "Convite de equipe pendente invalidado. Vínculo aceito preservado para leitura."
 test "$(restored "$pending_invites")" = 0
-test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 1
+test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 2
 test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='restored'")" = 1
 echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 7 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 8 lojas e $receipts recibos. Sessões revogadas."

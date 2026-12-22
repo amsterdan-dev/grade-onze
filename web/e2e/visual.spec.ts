@@ -84,4 +84,6 @@ test("o primeiro acesso mantém o endereço legível e a senha vazia", async ({ 
   await expect(page).toHaveScreenshot("convite.png", options);
   await page.setViewportSize({ width: 320, height: 840 });
   await expect(page).toHaveScreenshot("convite-320.png", options);
+  await page.getByRole("radio", { name: "Equipe" }).check();
+  await expect(page).toHaveScreenshot("equipe-320.png", options);
 });

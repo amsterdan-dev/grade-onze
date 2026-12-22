@@ -8,7 +8,7 @@ from sqlalchemy import text
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
-from marketplace.modules.platform.infrastructure.enrollment import PendingOwners
+from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.postgres import Postgres
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
@@ -26,12 +26,17 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.5.0")
+app = PlatformAPI(title="Grade Onze", version="0.6.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 install(app, Stores(postgres.transaction), local=local)
-install_enrollment(app, Enrollment(PendingOwners(engine), postgres.hasher.hash), local=local)
+install_enrollment(
+    app,
+    Enrollment(PendingOwners(engine), postgres.hasher.hash),
+    Enrollment(PendingTeam(engine), postgres.hasher.hash),
+    local=local,
+)
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
 install_sellers(

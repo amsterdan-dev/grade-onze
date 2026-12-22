@@ -1,3 +1,5 @@
+import pytest
+
 from marketplace.bootstrap.api import app
 
 
@@ -43,15 +45,16 @@ def test_contact_code_is_an_input_only_and_the_receipt_contains_no_secrets() -> 
         assert "application/problem+json" in endpoint["responses"]["422"]["content"]
 
 
-def test_owner_enrollment_does_not_carry_a_host_or_return_credentials() -> None:
+@pytest.mark.parametrize("kind", ["Owner", "Team"])
+def test_enrollment_does_not_carry_a_host_or_return_credentials(kind: str) -> None:
     spec = app.openapi()
-    endpoint = spec["paths"]["/api/owner-enrollments"]["post"]
-    assert endpoint["operationId"] == "acceptOwnerInvite"
+    endpoint = spec["paths"][f"/api/{kind.lower()}-enrollments"]["post"]
+    assert endpoint["operationId"] == f"accept{kind}Invite"
     assert not endpoint.get("parameters")
     assert "content" not in endpoint["responses"]["204"]
     for status in ("403", "404", "422"):
         assert "application/problem+json" in endpoint["responses"][status]["content"]
-    model = spec["components"]["schemas"]["OwnerEnrollment"]
+    model = spec["components"]["schemas"][f"{kind}Enrollment"]
     assert model["additionalProperties"] is False
     fields = model["properties"]
     assert set(fields) == {"code", "password"}

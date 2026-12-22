@@ -14,10 +14,12 @@ try {
     ["preparacao", "/", ".opening", "aurora-norte"],
     ["vitrine", "/", "figure", "aurora"],
     ["convite", "/primeiro-acesso", ".enrollment form", "aurora-norte"],
+    ["equipe", "/primeiro-acesso", ".enrollment form", "uniao-vale"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
   ]) {
     await page.goto("http://" + store + ".localhost:5173" + path);
+    if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();
     if (name === "contato") await page.getByRole("button", { name: "Já tenho protocolo" }).click();
     if (store === "mare") {
       const password = process.env.DEMO_PASSWORD;
