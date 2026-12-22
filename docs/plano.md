@@ -30,7 +30,7 @@ Em equipe, exigir uma aprovação independente, descartar aprovações antigas e
 
 ## Diário de execução
 
-A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no GitHub Actions](entrega.md#economia-de-minutos) à 01.6. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
+A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no GitHub Actions](entrega.md#economia-de-minutos) à 01.6. A v019 acrescenta [paralelismo e medição](entrega.md#paralelismo-e-duração) às mesmas provas. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
 
 | Item | Situação e prova |
 | --- | --- |
@@ -78,4 +78,6 @@ A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no 
 | 01.6 · economia verificada | No [registro do PR #16](https://github.com/caranguejo-mg/grade-onze/pull/16#issuecomment-7961344086), o SHA da contribuição manteve as duas execuções originais, `51123647454` e `51123647546`, antes e depois de anexar a conferência |
 | 02 · papéis verificados | [PR #16](https://github.com/caranguejo-mg/grade-onze/pull/16), `cd9b6e3`. 68 testes rápidos de API, cinco de frontend, 38 integrações e 19 jornadas. [Imagens e revisão 0011 conferidas](https://github.com/caranguejo-mg/grade-onze/actions/runs/51124827095/job/157883753112). A gestão de papéis continua no simulador |
 | 02 · recuperação de acesso | Base `cd9b6e3`. O primeiro teste não encontrou o caso de uso. [Roteiro em duas abas](recuperacao.md), ADR 026, contrato 0.7.0 e migração 0012. Conferir consumo concorrente, revogação de sessões, transferência de titularidade, aviso e restauração com `./dev restore-test` e `./dev ui-check` |
+| 02 · recuperação verificada | [PR #17](https://github.com/caranguejo-mg/grade-onze/pull/17), `eda19e0`. 73 testes rápidos da API, cinco de frontend, 39 integrações e 21 jornadas distintas. [Imagens e revisão 0012 conferidas](https://github.com/caranguejo-mg/grade-onze/actions/runs/51132472832/job/157911227629). Dez lojas restauradas com invalidação dos códigos pendentes e preservação do consumo |
+| 01.6 · otimização v019 | Base `eda19e0`. O agregador original rejeitou a prova com classificação separada. A combinação inválida de comando e partição chegou à preparação antes da correção. Conferir [provas do escopo e da duração](entrega.md#paralelismo-e-duração), ADR 027, inventários e fluxo completo. Depois validar uma mudança documental isolada antes de voltar à 02 |
 | 02 · em andamento | Autenticação reforçada e administração da equipe no painel precedem a moderação de homônimas F6 e T4. Comprovar a compra fictícia persistida antes de ampliar o catálogo |

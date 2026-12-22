@@ -100,7 +100,7 @@ O comando local simula uma autoridade de análise usando um papel técnico restr
 
 ## ADR 021 · Cota de execução e documentação
 
-Aceita na 01.6, revisão v018. Documentos que não entram nas imagens podem ser verificados sem instalar as dependências da aplicação. Filtrar o workflow por caminho pode deixar o merge pendente. Confiar apenas em jobs pulados pode liberar uma omissão indevida. A [política de escopo](entrega.md#economia-de-minutos) mantém os nove checks, concentra a classificação em Quality e exige evidências explícitas em CI required.
+Aceita na 01.6, revisão v018. Documentos que não entram nas imagens podem ser verificados sem instalar as dependências da aplicação. Filtrar o workflow por caminho pode deixar o merge pendente. Confiar apenas em jobs pulados pode liberar uma omissão indevida. A [política de escopo](entrega.md#economia-de-minutos) mantém os nove checks, exige evidências explícitas em CI required e originalmente concentrava a classificação em Quality. A [decisão 027](#adr-027--paralelismo-e-medição-da-ci) separou a classificação.
 
 O custo é manter um pequeno conjunto de jobs para documentação e esperar Quality antes dos seis jobs paralelos no fluxo completo. Em troca, uma falha de qualidade também evita executar a bateria cara. Reavaliar a lista permitida no mesmo PR que passar a consumir Markdown no produto, mudar o contexto do Docker ou introduzir geração de código a partir de documentos. Se houver dúvida, retirar a dispensa e validar tudo.
 
@@ -145,3 +145,11 @@ A [migração 0012](../api/migrations/versions/0012_password_reset.py) separa as
 O processamento em memória pode perder pedidos. Antes do uso real, exigir entrega durável de avisos, controle de abuso por origem e por conta, medição de tempos, retenção definida e recuperação independente em caso de comprometimento. Na etapa 07, I3 e D7 exigem reconciliar credenciais e canais alterados após o ponto restaurado. Invalidar sessões e códigos por si só deixaria uma senha antiga voltar a funcionar.
 
 Para recuar, bloquear as duas operações de recuperação e reverter web e API juntas. Preservar o histórico, as novas credenciais e todas as revogações. Não restaurar a base antiga para desfazer uma alteração de interface.
+
+## ADR 027 · Paralelismo e medição da CI
+
+Aceita na 01.6, revisão v019. As verificações de código esperavam a qualidade inteira para descobrir se a mudança era documental. Nos quatro PRs de código de #13 a #16, a classificação em si levou até um segundo em cada execução. Os oito jobs de qualidade somaram 854 s. Um [job de classificação independente](../.github/workflows/ci.yml) permite iniciar os sete trabalhos após determinar o escopo. A regra da main continua com nove checks. O [agregador](../scripts/ci-required.jq) exige escopo comprovado, validação coincidente e o conjunto exato de resultados. A entrega da main continua dependendo das evidências. A mudança acrescenta um job curto e pode consumir mais minutos quando a qualidade falha cedo. Acompanhar duração e consumo separadamente.
+
+A [divisão das jornadas](entrega.md#paralelismo-e-duração) reduz a repetição entre UI e E2E. O inventário tem de falhar se houver omissão ou interseção. Manter Impeccable junto das referências visuais, os testes de acessibilidade nos fluxos respectivos e o contrato com navegador. Se a divisão falhar, retirar a seleção de ambas as execuções para usar a suíte integral até a correção.
+
+As [montagens do BuildKit](https://docs.docker.com/build/cache/optimize/) guardam downloads do npm e do uv, com identificadores separados por ferramenta e estágio. Os lockfiles mantêm a instalação congelada. Os runners hospedados usam builders efêmeros independentes. A reutilização é local ao builder. Nenhum diretório de cache vai no transporte de CD. Manter o banco e as provas descartáveis e a verificação de identidade das imagens. Se houver regressão, reverter as mudanças do workflow e do agregador juntas pelo fluxo protegido e repetir as contraprovas.
