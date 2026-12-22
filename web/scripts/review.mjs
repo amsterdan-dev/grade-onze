@@ -1,3 +1,4 @@
+import { showConfirmation } from "../e2e/moderation-view.mjs";
 import { chromium } from "playwright";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,11 +18,14 @@ try {
     ["equipe", "/primeiro-acesso", ".enrollment form", "uniao-vale"],
     ["recuperar", "/recuperar-acesso", "#recovery-mail", "uniao-vale"],
     ["nova-senha", "/recuperar-acesso", "#invite-code", "uniao-vale"],
+    ["moderacao", "/moderacao", "form", "central"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
     ["gestao", "/painel", ".team-sheet form", "uniao-vale"],
+    ["suspensao", "/moderacao", ".mod-dialog", "central"],
   ]) {
-    await page.goto("http://" + store + ".localhost:5173" + path);
+    if (name === "suspensao") await showConfirmation(page);
+    else await page.goto("http://" + store + ".localhost:5173" + path);
     if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();
     if (name === "nova-senha")
       await page.getByRole("button", { name: "Já tenho o código" }).click();
