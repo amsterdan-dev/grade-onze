@@ -9,6 +9,7 @@ Comece em um clone limpo do SHA de interesse com Git, Docker e Compose. Mantenha
 | Check | Como repetir e localizar a causa |
 | --- | --- |
 | PR title | No PR de ensaio, edite só o título. `editar loja` falha. `feat(loja): editar o nome da loja` passa. A descrição tem ao menos quatro caracteres e o total tem até 100. Confira o resultado mais recente do mesmo SHA |
+| Scope | Classifica a árvore efetiva de integração ou o push com `scripts/ci-scope.bash`. É auxiliar dos nove checks. Conferir as contraprovas em `scripts/test-ci.bash` |
 | Quality | `./dev quality` verifica Ruff, mypy, Vite+, fronteiras e exemplos inválidos, scripts, workflows e destinos dos links locais. Use `./dev arch` para isolar imports. Rode `./dev fmt` à parte e revise o diff |
 | Unit | `./dev unit` exibe a cobertura de ramos da API, propriedades e testes de componentes. Para isolar use `./dev test api` ou `./dev test web`. `./dev mutation` altera duas regras numa cópia temporária e exige que os testes as rejeitem |
 | Contract | `./dev contract-ci` valida o esquema, compara a base, reproduz o cliente, confere a tipagem e exercita B5 e T2 no navegador. Use `CONTRACT_BASE=<sha>` para repetir com a base exata do evento. Rode `./dev contract` só para uma mudança intencional e revise a diferença |
@@ -28,14 +29,28 @@ Conferir o [ruleset versionado](../.github/ruleset-main.json) com a regra efetiv
 
 No PR há apenas leitura, runners descartáveis e dados fictícios. O título entra em uma variável de ambiente. Cada workflow tem seu próprio grupo por PR. Editar o título não cancela o E2E. `PR title` verifica a conclusão explícita da validação interna. `CI required` valida os resultados do escopo selecionado. Antes de integrar, confira o SHA atual, a base, as conversas e os checks mais recentes. O squash precisa corresponder ao SHA revisado.
 
+## Paralelismo e duração
+
+Na [decisão 027](decisoes.md#adr-027--paralelismo-e-medição-da-ci), a unidade de entrega é uma jornada que a equipe consegue revisar e reverter em conjunto. Use commits pequenos para as regras, o contrato e a integração. Tarefas independentes podem usar cópias e sub-redes distintas. Antes do merge, reúna as alterações, atualize o cliente gerado e repita os testes afetados. Aguarde as evidências da main antes de implementar o próximo item dependente.
+
+O teste de [inventário](../web/tests/browser-partition.test.ts) descobre as três listas no próprio Playwright. Em CI, `GRADE_CI_PARTITION=ui ./dev ui-check` executa Impeccable e as comparações de `visual.spec.ts`. `GRADE_CI_PARTITION=e2e ./dev e2e` cobre as demais jornadas, inclusive as asserções de acessibilidade nas páginas. Usar uma partição com o comando errado interrompe o ensaio. Sem variável, cada comando local mantém a execução integral do Playwright. A prova de B5 e T2 também faz parte do contrato por decisão explícita.
+
+No ambiente de manutenção com GitHub CLI e jq, use o ID de uma execução **concluída** de Verificação. Para o desenvolvimento do aplicativo, continuam suficientes Git e Docker.
+
+```bash
+mise exec -- gh api 'repos/caranguejo-mg/grade-onze/actions/runs/51132472832/jobs?per_page=100' | jq -er -f scripts/ci-timing.jq
+```
+
+O [relatório](../scripts/ci-timing.jq) recusa dados parciais, resultado misto ou falha. Admite a estrutura anterior à separação de Scope para medir a referência histórica. Registre o ID, o escopo, a duração do primeiro início ao último término e a soma dos segundos de execução. A duração inclui as esperas entre jobs e exclui a fila inicial. A soma de runners inclui simultaneidade. Nenhuma delas equivale à fatura. Na [main de referência](https://github.com/caranguejo-mg/grade-onze/actions/runs/51132472832), foram 434 s de duração e 858 s de runners. No [PR correspondente](https://github.com/caranguejo-mg/grade-onze/actions/runs/51131292399), foram 275 s e 656 s. O título é um workflow independente.
+
 ## Economia de minutos
 
 O [GitHub contabiliza o uso do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) conforme o plano e o tipo de runner. Os runners padrão hospedados pelo GitHub são gratuitos neste repositório público. Em um repositório privado, a franquia mensal da conta pode acabar mesmo num plano pago. A equipe usa o mesmo fluxo nos dois casos.
 
 | Diff efetivo | O que roda | O que fica de fora |
 | --- | --- | --- |
-| Só `README.md` da raiz e/ou arquivos simples como `docs/entrega.md` | `Quality` classifica, executa `git diff --check` e `./dev docs`. O agregador confirma as provas. O título continua obrigatório no PR | Unit, Contract, Integration, UI, E2E e Build and smoke. Sem imagens, upload, atestação ou CD |
-| README com uma linha em `api/`, workflow, dependência, contrato, design, script ou qualquer outra mudança | `Quality` completo e os seis jobs em paralelo se a qualidade passar. O agregador exige todas as provas | A publicação é exclusiva da main protegida |
+| Só `README.md` da raiz e/ou arquivos simples como `docs/entrega.md` | `Scope` classifica. `Quality` executa `git diff --check` e `./dev docs`. O agregador confirma as provas. O título continua obrigatório no PR | Unit, Contract, Integration, UI, E2E e Build and smoke. Sem imagens, upload, atestação ou CD |
+| README com uma linha em `api/`, workflow, dependência, contrato, design, script ou qualquer outra mudança | `Scope` libera `Quality` e os seis jobs em paralelo. O agregador exige a mesma classificação em `Quality` e todas as provas | A publicação é exclusiva da main protegida |
 
 O [classificador](../scripts/ci-scope.bash) compara o SHA da base com o merge em teste e, após o squash, o SHA anterior da main com o novo. A lista vem do Git, separada por NUL, sem truncar o número de arquivos. Só entram criações e edições comuns de modo `100644`. Em `docs/`, o nome antes de `.md` admite letras ASCII, algarismos, hífen e sublinhado, sem subdiretório. Uma exclusão, inclusive o caminho de origem de um arquivo movido, uma base inválida ou um diff vazio exigem a bateria completa. Se o classificador quebrar, a validação falha.
 

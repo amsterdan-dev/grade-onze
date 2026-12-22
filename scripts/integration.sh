@@ -1,6 +1,12 @@
 #!/bin/sh
 # Only project-scoped, fresh resources. Never attach development volumes.
 set -eu
+if [ "${GRADE_CI_PARTITION+x}" = x ]; then
+  case "$1:$GRADE_CI_PARTITION" in
+    ui-check:ui|e2e:e2e) ;;
+    *) echo 'Partição do navegador incompatível com o comando.' >&2; exit 2 ;;
+  esac
+fi
 run_id="$(docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python -c 'import secrets;print(secrets.token_hex(6))')"
 project="grade-test-$run_id"
 unset PREVIOUS_IMAGE
@@ -61,6 +67,8 @@ if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   fi
   if [ "$1" = contract ]; then
     ci run --rm -T --no-deps browser playwright test -g "B5 e T2"
+  elif [ -n "${GRADE_CI_PARTITION:-}" ]; then
+    ci run --rm -T --no-deps -e "GRADE_CI_PARTITION=$GRADE_CI_PARTITION" browser
   else
     ci run --rm -T --no-deps browser
   fi

@@ -74,24 +74,35 @@ check() {
     exit 1
   fi
 }
-full=$(jq -cn '["quality","unit","contract","integration","ui","e2e","build"]
+full=$(jq -cn '["scope","quality","unit","contract","integration","ui","e2e","build"]
   | map({key:.,value:{result:"success",outputs:{proof:"success"}}}) | from_entries
-  | .quality.outputs += {scope:"full",classified:"success"}')
-docs=$(jq -c '(.[] | select(.outputs.scope == null)) = {result:"skipped",outputs:{}}
-  | .quality.outputs.scope = "docs"' <<< "$full")
+  | .scope.outputs.mode = "full" | .quality.outputs.validated = "full"')
+docs=$(jq -c '(.unit,.contract,.integration,.ui,.e2e,.build) = {result:"skipped",outputs:{}}
+  | .scope.outputs.mode = "docs" | .quality.outputs.validated = "docs"' <<< "$full")
 check pull_request pass "$full"
 check push fail "$full"
 check push pass "$(jq '.build.outputs += {artifact:"123",checksum:("b"*64)}' <<< "$full")"
 check pull_request pass "$docs"
 check push pass "$docs"
-check pull_request fail "$(jq '.e2e.result="skipped"' <<< "$full")"
+check push pass "$(jq '.build.outputs={artifact:"",checksum:"",proof:""}' <<< "$docs")"
+for job in unit contract integration ui e2e build; do
+  check pull_request fail "$(jq --arg job "$job" '.[$job].result="skipped"' <<< "$full")"
+  check pull_request fail "$(jq --arg job "$job" '.[$job].result="success"' <<< "$docs")"
+done
+for fixture in "$full" "$docs"; do
+  check pull_request fail "$(jq 'del(.scope)' <<< "$fixture")"
+  check pull_request fail "$(jq '.scope.result="failure"' <<< "$fixture")"
+  check pull_request fail "$(jq '.scope.outputs.proof="skipped"' <<< "$fixture")"
+  check pull_request fail "$(jq 'del(.scope.outputs.mode)' <<< "$fixture")"
+  check pull_request fail "$(jq '(.scope.outputs.mode,.quality.outputs.validated)="unknown"' <<< "$fixture")"
+  check pull_request fail "$(jq 'del(.quality.outputs.validated)' <<< "$fixture")"
+  check pull_request fail "$(jq '.quality.outputs.proof="failure"' <<< "$fixture")"
+  check pull_request fail "$(jq '.quality.result="failure"' <<< "$fixture")"
+done
+check pull_request fail "$(jq '.quality.outputs.validated="docs"' <<< "$full")"
+check push fail "$(jq '.quality.outputs.validated="full"' <<< "$docs")"
 check pull_request fail "$(jq 'del(.unit.outputs.proof)' <<< "$full")"
 check push fail "$(jq 'del(.ui)' <<< "$docs")"
-check push fail "$(jq '.quality.outputs.classified="skipped"' <<< "$docs")"
-check push fail "$(jq '.quality.outputs.scope="unknown"' <<< "$docs")"
-check push fail "$(jq '.quality.outputs.proof="failure"' <<< "$docs")"
-check push fail "$(jq '.quality.result="failure"' <<< "$docs")"
 check push fail "$(jq '.integration.result="cancelled"' <<< "$docs")"
 check push fail "$(jq '.build.outputs.artifact="123"' <<< "$docs")"
-check pull_request fail "$(jq '.contract.result="success"' <<< "$docs")"
 echo "CI required OK"

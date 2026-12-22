@@ -1,6 +1,15 @@
 import { defineConfig } from "@playwright/test";
+
+const partition = process.env.GRADE_CI_PARTITION;
+if (partition !== undefined && partition !== "ui" && partition !== "e2e") {
+  throw new Error("Partição do navegador desconhecida");
+}
+const visual = "**/visual.spec.ts";
+
 export default defineConfig({
   testDir: "./e2e",
+  ...(partition === "ui" && { testMatch: visual }),
+  ...(partition === "e2e" && { testIgnore: visual }),
   outputDir: "/tmp/playwright-results",
   workers: 1,
   reporter: "line",
