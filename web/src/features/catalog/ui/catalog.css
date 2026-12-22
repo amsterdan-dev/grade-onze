@@ -237,3 +237,13 @@
     width: 100%;
   }
 }
+
+.catalog-held {
+  border-left: 5px solid var(--coral);
+  padding: 12px 16px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.catalog-held p {
+  margin-top: 4px;
+}

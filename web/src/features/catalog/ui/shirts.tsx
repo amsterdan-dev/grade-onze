@@ -32,7 +32,8 @@ export function Shirts({ flow, list }: { flow: Flow; list: List }) {
                   {entry && <strong>{currency(entry.unit_cents)}</strong>}
                 </div>
                 <p>
-                  {item.draft ? "Rascunho" : "Na vitrine"} · {item.sizes.join(" · ")}
+                  {item.held ? "Retida pela plataforma" : item.draft ? "Rascunho" : "Na vitrine"} ·{" "}
+                  {item.sizes.join(" · ")}
                 </p>
                 {item.draft && item.published && <p>A vitrine ainda mostra a versão anterior.</p>}
                 <Button

@@ -15,7 +15,7 @@ export type Review =
   | { status: "suspended"; store: Store; receipt: string };
 
 // Credentials, decisions and receipts live only for the current screen.
-function options(signal: AbortSignal) {
+export function options(signal: AbortSignal) {
   signal.throwIfAborted();
   if (window.location.hostname !== "central.localhost") throw new Error("Central indisponível");
   return { signal, cache: "no-store" as const };

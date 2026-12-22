@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, LogOut, ShieldCheck, Shirt } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { supportsPasskeys } from "@/api/passkeys";
@@ -6,12 +6,20 @@ import { ApiError } from "@/api/transport";
 import { motionPolicy } from "@/shared/design/motion";
 import { Button } from "@/shared/ui/button";
 import { login, logout, review, type Review, type Suspension } from "../api/moderation";
+import { inspectListings, type Decision, type Queue } from "../api/listings";
 import { Directory } from "./directory";
+import { Listings } from "./listings";
 import "./moderation.css";
 
 type Session = Awaited<ReturnType<typeof login>>;
 
-function title(session: Session | undefined, result: Review | undefined) {
+type Workspace =
+  | Review
+  | Queue
+  | { status: "checking"; subject: "catálogo" | "lojas" }
+  | { status: "refresh-listings" };
+
+function title(session: Session | undefined, result: Workspace | undefined) {
   if (!session)
     return (
       <>
@@ -22,6 +30,14 @@ function title(session: Session | undefined, result: Review | undefined) {
     return (
       <>
         Confirme sua <em>identidade</em>
+      </>
+    );
+  if (result.status === "checking") return "Consultar " + result.subject;
+  if (result.status === "refresh-listings") return "Confira a fila";
+  if (result.status === "listings")
+    return (
+      <>
+        Moderação <em>de catálogo</em>
       </>
     );
   if (result.status === "registered") return "Chave cadastrada";
@@ -35,7 +51,11 @@ function title(session: Session | undefined, result: Review | undefined) {
 
 export function Moderation() {
   const [session, setSession] = useState<Session>();
-  const [result, setResult] = useState<Review>();
+  const [result, setResult] = useState<Workspace>();
+  const catalog =
+    result?.status === "listings" ||
+    result?.status === "checking" ||
+    result?.status === "refresh-listings";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -148,6 +168,40 @@ export function Moderation() {
     );
   }
 
+  function interruptListing() {
+    active.current?.abort();
+    active.current = null;
+    setBusy(false);
+    setResult({ status: "refresh-listings" });
+    setError(
+      "Espera interrompida. Consulte a fila antes de decidir novamente. Uma decisão enviada pode ter sido registrada.",
+    );
+  }
+
+  function inspect(cursors: string[], decision: Decision | null = null) {
+    if (!session || active.current) return;
+    if (!decision) setResult({ status: "checking", subject: "catálogo" });
+    void request(
+      async (signal) => {
+        const queue = await inspectListings(session.csrf, signal, cursors, decision);
+        signal.throwIfAborted();
+        setResult(queue);
+      },
+      (cause) => {
+        if (cause instanceof ApiError && cause.status === 401) {
+          reset("Sessão expirada. Entre novamente.");
+          return;
+        }
+        setResult({ status: "refresh-listings" });
+        setError(
+          decision
+            ? "Não recebemos a confirmação. Consulte a fila antes de decidir novamente."
+            : "Não foi possível consultar o catálogo. Confira a chave e a permissão da operadora.",
+        );
+      },
+    );
+  }
+
   function interrupt() {
     active.current?.abort();
     active.current = null;
@@ -159,7 +213,8 @@ export function Moderation() {
   }
 
   function confirm(intent: Suspension | null) {
-    if (!session) return;
+    if (!session || active.current) return;
+    if (catalog && !intent) setResult({ status: "checking", subject: "lojas" });
     void request(
       async (signal) => {
         const response = await review(session.csrf, signal, intent);
@@ -242,6 +297,38 @@ export function Moderation() {
                 {busy ? "Entrando…" : "Entrar na moderação"}
               </Button>
             </form>
+          ) : result?.status === "listings" ? (
+            <Listings
+              key={result.proof?.receipt ?? "queue"}
+              queue={result}
+              operator={session.email}
+              busy={busy}
+              submit={(decision) => inspect([], decision)}
+              load={inspect}
+              interrupt={interruptListing}
+              back={() => confirm(null)}
+            />
+          ) : result?.status === "checking" ? (
+            <div className="mod-proof">
+              <p role="status">Confirme a consulta com a chave da plataforma.</p>
+              <Button type="button" variant="secondary" onClick={interruptListing}>
+                Interromper espera
+              </Button>
+            </div>
+          ) : result?.status === "refresh-listings" ? (
+            <div className="mod-proof">
+              <Button type="button" disabled={busy} onClick={() => inspect([])}>
+                <KeyRound size={18} aria-hidden="true" /> Consultar fila
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => confirm(null)}
+              >
+                Voltar às lojas
+              </Button>
+            </div>
           ) : result?.status === "verified" ? (
             <Directory
               stores={result.stores}
@@ -276,6 +363,17 @@ export function Moderation() {
               </Button>
             </div>
           )}
+          {session && result && !catalog && (
+            <Button
+              className="listing-open"
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => inspect([])}
+            >
+              <Shirt size={20} aria-hidden="true" /> Moderar catálogo
+            </Button>
+          )}
         </div>
         <motion.aside
           key={session ? "private" : "public"}
@@ -285,18 +383,24 @@ export function Moderation() {
           transition={reduced ? motionPolicy.reduced : motionPolicy.panel}
         >
           <p className="label">Grade Onze · Plataforma</p>
-          <h2>{session ? "Antes de suspender" : "Acesso da operadora"}</h2>
+          <h2>
+            {catalog ? "Confira a oferta" : session ? "Antes de suspender" : "Acesso da operadora"}
+          </h2>
           <p>
-            {session
-              ? "Compare o endereço e o código da loja. Duas lojas podem usar o mesmo nome."
-              : "Entre com sua conta da plataforma. A consulta ao diretório exige uma chave de acesso."}
+            {catalog
+              ? "Compare loja, endereço, código e revisão da camisa. A fila mostra as ofertas publicadas e retidas. Os rascunhos da loja são privados."
+              : session
+                ? "Compare o endereço e o código da loja. Duas lojas podem usar o mesmo nome."
+                : "Entre com sua conta da plataforma. A consulta ao diretório exige uma chave de acesso."}
           </p>
           <div className="mod-rule">
             <ShieldCheck aria-hidden="true" size={24} />
             <p>
-              {session
-                ? "Cada suspensão exige uma nova confirmação com sua chave."
-                : "As sessões de moderação duram até 15 minutos."}
+              {catalog
+                ? "Cada consulta e cada decisão exigem uma confirmação com sua chave."
+                : session
+                  ? "Cada suspensão exige uma nova confirmação com sua chave."
+                  : "As sessões de moderação duram até 15 minutos."}
             </p>
           </div>
         </motion.aside>

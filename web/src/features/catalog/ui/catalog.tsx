@@ -209,7 +209,7 @@ function EditorForm({ flow, editor }: { flow: Flow; editor: Editor }) {
   const saved = fields(state);
   const dirty = form.name !== saved.name || form.price !== saved.price;
   const name = useRef<HTMLInputElement>(null);
-  const canPublish = draft && differs(draft, published);
+  const canPublish = !state.held && draft && differs(draft, published);
   return (
     <>
       <div className="catalog-navigation">
@@ -220,6 +220,15 @@ function EditorForm({ flow, editor }: { flow: Flow; editor: Editor }) {
           </Button>
         )}
       </div>
+      {state.held && (
+        <div role="status" className="catalog-held">
+          <strong>Publicação retida pela plataforma.</strong>
+          <p>
+            Você pode editar o rascunho. Depois da liberação, abra a camisa novamente e revise a
+            publicação.
+          </p>
+        </div>
+      )}
       <Listing label="Na vitrine" entry={published} />
       {draft && <Listing label="Rascunho salvo" entry={draft} />}
       <form
