@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import type { Problem } from "./generated/models/problem";
+import { updateStoreSession } from "./session";
 
 export class ApiError extends Error {
   constructor(
@@ -16,9 +17,11 @@ const send = createIsomorphicFn()
     const { publicRequest } = await import("./public.server");
     return publicRequest(path, init);
   })
-  .client((path: string, init: RequestInit) =>
-    fetch(path, { ...init, credentials: "same-origin", redirect: "error" }),
-  );
+  .client(async (path: string, init: RequestInit) => {
+    const response = await fetch(path, { ...init, credentials: "same-origin", redirect: "error" });
+    updateStoreSession(path, init.method, response);
+    return response;
+  });
 
 export async function transport<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!path.startsWith("/api/")) throw new Error("Destino fora da API");
