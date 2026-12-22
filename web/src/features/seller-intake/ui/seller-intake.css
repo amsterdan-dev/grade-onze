@@ -6,7 +6,7 @@
 .intake .pattern-board {
   background: var(--ink);
   color: var(--paper);
-  padding: clamp(2rem, 4vh, 5rem) 10.4%;
+  padding: clamp(2rem, 4vh, 5rem) 5vw;
   display: grid;
   align-content: center;
 }
@@ -100,13 +100,18 @@
   font-size: 1.1rem;
   color: var(--blue);
 }
+@media (min-width: 1720px) {
+  .intake .pattern-board {
+    padding-inline: 86px;
+  }
+}
 @media (max-width: 750px) {
   .intake {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
   .intake .pattern-board {
-    padding: 1.5rem 5%;
+    padding: 1.5rem 5vw;
     grid-template-columns: 54% 46%;
     align-items: center;
   }
