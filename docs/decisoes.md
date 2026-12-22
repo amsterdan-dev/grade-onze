@@ -63,3 +63,9 @@ Aceita. A cada ciclo, selecionar as lojas ativas e excluir até 250 sessões por
 Aceita. O [procedimento B3](tarefas.md) separa os papéis e as transações de despacho e execução. A loja vem da gravação autorizada. Cada tarefa exige uma posse vigente e um contexto local de transação. A autorização delegada é conferida novamente antes do efeito. Uma obrigação própria da plataforma usa autorização específica. Origens incertas ficam retidas.
 
 O PostgreSQL permite confirmar o efeito local e o resultado da tarefa em uma transação. As rotinas privilegiadas têm acesso limitado por função e os testes exercitam os papéis reais. Uma integração externa exigirá idempotência e conciliação próprias. Reavaliar a fronteira do processo quando houver outro executor ou armazenamento.
+
+## ADR 016 · Suspensão comercial e incidente de segurança
+
+Aceita para a entrega 02 com dados fictícios. O fechamento do host e a revogação das sessões fazem parte da mesma transação. A consulta do endereço mantém um bloqueio compartilhado até a conclusão. Isso evita que uma autenticação iniciada durante a suspensão grave uma sessão reutilizável depois da reabertura. A moderação pode aguardar uma consulta em curso. O tempo de autenticação e o volume de operações simultâneas precisam entrar no ensaio de carga.
+
+A [política B4 e D2](suspensao.md) separa as obrigações anteriores da abertura de novas vendas. A causa define o canal de atendimento e o encaminhamento de um link emitido. Reavaliar com a operação antes do piloto e com o adaptador de pagamentos antes de atribuir efeito definitivo a uma expiração.

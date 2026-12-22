@@ -13,6 +13,10 @@ O caso de referência é fictício. A **confecção** é o vendedor e opera uma 
 | Produção | Ordem, corte e conferência por peça | Uma segunda impressão da ordem não permite outro corte |
 | Expedição e atendimento | Entregas, ocorrências e reposições | Calção errado mantém uma pendência no kit entregue |
 
+## Suspensão
+
+A [suspensão](suspensao.md) encerra o acesso pela loja. A razão pode ser comercial ou de segurança. Uma cobrança retida aguarda uma decisão. Uma cobrança capturada representa dinheiro recebido, mesmo que o aviso chegue depois da suspensão. A plataforma conserva a obrigação de conciliar e o acesso da titular pelo canal adequado.
+
 ## Da inscrição ao corte
 
 Uma **campanha** reúne adesões sob uma oferta. A **grade** é a distribuição das peças por variante e tamanho. Um **kit** pode reunir camisa G, calção M e meião de tamanho próprio. A **prova** identifica a arte e a grade a conferir. O **lote** conserva a identidade quando muda a revisão. A **ordem** é a autorização de produção daquela composição.

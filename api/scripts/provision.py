@@ -5,13 +5,12 @@ import sys
 from uuid import UUID
 
 import psycopg
-from alembic import command
-from alembic.config import Config
 from argon2 import PasswordHasher
 from psycopg import sql
 from sqlalchemy import text
 
 from marketplace.bootstrap.database import database
+from marketplace.bootstrap.migrate import upgrade
 
 
 def prepare_roles() -> None:
@@ -76,11 +75,11 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case []:
             prepare_roles()
-            command.upgrade(Config("alembic.ini"), "head")
+            upgrade()
             seed()
         case ["previous"] if os.environ["ENVIRONMENT"] == "test":
             prepare_roles()
-            command.upgrade(Config("alembic.ini"), "0001_platform")
+            upgrade("0002_tasks")
             seed()
         case ["roles"]:
             prepare_roles()

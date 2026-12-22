@@ -3,6 +3,19 @@
 set -eu
 run_id="$(docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python -c 'import secrets;print(secrets.token_hex(6))')"
 project="grade-test-$run_id"
+unset PREVIOUS_IMAGE
+if [ "$1" = restore-test ]; then
+  revision=f48f790fd4f6cca688c0c3f3504a02795e9f3165
+  git cat-file -e "$revision:api/Dockerfile" || {
+    echo 'O ensaio I7 precisa do histórico da fundação. Em clone raso, use git fetch --unshallow origin.' >&2
+    exit 1
+  }
+  PREVIOUS_IMAGE=$(git archive "$revision" api .dockerignore |
+    docker build -q --target dev -f api/Dockerfile -)
+  test -n "$PREVIOUS_IMAGE"
+  export PREVIOUS_IMAGE
+  echo "I7 · API anterior $revision em $PREVIOUS_IMAGE"
+fi
 umask 077
 temp="$(mktemp .env.ci.XXXXXX)"
 ci() {
@@ -13,7 +26,7 @@ ci() {
   fi
 }
 cleanup() {
-  ci down --volumes --remove-orphans --rmi local
+  ci --profile migration down --volumes --remove-orphans --rmi local
   rm -f "$temp"
 }
 trap cleanup EXIT
@@ -31,7 +44,12 @@ ci up -d --wait db
 if [ "$1" = restore-test ]; then
   ci run --rm -T --no-deps prepare python scripts/provision.py previous
   previous=$(ci exec -T db psql -XAtq -U setup -d grade -c 'SELECT version_num FROM alembic_version')
-  test "$previous" = "0001_platform"
+  test "$previous" = "0002_tasks"
+  ci up -d --wait --no-deps previous
+  test -z "$(ci ps -q api)"
+  ci run --rm -T --no-deps integration python scripts/migration_probe.py
+  test -z "$(ci ps -q api)"
+  ci stop previous
 fi
 ci run --rm -T --no-deps prepare
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then

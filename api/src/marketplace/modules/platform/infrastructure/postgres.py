@@ -32,9 +32,7 @@ class Postgres:
     @contextmanager
     def transaction(self, host: str) -> Iterator[Repository]:
         with self.engine.begin() as db:
-            store_id = db.scalar(
-                text("SELECT store_id FROM active_hosts WHERE host=:host"), {"host": host}
-            )
+            store_id = db.scalar(text("SELECT resolve_active_host(:host)"), {"host": host})
             if store_id is None:
                 raise UnknownStore
             db.execute(

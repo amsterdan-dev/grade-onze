@@ -57,6 +57,18 @@ services:
       interval: 2s
       timeout: 4s
       retries: 20
+  previous:
+    profiles: ["migration"]
+    image: ${PREVIOUS_IMAGE:-grade-previous-unconfigured}
+    pull_policy: never
+    environment:
+      DB_PASSWORD: ${TEST_APP:?}
+    command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready',timeout=2)"]
+      interval: 2s
+      timeout: 4s
+      retries: 25
   web:
     # Chromium and the Playwright Node client share this network namespace.
     extra_hosts:

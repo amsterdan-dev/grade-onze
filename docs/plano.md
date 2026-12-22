@@ -19,8 +19,8 @@ Construir uma jornada por vez. Uma entrega começa quando suas dependências est
 - [x] 01.2 · PR em rascunho, Docker, scripts, dependências fixadas, fronteiras e estudos das três interfaces.
 - [x] 01.3 · Plataforma, TDD, isolamento, edição concorrente, OpenAPI e primeiro ensaio de restauração.
 - [x] 01.4 · Cliente Orval, vitrine SSR, edição e demonstração do contrato nos dois lados.
-- [ ] 01.5 · CI obrigatória, squash e verificação do SHA integrado em ambiente isolado.
-- [ ] 01.6 · Repetir o fluxo protegido em toda alteração posterior.
+- [x] 01.5 · CI obrigatória, squash e verificação do SHA integrado em ambiente isolado.
+- [x] 01.6 · Repetir o fluxo protegido em toda alteração posterior.
 
 ## Proteção da base
 
@@ -30,7 +30,7 @@ Em equipe, exigir uma aprovação independente, descartar aprovações antigas e
 
 ## Diário de execução
 
-A referência do planejamento é v017. Cada revisão do software fica no histórico do [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2).
+A referência do planejamento é v017. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
 
 | Item | Situação e prova |
 | --- | --- |
@@ -53,4 +53,7 @@ A referência do planejamento é v017. Cada revisão do software fica no histór
 | 01.6 · revisão | `sh scripts/quality.sh` detectou dois IDs repetidos na revisão `ba347ff`. Preservados os ADRs 008 e 009 da fundação. Identidade das imagens passou a 010 e autorização das tarefas a 014, conforme o plano. A verificação exige IDs únicos |
 | 01.6 · I5 verificado | [PR #4](https://github.com/caranguejo-mg/grade-onze/pull/4), `b3b4368`. [Ensaio do conjunto](https://github.com/caranguejo-mg/grade-onze/actions/runs/51062750472/job/157665771503) concluído. Os dois conjuntos reais íntegros passaram. Em comparação com `68aef82`, trocar web, API, trabalhador ou manifesto impediu a migração |
 | 02 · B3 | [Prova de isolamento das tarefas](tarefas.md) a partir de `b3b4368`. Em 22/12/2026, Codex reproduziu a recusa na conclusão, a leitura após vencimento e a fila travada. Conferir `./dev unit`, `./dev integration`, `./dev restore-test` e `./dev smoke` no PR. A conciliação é simulada |
-| 02 · em andamento | Próximos itens incluem suspensão B4 e D2, identidade e troca entre lojas, compra fictícia persistida antes de expandir o catálogo e confirmação entre homônimas F6 e T4. Aplicar I7 na primeira alteração de tabela existente |
+| 02 · B3 verificado | [PR #5](https://github.com/caranguejo-mg/grade-onze/pull/5) em `f48f790`. [Ensaio](https://github.com/caranguejo-mg/grade-onze/actions/runs/51067146595/job/157680531930) concluído na primeira tentativa. 25 testes rápidos de API, quatro de frontend e 13 de integração. `./dev up` preservou o banco local e confirmou os quatro serviços e as duas limpezas |
+| 02 · I7 | [Migração sob disputa](entrega.md#i7--migração-sob-disputa) a partir de `f48f790`. Em 22/12/2026, Codex reproduziu a recusa de configurar o contexto ao definir a função no banco. A função passou a preservar e restaurar o contexto da transação. `./dev restore-test` registrou seis consultas, zero erros, máximo de 187,8 ms, interrupção controlada e avanço único |
+| 02 · B4 e D2 | [Política de suspensão](suspensao.md) e ADR 016. `./dev unit` para a decisão sobre links, recebimento e canal de suporte. `./dev integration` para o fechamento e a reabertura do host. Pagamento na 03, resolução com a titular na 06 |
+| 02 · em andamento | Identidade, vínculos e acesso privilegiado precedem a moderação de homônimas F6 e T4. Comprovar troca de loja, renderização, tipos e compra fictícia persistida antes de ampliar o catálogo |
