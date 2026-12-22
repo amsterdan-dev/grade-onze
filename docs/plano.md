@@ -30,7 +30,7 @@ Em equipe, exigir uma aprovação independente, descartar aprovações antigas e
 
 ## Diário de execução
 
-A referência do planejamento é v017. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
+A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no GitHub Actions](entrega.md#economia-de-minutos) à 01.6. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
 
 | Item | Situação e prova |
 | --- | --- |
@@ -64,4 +64,6 @@ A referência do planejamento é v017. A execução começou no [PR de fundaçã
 | 02 · confirmação de contato | Base `c458320`, 22/12/2026, Codex. A prova inicial recebeu 404 em lugar da recusa de origem e o Chromium não encontrou a ação de confirmar o e-mail. [Códigos de uso único](vendedores.md#confirmar-o-contato), ADR 019 e contrato 0.4.0. Verificar o uso concorrente, a caixa fictícia e a invalidação após recuperar a base |
 | 02 · contato verificado | [PR #9](https://github.com/caranguejo-mg/grade-onze/pull/9), `9b69137`. 48 testes rápidos Python, cinco no frontend, 29 de integração e 14 jornadas. [Ensaio das imagens](https://github.com/caranguejo-mg/grade-onze/actions/runs/51088544540/job/157754813611) concluído. Caixa interna sem encaminhamento externo |
 | 02 · ativação simulada | Base `9b69137`, 22/12/2026, Codex. Faltava a regra de decisão. O Chromium encontrou 404 no novo endereço. [Análise local](ativacao.md), ADR 020 e migração 0007. Provar concorrência entre propostas, vínculo inativo, recuperação e vitrine independente para a segunda Aurora |
+| 02 · ativação verificada | [PR #10](https://github.com/caranguejo-mg/grade-onze/pull/10), `7203416`. 49 testes rápidos Python, cinco de frontend, 33 de integração e 16 jornadas. [Imagens verificadas](https://github.com/caranguejo-mg/grade-onze/actions/runs/51093132076/job/157771735465). Revisão 0007, duas lojas locais e vínculos novos inativos |
+| 01.6 · v018 | Base `7203416`. A primeira contraprova não encontrou o classificador. ADR 021 e [política de CI](entrega.md#economia-de-minutos). Conferir em PRs separados a entrega completa e um ajuste apenas no README. O segundo deve preservar a última entrega verificada |
 | 02 · em andamento | Primeiro acesso da titular, convites, administração da equipe, recuperação e acesso privilegiado precedem a moderação de homônimas F6 e T4. Comprovar a compra fictícia persistida antes de ampliar o catálogo |

@@ -97,3 +97,9 @@ Aceita para o [ensaio de ativação](ativacao.md) da entrega 02. Duas confecçõ
 A loja e a titular nascem juntas. A vitrine pública pode identificar a confecção antes da primeira coleção. O vínculo permanece inativo até uma jornada própria de convite e criação de credenciais. A aprovação não reaproveita conta de outra loja por semelhança de nome ou e-mail. A revisão de acesso e a revogação de sessões continuam sob a regra do ADR 017.
 
 O comando local simula uma autoridade de análise usando um papel técnico restrito. O histórico indica esse papel e a referência fictícia. A equipe ainda precisa de identidade individual, autenticação reforçada, análise de evidência e auditoria de acesso no painel da plataforma. Até lá, não há caminho autorizado para executar a análise em produção.
+
+## ADR 021 · Cota de execução e documentação
+
+Aceita na 01.6, revisão v018. Documentos que não entram nas imagens podem ser verificados sem instalar as dependências da aplicação. Filtrar o workflow por caminho pode deixar o merge pendente. Confiar apenas em jobs pulados pode liberar uma omissão indevida. A [política de escopo](entrega.md#economia-de-minutos) mantém os nove checks, concentra a classificação em Quality e exige evidências explícitas em CI required.
+
+O custo é manter um pequeno conjunto de jobs para documentação e esperar Quality antes dos seis jobs paralelos no fluxo completo. Em troca, uma falha de qualidade também evita executar a bateria cara. Reavaliar a lista permitida no mesmo PR que passar a consumir Markdown no produto, mudar o contexto do Docker ou introduzir geração de código a partir de documentos. Se houver dúvida, retirar a dispensa e validar tudo.

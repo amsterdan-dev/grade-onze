@@ -3,7 +3,10 @@ import re
 from pathlib import Path
 
 for path in [*Path().glob("*.md"), *Path("docs").rglob("*.md")]:
-    for link in re.findall(r"\]\(([^\s)]+)", path.read_text()):
+    markdown = path.read_text(encoding="utf-8")
+    if "\x00" in markdown:
+        raise SystemExit(f"{path}: Markdown contém bytes nulos")
+    for link in re.findall(r"\]\(([^\s)]+)", markdown):
         dest = link.partition("#")[0]
         if dest and "://" not in dest and not (path.parent / dest).exists():
             raise SystemExit(f"{path}: destino inexistente {dest}")

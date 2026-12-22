@@ -8,7 +8,7 @@ esac
 
 help() {
   echo "Uso: ./dev help | doctor | up | review | down | versions | fmt | lint | arch | test [api|web] | check"
-  echo "CI: quality | unit | contract-ci | smoke | scan | mutation"
+  echo "CI: docs | quality | unit | contract-ci | smoke | scan | mutation"
   echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
 }
 
@@ -89,6 +89,10 @@ if [ "$#" -gt 2 ] || { [ "$cmd" != test ] && [ -n "${2:-}" ]; }; then
 fi
 case "$cmd" in
   help|--help|-h) help; exit 0 ;;
+  docs)
+    exec docker run --rm --user "$(id -u):$(id -g)" --network none -v "$PWD:/repo:ro" -w /repo \
+      python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python scripts/check_docs.py
+    ;;
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
   integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
