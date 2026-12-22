@@ -6,6 +6,7 @@ import { motionPolicy } from "@/shared/design/motion";
 import type { Access, Entry } from "../api/catalog";
 import { currency, differs, fields } from "./fields";
 import { useCatalog, type Decision } from "./use-catalog";
+import { NewShirt, Shirts } from "./shirts";
 import "./catalog.css";
 
 type Props = Access & { name: string; onSessionEnded: (message: string) => void };
@@ -45,13 +46,12 @@ function Sheet({ host, name, csrf, close, onSessionEnded }: Props & { close: () 
   const heading = useRef<HTMLHeadingElement>(null);
   const returning = useRef<Decision | null>(null);
   const reviewing = screen.stage === "review";
+  const pageNumber = screen.stage === "list" ? screen.number : null;
   const title = reviewing
     ? screen.action === "publish"
       ? "Publicar na vitrine?"
       : "Retirar da vitrine?"
-    : screen.stage === "unknown"
-      ? "Envio sem resposta"
-      : "Catálogo da loja";
+    : titles[screen.stage];
 
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -67,7 +67,7 @@ function Sheet({ host, name, csrf, close, onSessionEnded }: Props & { close: () 
       : null;
     (back ?? heading.current)?.focus();
     returning.current = null;
-  }, [screen.stage]);
+  }, [screen.stage, pageNumber]);
 
   function dismiss() {
     returning.current = reviewing && !busy ? screen.action : null;
@@ -108,6 +108,8 @@ function Sheet({ host, name, csrf, close, onSessionEnded }: Props & { close: () 
             </>
           )}
           {screen.stage === "editor" && <EditorForm flow={flow} editor={screen} />}
+          {screen.stage === "list" && <Shirts flow={flow} list={screen} />}
+          {screen.stage === "new" && <NewShirt flow={flow} creation={screen} />}
           {reviewing && (
             <div className="catalog-review">
               <Revision editor={screen.editor} />
@@ -126,16 +128,7 @@ function Sheet({ host, name, csrf, close, onSessionEnded }: Props & { close: () 
           )}
           {screen.stage === "unknown" && (
             <>
-              <Revision editor={screen.editor} />
-              <Listing
-                label={intentLabels[screen.attempt.change.action]}
-                entry={
-                  screen.attempt.change.entry ??
-                  (screen.attempt.change.action === "publish"
-                    ? screen.editor.state.draft
-                    : screen.editor.state.published)
-                }
-              />
+              <Pending screen={screen} />
               <p role="alert">
                 A mudança pode ter sido gravada. Repita a mesma confirmação para conferir o
                 resultado ou feche e consulte o catálogo de novo.
@@ -154,12 +147,48 @@ function Sheet({ host, name, csrf, close, onSessionEnded }: Props & { close: () 
   );
 }
 
+const titles = {
+  new: "Nova camisa",
+  list: "Outras camisas",
+  editor: "Catálogo da loja",
+  loading: "Catálogo da loja",
+  unavailable: "Catálogo da loja",
+  unknown: "Envio sem resposta",
+};
+
 const intentLabels = { publish: "Publicação", withdraw: "Retirada", save: "Rascunho" };
+
+function Pending({ screen }: { screen: Extract<Flow["screen"], { stage: "unknown" }> }) {
+  const { operation } = screen;
+  if (operation.kind === "create") {
+    const { item } = operation.attempt;
+    return (
+      <>
+        <p className="catalog-revision">
+          {item.sku} · {item.sizes.join(" · ")}
+        </p>
+        <Listing label="Nova camisa" entry={item.entry} />
+      </>
+    );
+  }
+  const { source, attempt } = operation;
+  const { action, entry } = attempt.change;
+  return (
+    <>
+      <Revision editor={source} />
+      <Listing
+        label={intentLabels[action]}
+        entry={entry ?? (action === "publish" ? source.state.draft : source.state.published)}
+      />
+    </>
+  );
+}
 
 function Revision({ editor }: { editor: Editor }) {
   return (
     <p className="catalog-revision">
       {editor.state.sku} · revisão {editor.state.revision}
+      <span className="catalog-grade">Grade {editor.state.sizes.join(" · ")}</span>
     </p>
   );
 }
@@ -183,7 +212,14 @@ function EditorForm({ flow, editor }: { flow: Flow; editor: Editor }) {
   const canPublish = draft && differs(draft, published);
   return (
     <>
-      <Revision editor={editor} />
+      <div className="catalog-navigation">
+        <Revision editor={editor} />
+        {!dirty && !conflict && (
+          <Button type="button" variant="secondary" disabled={flow.busy} onClick={flow.browse}>
+            Outras camisas
+          </Button>
+        )}
+      </div>
       <Listing label="Na vitrine" entry={published} />
       {draft && <Listing label="Rascunho salvo" entry={draft} />}
       <form

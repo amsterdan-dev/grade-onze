@@ -1,5 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
+  getReadCollectionQueryKey,
+  readCollection,
   getReadDisplayOfferQueryKey,
   getReadStorefrontQueryKey,
   readDisplayOffer,
@@ -24,6 +26,23 @@ export function displayOffer(host: string) {
       if (result.status !== 200) throw new Error("Oferta indisponível");
       return result.data;
     },
+  });
+}
+
+export function collection(host: string) {
+  return infiniteQueryOptions({
+    queryKey: scoped(host, "public", getReadCollectionQueryKey()),
+    initialPageParam: null as string | null,
+    queryFn: async ({ signal, pageParam }) => {
+      const result = await readCollection(pageParam ? { after: pageParam } : undefined, { signal });
+      if (result.status !== 200) throw new Error("Coleção indisponível");
+      return result.data;
+    },
+    getNextPageParam: (last) => last.next_after,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 

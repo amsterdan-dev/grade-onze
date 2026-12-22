@@ -1,0 +1,81 @@
+.visitor {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  background: var(--blue);
+  color: var(--blue);
+  background-image: linear-gradient(118deg, transparent 65%, #0c1b342f 65%);
+}
+.shirt-code {
+  max-width: 88%;
+  right: 6%;
+  bottom: 4%;
+  overflow-wrap: anywhere;
+}
+.shirt-code b {
+  min-width: 0;
+}
+.with-offer h1 {
+  scroll-margin-top: 20px;
+}
+.offer-price h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.rack {
+  grid-column: 1 / -1;
+  padding: 36px 5% 64px;
+  border-top: 1px solid var(--ink);
+}
+.rack-title,
+.rack li button {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.rack-title {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.rack li button {
+  cursor: pointer;
+  width: 100%;
+  line-height: 1.3;
+  border-top: 1px solid var(--muted);
+  padding: 20px 0;
+  text-align: left;
+}
+.rack li button:is(:hover, [aria-pressed="true"]) {
+  color: var(--blue);
+}
+.rack button svg {
+  flex: none;
+}
+.shirt-info {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 3fr) 1.4fr 1.2fr;
+  align-items: center;
+  font-weight: 700;
+  gap: 12px 24px;
+  overflow-wrap: anywhere;
+}
+.shirt-info strong {
+  font: 800 clamp(1.5rem, 2.3vw, 2.6rem)/1 var(--display);
+}
+.shirt-info span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .shirt-info {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .shirt-info .label,
+  .shirt-info strong {
+    grid-column: 1/-1;
+  }
+}
