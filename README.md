@@ -6,6 +6,8 @@ Marketplace de uniformes de futebol para confecções independentes. Uma loja ve
 
 **[Experimente uma compra em duas lojas](docs/compra.md).** A mesma camisa custa R$ 149,90 na Aurora e R$ 159,90 na Maré. Confirme um pedido em cada vitrine e volte para conferir os dois recibos. A simulação grava os pedidos no banco de desenvolvimento sem gerar cobranças ou envios.
 
+**[Edite a oferta pelo painel](docs/catalogo.md).** Salve um rascunho de nome e preço, compare com o que a torcida vê e decida quando publicar. O recibo de quem já comprou conserva os termos aceitos.
+
 ## Por que uma grade importa
 
 Um time encomendou 15 camisas azuis e 9 brancas. A oferta exige 10 por cor e arte e a entrega é conjunta. Há 24 camisas pagas e o grupo branco ainda impede o corte. A chegada de mais uma branca exige conferir a grade, a arte, o material e a agenda novamente.
