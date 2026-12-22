@@ -12,8 +12,14 @@ import { settings, startSession, endSession, useEditStoreName } from "../api/set
 export function EditStoreName({
   host,
   team,
+  catalog,
 }: {
   host: string;
+  catalog?: (
+    name: string,
+    csrf: string,
+    onSessionEnded: (notice: string) => void,
+  ) => React.ReactNode;
   team?: (csrf: string, onSessionEnded: (notice: React.ReactNode) => void) => React.ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -135,10 +141,12 @@ export function EditStoreName({
       channel.current?.postMessage("changed");
       setNotice("Sessão encerrada.");
       await clearPrivate();
-    } catch (error) {
+    } catch {
       if (turn !== generation.current) return;
-      if (error instanceof ApiError && error.status === 401) await clearPrivate();
-      setNotice("Confira a sessão antes de sair.");
+      // The server may have revoked the session before the response was lost.
+      channel.current?.postMessage("changed");
+      setNotice("Não recebemos a confirmação da saída. Confira se a sessão continua ativa.");
+      await clearPrivate();
     } finally {
       if (turn === generation.current) setBusy(false);
     }
@@ -322,6 +330,10 @@ export function EditStoreName({
         <p role="status" aria-live="polite">
           {notice}
         </p>
+        {!sessionNotice &&
+          state.isSuccess &&
+          current &&
+          catalog?.(current.name, current.csrf, sessionEnded)}
         {!sessionNotice && state.isSuccess && access && team?.(access.csrf, sessionEnded)}
       </motion.section>
     </main>

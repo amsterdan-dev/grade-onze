@@ -17,6 +17,7 @@ def contract(app: FastAPI) -> dict[str, Any]:
             if path in {
                 "/api/store",
                 "/api/demo-purchases",
+                "/api/catalog",
                 "/api/team-access",
                 "/api/team-roster",
                 "/api/team-challenges",
