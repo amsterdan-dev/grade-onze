@@ -4,6 +4,17 @@ O [simulador](../api/scripts/team.py) permite experimentar como uma mudança na 
 
 A pessoa que opera o terminal representa uma decisão já conferida no laboratório. Conhecer os dois endereços não comprova identidade. A aplicação web não recebe a credencial administrativa. O painel continua mostrando as ações permitidas para cada sessão.
 
+## Consultar a equipe
+
+Use uma conta fictícia e um autenticador virtual em perfil descartável. O ensaio automatizado `./dev ui-check` já cria e remove esse autenticador no Chromium. Para acompanhar a jornada no laboratório, use a loja com a titular e a integrante do exemplo acima.
+
+1. Entre como titular no [painel da União do Vale](http://uniao-vale.localhost:5173/painel). **Somente leitura** se refere à vitrine. Abra **Gerenciar equipe** e confira o endereço completo da loja antes de continuar.
+2. Digite a senha atual e selecione **Confirmar identidade**. Na primeira visita, permita o cadastro de uma chave no autenticador de teste. A resposta **Chave cadastrada** ainda mantém a lista fechada.
+3. Informe a senha de novo e confirme no autenticador. Confira o e-mail da integrante e a permissão. Feche a equipe ou troque de aba. A lista desaparece. Mesmo sem mudar de aba, a tela fecha a lista em um minuto.
+4. Em outro perfil, entre como integrante. A ação pertence apenas à titular, inclusive quando a integrante pode editar a vitrine. No perfil da titular, cancele o pedido do dispositivo. A operação exige nova confirmação.
+
+O laboratório aceita uma chave por vínculo. O prazo do desafio não limita tentativas de senha. Restrinja o simulador ao ambiente de desenvolvimento isolado. Recupere a senha pelo [procedimento de teste](recuperacao.md) se necessário. A chave continua obrigatória. Em caso de perda da chave, interrompa a consulta. A substituição segura e a recuperação independente do fator ainda precisam de validação. Faça as mudanças de acesso apenas pelo simulador descrito a seguir.
+
 ## Mudar o acesso
 
 1. Entre com a integrante no [painel](http://uniao-vale.localhost:5173/painel) na porta indicada por `./dev up`. Confira **Somente leitura**. Deixe a sessão aberta.
