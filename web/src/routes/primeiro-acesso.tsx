@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
-import { FirstAccess } from "@/features/enrollment";
+import { AccountAccess } from "@/features/account-access";
 import { storefront } from "@/features/storefront";
 
 export const Route = createFileRoute("/primeiro-acesso")({
@@ -21,5 +21,5 @@ export const Route = createFileRoute("/primeiro-acesso")({
 
 function EnrollmentPage() {
   const { host } = Route.useRouteContext();
-  return <FirstAccess host={host} key={host} />;
+  return <AccountAccess host={host} key={host} />;
 }

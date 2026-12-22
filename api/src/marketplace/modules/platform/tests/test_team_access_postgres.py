@@ -23,6 +23,7 @@ from marketplace.modules.platform.application.team_invites import TeamTarget
 from marketplace.modules.platform.domain.team_access import Access, Action, Preview
 from marketplace.modules.platform.infrastructure.enrollment import PendingTeam
 from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
+from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
 from marketplace.modules.platform.infrastructure.review import ReviewTransactions
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.infrastructure.team_access import TeamAccessJournal
@@ -165,7 +166,14 @@ def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
         TeamInvites(reviewer).issue(TeamTarget(protocol, host, "fila@example.test"), pending)
         assert PendingTeam(engine).candidate(host, pending)
         before = inspect()
+        recoveries = RecoveryJournal(engine)
+        proofs = [sha256(token_urlsafe(32).encode()).digest() for _ in range(2)]
+        for email, proof in zip([principal, recipient], proofs, strict=True):
+            assert recoveries.issue(host, email, proof)
+            assert recoveries.candidate(host, proof)
         change(before, Action.TRANSFER, 4)
+        for proof in proofs:
+            assert not recoveries.candidate(host, proof)
         assert not PendingTeam(engine).candidate(host, pending)
         assert member.get(session).status_code == 401
         assert owner.get(session).status_code == 401

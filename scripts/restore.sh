@@ -8,7 +8,7 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 9
+test "$(source_sql 'SELECT count(*) FROM stores')" = 10
 ownership="SELECT count(*) FROM store_owners o
     JOIN members m USING(store_id,actor)
     JOIN seller_reviews r USING(store_id)
@@ -87,7 +87,11 @@ accepted_team="SELECT count(*) FROM team_invites i JOIN members m
     WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
 test "$(restored "$pending_team")" = 1
 test "$(restored "$accepted_team")" = 2
+pending_recovery="SELECT count(*) FROM password_recoveries WHERE proof IS NOT NULL"
+test "$(restored "$pending_recovery")" = 1
 restored "BEGIN;
+    UPDATE password_recoveries SET proof=NULL,closed_at=clock_timestamp(),reason='restored'
+        WHERE proof IS NOT NULL;
     UPDATE team_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
     DELETE FROM sessions;
@@ -95,15 +99,19 @@ restored "BEGIN;
     UPDATE owner_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
     COMMIT"
+test "$(restored "$pending_recovery")" = 0
+test "$(restored "SELECT count(*) FROM password_recoveries WHERE reason='consumed'")" = 1
+test "$(restored "SELECT count(*) FROM password_recoveries WHERE reason='restored'")" = 1
+echo "Recuperação de acesso pendente invalidada. Consumo preservado."
 test "$(restored "$pending_team")" = 0
 test "$(restored "$accepted_team")" = 2
 test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 1
 echo "Convite de equipe pendente invalidado. Vínculo aceito preservado para leitura."
 test "$(restored "$pending_invites")" = 0
-test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 3
+test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 4
 test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='restored'")" = 1
 echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 9 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 10 lojas e $receipts recibos. Sessões revogadas."

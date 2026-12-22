@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Ticket } from "lucide-react";
+import { KeyRound, Ticket } from "lucide-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -208,6 +208,11 @@ export function EditStoreName({ host }: { host: string }) {
             <Button type="submit" disabled={busy}>
               {busy ? "Entrando…" : "Entrar na loja"}
             </Button>
+            <div>
+              <Link to="/recuperar-acesso" className="invite-link">
+                <KeyRound aria-hidden="true" size={20} /> Esqueci minha senha
+              </Link>
+            </div>
             <div>
               <Link to="/primeiro-acesso" className="invite-link">
                 <Ticket aria-hidden="true" size={20} /> Recebi um convite

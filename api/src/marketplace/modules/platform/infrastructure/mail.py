@@ -57,6 +57,34 @@ class LocalInbox:
         )
         self._deliver(message)
 
+    def recover(self, recipient: str, address: str, code: str) -> None:
+        message = self._recovery_message(recipient, address, "Recupere seu acesso")
+        message.set_content(
+            f"Confira o endereço da loja {address} e escolha Esqueci minha senha no painel.\n"
+            "Seu código vale por 15 minutos e só pode ser usado uma vez.\n\n"
+            f"{code}\n\n"
+            "Não compartilhe o código. Se não pediu a troca, ignore esta mensagem."
+        )
+        self._deliver(message)
+
+    def changed(self, recipient: str, address: str) -> None:
+        message = self._recovery_message(recipient, address, "Senha alterada")
+        message.set_content(
+            f"Sua senha foi alterada e as sessões na loja {address} foram encerradas.\n"
+            "Se você não fez a alteração, procure a pessoa responsável pelo ambiente de teste."
+        )
+        self._deliver(message)
+
+    @staticmethod
+    def _recovery_message(recipient: str, address: str, subject: str) -> EmailMessage:
+        if not recipient.lower().endswith(".test") or not address.endswith(".localhost"):
+            raise DeliveryUnavailable
+        message = EmailMessage()
+        message["From"] = "Grade Onze <central@grade.example.test>"
+        message["To"] = recipient
+        message["Subject"] = f"{subject} · {address}"
+        return message
+
     @staticmethod
     def _deliver(message: EmailMessage) -> None:
         try:

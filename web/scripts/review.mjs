@@ -15,11 +15,15 @@ try {
     ["vitrine", "/", "figure", "aurora"],
     ["convite", "/primeiro-acesso", ".enrollment form", "aurora-norte"],
     ["equipe", "/primeiro-acesso", ".enrollment form", "uniao-vale"],
+    ["recuperar", "/recuperar-acesso", "#recovery-mail", "uniao-vale"],
+    ["nova-senha", "/recuperar-acesso", "#invite-code", "uniao-vale"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
   ]) {
     await page.goto("http://" + store + ".localhost:5173" + path);
     if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();
+    if (name === "nova-senha")
+      await page.getByRole("button", { name: "Já tenho o código" }).click();
     if (name === "contato") await page.getByRole("button", { name: "Já tenho protocolo" }).click();
     if (store === "mare") {
       const password = process.env.DEMO_PASSWORD;

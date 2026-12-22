@@ -6,14 +6,17 @@ from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
 from marketplace.modules.platform.application.enrollment import Enrollment
+from marketplace.modules.platform.application.recovery import Recoveries
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
 from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.postgres import Postgres
+from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.presentation.enrollment import install_enrollment
 from marketplace.modules.platform.presentation.http import contract, install
+from marketplace.modules.platform.presentation.recovery import install_recovery
 from marketplace.modules.platform.presentation.sellers import install_sellers
 
 from .database import database
@@ -26,11 +29,12 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.6.0")
+app = PlatformAPI(title="Grade Onze", version="0.7.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
-install(app, Stores(postgres.transaction), local=local)
+stores = Stores(postgres.transaction)
+install(app, stores, local=local)
 install_enrollment(
     app,
     Enrollment(PendingOwners(engine), postgres.hasher.hash),
@@ -39,6 +43,12 @@ install_enrollment(
 )
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
+install_recovery(
+    app,
+    Recoveries(RecoveryJournal(engine), LocalInbox() if testing else None, postgres.hasher.hash),
+    stores,
+    local=local,
+)
 install_sellers(
     app,
     Sellers(
