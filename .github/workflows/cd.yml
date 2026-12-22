@@ -53,6 +53,9 @@ jobs:
           subject-digest: ${{ steps.push.outputs.web }}
           push-to-registry: true
           create-storage-record: false
+      - name: Encerrar a sessão do registro depois das duas atestações
+        if: always()
+        run: docker logout ghcr.io
       - id: seal
         run: echo "hash=$(sha256sum release/manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - id: release

@@ -12,7 +12,6 @@ current() {
 }
 current
 printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-trap 'docker logout ghcr.io >/dev/null' EXIT
 manifest=release/manifest.json
 if [[ "$1" == publish ]]; then
   mkdir release
@@ -36,6 +35,7 @@ if [[ "$1" == publish ]]; then
       contract:$contract,version:$version,schema:$schema,files:$files,
       platform:"linux/amd64",ci:"CI required: success"}' > "$manifest"
 elif [[ "$1" == verify ]]; then
+  trap 'docker logout ghcr.io >/dev/null' EXIT
   require_same "$EXPECTED_MANIFEST" "$(sha256sum "$manifest" | cut -d' ' -f1)" manifesto
   test "$(sha256sum release/checksums | cut -d' ' -f1)" = "$(jq -r .files "$manifest")"
   jq -e --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
