@@ -74,9 +74,17 @@ def enable_local_review() -> None:
 def seed() -> None:
     hasher = PasswordHasher()
     with database("grade_schema", "MIGRATION_PASSWORD").begin() as db:
-        for index, (host, name) in enumerate(
-            (("aurora", "Aurora"), ("mare", "Maré"), ("suspensa", "Suspensa")), start=1
-        ):
+        fixtures = [("aurora", "Aurora"), ("mare", "Maré"), ("suspensa", "Suspensa")]
+        password = os.getenv("MODERATOR_PASSWORD")
+        # The restore rehearsal also seeds an installation at 0002.
+        moderation = (
+            password
+            and os.getenv("REVIEW_PASSWORD")
+            and db.scalar(text("SELECT to_regclass('public.moderators') IS NOT NULL"))
+        )
+        if moderation:
+            fixtures.extend([("campo", "Campo FC"), ("campo-sul", "Campo FC")])
+        for index, (host, name) in enumerate(fixtures, start=1):
             store_id = UUID(int=index)
             db.execute(
                 text("""
@@ -103,6 +111,39 @@ def seed() -> None:
                     "hash": hasher.hash(os.environ["DEMO_PASSWORD"]),
                     "edit": index == 1,
                 },
+            )
+        if password and moderation:
+            db.execute(
+                text("""
+                    WITH added AS (
+                        INSERT INTO moderators(actor,email,password_hash)
+                        VALUES(:actor,'operadora@example.test',:password_hash)
+                        ON CONFLICT(actor) DO NOTHING RETURNING actor
+                    )
+                    INSERT INTO moderation_scope(actor,store_id)
+                    SELECT added.actor,h.store_id FROM added CROSS JOIN store_hosts h
+                    WHERE (h.store_id,h.host) IN (
+                        (:first,'campo.localhost'),(:second,'campo-sul.localhost')
+                    )
+                """),
+                {
+                    "actor": UUID(int=201),
+                    "password_hash": hasher.hash(password),
+                    "first": UUID(int=4),
+                    "second": UUID(int=5),
+                },
+            )
+            db.execute(
+                text("""
+                    GRANT EXECUTE ON FUNCTION moderation_candidate(text),
+                        start_moderation(uuid,text,text),end_moderation(text),
+                        moderation_operator(text),take_moderation(text,uuid,bigint,uuid),
+                        issue_moderation(text,uuid,bigint,uuid,bytea,boolean,uuid,text,text,
+                            bigint,text),
+                        finish_moderation(text,uuid,bigint,uuid,bytea,bytea,bigint,bigint,
+                            uuid,text,text,bigint,text)
+                    TO grade_app
+                """)
             )
 
 

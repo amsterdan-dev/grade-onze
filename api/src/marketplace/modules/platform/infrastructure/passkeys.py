@@ -21,13 +21,16 @@ REQUIRED = UserVerificationRequirement.REQUIRED
 
 
 class Passkeys:
+    def __init__(self, label: str = "Titular") -> None:
+        self.label = label
+
     def options(self, host: str, owner: Owner, trial: Trial) -> dict[str, object]:
         if owner.key is None:
             registration = generate_registration_options(
                 rp_id=host,
                 rp_name="Grade Onze · " + host,
                 user_id=owner.actor.bytes,
-                user_name="Titular · " + host,
+                user_name=self.label + " · " + host,
                 challenge=trial.challenge,
                 timeout=120000,
                 authenticator_selection=AuthenticatorSelectionCriteria(
