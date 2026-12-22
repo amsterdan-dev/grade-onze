@@ -21,7 +21,7 @@ A referência representa uma análise externa simulada. A ferramenta verifica a 
 ## Restrições de acesso
 
 - Apenas um protocolo confirmado de `.localhost` com contato `.test` produz a prévia. A pessoa que opera o simulador recebe nome e endereço, sem o e-mail, o código de confirmação nem uma lista das demais propostas.
-- A API, o trabalhador e a vitrine não recebem a credencial de `grade_review`. A conta da análise não pode consultar tabelas privadas nem alterar o cadastro de hosts diretamente. O provisionamento dos testes e do desenvolvimento concede permissão em duas funções específicas. A [migração 0007](../api/migrations/versions/0007_review.py) deixa a execução pública revogada. A composição de produção não inclui o simulador.
+- A API, o trabalhador e a vitrine não recebem a credencial de `grade_review`. A conta da análise não pode consultar tabelas privadas nem alterar o cadastro de hosts diretamente. O provisionamento dos testes e do desenvolvimento concede permissão nas duas funções de análise e nas duas funções de convite. A [migração 0007](../api/migrations/versions/0007_review.py) deixa a execução pública revogada. A composição de produção não inclui o simulador.
 - Para aprovar, a ferramenta exige um endereço da lista `STORE_HOSTS` que a renderização da vitrine também utiliza. No desenvolvimento estão previstos `aurora.localhost`, `mare.localhost`, `aurora-norte.localhost` e `uniao-vale.localhost`. A lista permite consultar o host na API. Somente o cadastro de hosts ativos no PostgreSQL libera a vitrine.
 - Um nome comercial pode se repetir. O protocolo, a referência da confirmação, o nome e o endereço são conferidos de novo dentro da transação. Uma mudança de contato, de nome ou de endereço durante a análise exige uma nova leitura.
 
@@ -31,9 +31,26 @@ A decisão bloqueia a solicitação e usa a unicidade do host para arbitrar prop
 
 Se o resultado se perder, repita o comando com o mesmo protocolo, a mesma referência e a mesma decisão. O resultado vem do registro existente. Tentar mudar a decisão ou a referência causa conflito. Se outra proposta receber o endereço primeiro, a perdedora continua pendente. Não emita uma nova aprovação sem conferir a situação.
 
+## Convite da titular
+
+Depois de aprovar a União do Vale, mantenha `./dev up` em execução e abra outro terminal. Use o mesmo protocolo da análise e o host completo `uniao-vale.localhost`. A operação ocorre somente no simulador local.
+
+1. Rode `./dev invite`. Informe o protocolo, o endereço completo e `enviar`. A ferramenta não pede o e-mail. O PostgreSQL confere a loja, a decisão e a titular pendente e usa o contato da proposta confirmada.
+2. Abra a [caixa de teste](desenvolvimento.md#caixa-de-e-mail-local). Confira o assunto **Primeiro acesso da titular** e o endereço da loja. A mensagem contém um código diferente do usado na confirmação de contato. A validade é de 30 minutos. Não copie os códigos no terminal, nos registros de teste nem no PR.
+3. Rode `./dev invite` com os mesmos dados e `revogar`. A confirmação de revogação aparece no terminal. Ao repetir, nenhuma autorização pendente deve ser encontrada. A mensagem anterior pode continuar na caixa.
+4. Para substituir um convite, aguarde um minuto e use `enviar`. São permitidas até três emissões em 15 minutos, incluindo as revogadas. Só a emissão mais recente pode permanecer pendente. Suspensão, alteração do endereço e mudança de identidade encerram o convite anterior.
+
+A emissão ainda não permite entrar no painel. O aceite, a criação de credenciais e a autenticação reforçada seguem em desenvolvimento. Não use o simulador para conceder acesso real.
+
+### Falha de envio
+
+A gravação termina antes do envio. Se o Mailpit recusar a mensagem, o sistema invalida somente a emissão que falhou. Uma falha tardia não revoga um envio mais recente. Se o processo cair após a gravação ou o banco ficar indisponível, o resultado pode ser incerto. Recupere a conexão, use `revogar`, verifique o estado e só então solicite outro convite.
+
+Para interromper a simulação, suspenda os envios e revogue os convites pendentes antes de voltar à versão anterior. Preserve a migração 0008 e o histórico. A [prova com WAL](../scripts/restore.sh) reabre apenas o auxiliar isolado e elimina as provas de convite restauradas antes de liberar qualquer acesso.
+
 ## Como conferir e voltar
 
 - `./dev test api` verifica a identificação inequívoca do endereço e a referência de parecer. `./dev integration` cobre acesso negado, disputa, decisão repetida, conflito, rollback e recusa de entrada antes do convite.
-- `./dev restore-test` reconstrói quatro lojas no auxiliar e exige que a nova titular continue sem permissão e sem acesso. A reconciliação completa do histórico de acessos, segundo I3 e D7, ainda será feita na entrega 07.
+- `./dev restore-test` reconstrói seis lojas no auxiliar e exige que a nova titular continue sem permissão e sem acesso. A reconciliação completa do histórico de acessos, segundo I3 e D7, ainda será feita na entrega 07.
 - `./dev ui-check` prepara uma segunda Aurora por meio dos casos de uso, com um destinatário em memória. A [jornada](../web/e2e/opening.spec.ts) abre a Aurora Norte, confere a ausência dos produtos e dados privados da outra loja e navega até a Aurora original.
 - Para interromper o ensaio, pare de executar `./dev review`. Preserve o histórico. Uma versão antiga da vitrine pode aplicar uma coleção de demonstração a uma nova loja. Antes de voltar, restrinja a entrada web aos hosts compatíveis e mantenha as novas lojas fora da rota pública. Não execute um downgrade que apague titulares ou decisões.

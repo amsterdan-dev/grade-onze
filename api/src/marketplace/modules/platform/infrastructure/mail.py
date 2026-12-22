@@ -21,6 +21,26 @@ class LocalInbox:
             "O código vale por 15 minutos. Digite-o somente na central do Grade Onze.\n"
             "Se não reconhece a solicitação, ignore esta mensagem. Não compartilhe o código."
         )
+        self._deliver(message)
+
+    def invite(self, recipient: str, address: str, code: str) -> None:
+        if not recipient.lower().endswith(".test") or not address.endswith(".localhost"):
+            raise DeliveryUnavailable
+        message = EmailMessage()
+        message["From"] = "Grade Onze <central@grade.example.test>"
+        message["To"] = recipient
+        message["Subject"] = f"Primeiro acesso da titular · {address}"
+        message.set_content(
+            f"Seu convite de titularidade é exclusivo da loja {address}.\n"
+            "Confira o endereço completo antes de usar o código de primeiro acesso.\n\n"
+            f"{code}\n\n"
+            "O convite expira em 30 minutos. Um novo convite substitui o anterior.\n"
+            "Se não reconhece a loja, ignore esta mensagem. Não compartilhe o código."
+        )
+        self._deliver(message)
+
+    @staticmethod
+    def _deliver(message: EmailMessage) -> None:
         try:
             with SMTP("mailpit", 1025, timeout=5) as smtp:
                 smtp.send_message(message)

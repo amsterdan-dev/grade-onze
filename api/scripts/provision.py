@@ -49,7 +49,8 @@ def enable_local_review() -> None:
         db.execute(
             text("""
           GRANT EXECUTE ON FUNCTION review_dossier(uuid),
-          decide_application(uuid,text,text,bigint,text,text) TO grade_review
+          decide_application(uuid,text,text,bigint,text,text),
+          issue_owner_invite(uuid,text,bytea),revoke_owner_invite(uuid,text,uuid) TO grade_review
         """)
         )
 
