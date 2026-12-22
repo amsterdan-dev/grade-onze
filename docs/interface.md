@@ -84,3 +84,13 @@ A [jornada de recuperação](../web/e2e/recovery.spec.ts) verifica foco, correç
 A [referência a 320 px](../web/e2e/visual.spec.ts-snapshots/equipe-chave-320-linux.png) mantém a loja e o escudo acima da confirmação. O deslocamento curto indica a abertura no próprio painel. Com movimento reduzido, a seção surge no lugar. O foco acompanha a confirmação e volta a **Gerenciar equipe** ao fechar. A imagem usa o campo de senha vazio.
 
 A [jornada no Chromium](../web/e2e/team-access.spec.ts) usa um autenticador virtual. Confere a separação entre cadastro e consulta, axe, largura, foco, descarte da lista e recusa da resposta repetida. O cliente chama diretamente o código gerado para manter senha, desafio e lista fora do cache de consultas. O Impeccable inspeciona o formulário vazio. O aviso sobre listras se refere à textura da identidade esportiva já documentada.
+
+### Decisões sobre a equipe
+
+Revisão de 22/12/2026 por Codex em `/painel`, com as lojas fictícias Campeiras e União do Vale. A [referência de entrada](../web/e2e/visual.spec.ts-snapshots/equipe-chave-320-linux.png) continua sem dados de integrantes. A prova de cancelamento verifica loja e destinatária na árvore de acessibilidade e a largura do conteúdo a 320, 360, 768 e 1440 px. A conferência com um leitor de tela real permanece na revisão humana de acessibilidade.
+
+No [painel da titular](equipe.md#decidir-pelo-painel), a numeração da equipe agrupa as ações pelo e-mail da integrante. A 320 px, os botões ocupam linhas inteiras. A revisão mantém a loja em destaque e repete a destinatária e o efeito da mudança. Remover ou transferir exige digitar o endereço da loja. A saída por **Cancelar** devolve o foco à lista. A revisão preserva o prazo da consulta inicial.
+
+O recibo temporário mostra a referência e o resultado. Depois de transferir a titularidade, a tela de entrada recebe o recibo e o painel descarta os dados da sessão. Se a resposta se perder, a interface orienta uma nova consulta e evita repetir a escrita automaticamente. A [jornada com dois perfis](../web/e2e/team-changes.spec.ts) usa dados fictícios, movimento reduzido, axe e foco a 320 px. A prova tenta publicar uma edição com uma sessão já revogada e verifica o bloqueio da operação.
+
+Na inspeção local de sete estados, o Impeccable encontrou duas bordas sem recuo reconhecido. Demos espaço acima da lista e explicitamos o espaçamento vertical das linhas. A segunda inspeção ficou apenas com os avisos sobre a textura listrada. A análise usou o HTML da equipe sem os endereços das pessoas, valores dos campos ou códigos dos recibos. A referência visual permanente continua limitada ao formulário vazio.

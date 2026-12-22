@@ -8,11 +8,27 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 10
+test "$(source_sql 'SELECT count(*) FROM stores')" = 11
+panel="SELECT count(*) FROM team_changes c
+    JOIN store_hosts h USING(store_id)
+    JOIN members m ON m.store_id=c.store_id AND m.actor=c.member_id
+    WHERE h.host='centelha.localhost' AND c.operator='grade_app'
+        AND c.prior='reader' AND c.result='editor' AND m.active AND m.can_edit"
+transfer="SELECT count(*) FROM team_previews p
+    JOIN team_key_trials t USING(store_id,token,trial_id)
+    WHERE p.desired='owner' AND t.challenge IS NOT NULL"
+test "$(source_sql "$panel")" = 1
+test "$(source_sql "$transfer")" = 1
 trial="SELECT count(*) FROM team_key_trials WHERE challenge IS NOT NULL"
-test "$(source_sql "$trial")" = 1
-key_state="SELECT count(*) FROM team_passkeys WHERE counter=2"
-test "$(source_sql "$key_state")" = 1
+test "$(source_sql "$trial")" = 2
+keys="SELECT count(*) FROM team_passkeys k
+    JOIN members m USING(store_id,actor)
+    JOIN store_hosts h USING(store_id)
+    WHERE k.host=h.host"
+original_key="$keys AND k.host='nascente.localhost' AND m.email='dona@example.test' AND k.counter=2"
+panel_key="$keys AND k.host='centelha.localhost' AND m.email='centelha@example.test' AND k.counter=0"
+test "$(source_sql "$original_key")" = 1
+test "$(source_sql "$panel_key")" = 1
 ownership="SELECT count(*) FROM store_owners o
     JOIN members m USING(store_id,actor)
     JOIN seller_reviews r USING(store_id)
@@ -25,8 +41,10 @@ removed="SELECT count(*) FROM team_changes c
     JOIN members m ON m.store_id=c.store_id AND m.actor=c.member_id
     JOIN store_owners o ON o.store_id=c.store_id AND o.actor=c.owner_id
     WHERE c.result='inactive' AND NOT m.active AND NOT m.can_edit"
+test "$(source_sql "$removed AND c.operator='grade_app'")" = 1
+test "$(source_sql "$removed AND c.operator='grade_review'")" = 1
 test "$(source_sql "$changes")" = 7
-test "$(source_sql "$removed")" = 1
+test "$(source_sql "$removed")" = 2
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -71,8 +89,10 @@ done
 test "$(restored 'SELECT pg_is_in_recovery()')" = f
 test "$(restored "$ownership")" = 1
 test "$(restored "$changes")" = 7
-test "$(restored "$removed")" = 1
-echo "Sete decisões recuperadas. Titularidade preservada e vínculo removido ainda inativo."
+test "$(restored "$removed AND c.operator='grade_app'")" = 1
+test "$(restored "$removed AND c.operator='grade_review'")" = 1
+test "$(restored "$removed")" = 2
+echo "Sete decisões do simulador recuperadas. As duas remoções continuam efetivas."
 echo "Vínculo da titular recuperado sem acesso."
 test "$(restored "$snapshot")" = "$expected" || { echo "Lojas divergentes" >&2; exit 1; }
 test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts" || {
@@ -91,7 +111,8 @@ accepted_team="SELECT count(*) FROM team_invites i JOIN members m
     WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
 test "$(restored "$pending_team")" = 1
 test "$(restored "$accepted_team")" = 2
-test "$(restored "$trial")" = 1
+test "$(restored "$trial")" = 2
+test "$(restored "$transfer")" = 1
 pending_recovery="SELECT count(*) FROM password_recoveries WHERE proof IS NOT NULL"
 test "$(restored "$pending_recovery")" = 1
 restored "BEGIN;
@@ -113,13 +134,17 @@ test "$(restored "$accepted_team")" = 2
 test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 1
 echo "Convite de equipe pendente invalidado. Vínculo aceito preservado para leitura."
 test "$(restored "$pending_invites")" = 0
-test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 4
+test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 5
 test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='restored'")" = 1
 echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
 test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
-test "$(restored "$key_state")" = 1
+test "$(restored "$original_key")" = 1
+test "$(restored "$panel_key")" = 1
+test "$(restored "$panel")" = 1
+test "$(restored 'SELECT count(*) FROM team_previews')" = 0
+echo "Decisão do painel preservada e transferência pendente descartada."
 echo "Desafio invalidado com a sessão e contador da chave preservado."
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 10 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 11 lojas e $receipts recibos. Sessões revogadas."

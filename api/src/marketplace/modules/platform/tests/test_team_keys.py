@@ -7,17 +7,19 @@ import pytest
 from marketplace.modules.platform.application.stores import AccessDenied, Session
 from marketplace.modules.platform.application.team_keys import (
     Context,
+    Intent,
     Key,
     Member,
     Owner,
     TeamKeys,
     Trial,
 )
+from marketplace.modules.platform.domain.team_access import Access, Action, Change, Preview
 from marketplace.modules.platform.infrastructure.passkeys import Passkeys
 
 local = Context("vale.localhost", "https://vale.localhost", "session", "csrf")
 key = Key(b"device", b"public", 0)
-roster = [Member("leitora@example.test", "viewer")]
+roster = [Member("leitora@example.test", "viewer", uuid4())]
 
 
 class Memory:
@@ -27,6 +29,19 @@ class Memory:
         self.trials: dict[UUID, Trial] = {}
         self.active = True
         self.reads = 0
+        self.proposal = Preview(
+            uuid4(),
+            local.host,
+            self.current.actor,
+            1,
+            1,
+            uuid4(),
+            1,
+            roster[0].email,
+            Access.READER,
+        )
+        self.queued: Change | None = None
+        self.applied: list[Change] = []
 
     def session(self, token: str) -> Session:
         assert token == local.token
@@ -58,6 +73,21 @@ class Memory:
     def roster(self, owner: Owner) -> list[Member]:
         self.reads += 1
         return roster
+
+    def preview(self, owner: Owner, ticket: UUID) -> Preview | None:
+        return self.proposal if ticket == roster[0].preview else None
+
+    def issue_change(
+        self, token: str, owner: Owner, trial: Trial, ticket: UUID, change: Change
+    ) -> None:
+        self.queued = change
+        self.issue(token, owner, trial)
+
+    def apply(self, owner: Owner, counter: int, ticket: UUID, after: Access) -> str | None:
+        if not self.queued or self.queued.before != self.proposal or self.queued.after != after:
+            return None
+        self.applied.append(self.queued)
+        return self.queued.reference
 
 
 class Auth:
@@ -143,3 +173,84 @@ def test_no_credential_material_in_debug_output_or_malformed_answer() -> None:
     for value in (owner.email, local.token, "challenge-value", "device", "public", roster[0].email):
         assert value not in display
     assert Passkeys().verify(local, owner, trial, {"response": {"clientDataJSON": "!"}}) is None
+
+
+edit = Intent(roster[0].preview, local.host, roster[0].email, Action.EDIT)
+
+
+def panel() -> tuple[Memory, TeamKeys]:
+    repo = Memory()
+    repo.current = replace(repo.current, key=key)
+    auth = Auth()
+    auth.result = replace(key, counter=1)
+    return repo, TeamKeys(lambda _: nullcontext(repo), auth)
+
+
+@pytest.mark.parametrize(
+    ("action", "result"),
+    [
+        (Action.EDIT, Access.EDITOR),
+        (Action.REMOVE, Access.INACTIVE),
+        (Action.TRANSFER, Access.OWNER),
+    ],
+)
+def test_confirmed_action_returns_a_receipt_only_once(action: Action, result: Access) -> None:
+    repo, service = panel()
+    intent = replace(edit, action=action)
+    trial, _ = service.begin_change(local, "maçã", intent)
+    reference = service.complete_change(local, trial.id, {}, intent)
+    assert repo.applied == [Change(repo.proposal, result, reference)]
+    with pytest.raises(AccessDenied):
+        service.complete_change(local, trial.id, {}, intent)
+    assert len(repo.applied) == 1
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        replace(edit, preview=uuid4()),
+        replace(edit, host="outra.localhost"),
+        replace(edit, recipient="outra@example.test"),
+        replace(edit, action=Action.REMOVE),
+    ],
+)
+def test_switching_a_field_consumes_the_proof_without_changing_access(other: Intent) -> None:
+    repo, service = panel()
+    trial, _ = service.begin_change(local, "maçã", edit)
+    with pytest.raises(AccessDenied):
+        service.complete_change(local, trial.id, {}, other)
+    with pytest.raises(AccessDenied):
+        service.complete_change(local, trial.id, {}, edit)
+    assert not repo.applied
+
+
+def test_preview_cannot_be_used_by_another_actor_or_for_a_noop() -> None:
+    repo, service = panel()
+    for intent in [
+        replace(edit, action=Action.READ),
+        replace(edit, host="outra.localhost"),
+        replace(edit, recipient="outra@example.test"),
+        replace(edit, preview=uuid4()),
+    ]:
+        with pytest.raises(AccessDenied):
+            service.begin_change(local, "maçã", intent)
+    repo.proposal = replace(repo.proposal, owner=uuid4())
+    with pytest.raises(AccessDenied):
+        service.begin_change(local, "maçã", edit)
+    assert not repo.trials
+
+
+def test_read_and_write_proofs_are_distinct_and_a_new_revision_revokes_the_preview() -> None:
+    repo, service = panel()
+    read, _ = service.begin(local, "maçã")
+    with pytest.raises(AccessDenied):
+        service.complete_change(local, read.id, {}, edit)
+    write, _ = service.begin_change(local, "maçã", edit)
+    with pytest.raises(AccessDenied):
+        service.complete(local, write.id, {})
+    pending, _ = service.begin_change(local, "maçã", edit)
+    repo.proposal = replace(repo.proposal, member_revision=2)
+    with pytest.raises(AccessDenied):
+        service.complete_change(local, pending.id, {}, edit)
+    assert not repo.applied
+    assert repo.reads == 0

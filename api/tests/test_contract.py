@@ -111,4 +111,23 @@ def test_team_challenges_use_the_private_session_and_explicit_confirmation() -> 
     schemas = spec["components"]["schemas"]
     assert schemas["TeamPassword"]["properties"]["password"]["writeOnly"]
     assert schemas["TeamAnswer"]["properties"]["credential"]["writeOnly"]
-    assert set(schemas["RosterMember"]["properties"]) == {"email", "role"}
+    assert set(schemas["RosterMember"]["properties"]) == {"email", "role", "preview"}
+
+
+def test_each_team_decision_needs_its_own_proof_and_explicit_target() -> None:
+    spec = app.openapi()
+    for path, name in [
+        ("team-change-challenges", "beginTeamChange"),
+        ("team-changes", "completeTeamChange"),
+    ]:
+        op = spec["paths"]["/api/" + path]["post"]
+        assert op["operationId"] == name
+        assert op["security"] == [{"StoreSession": []}]
+        assert any(h["name"].lower() == "x-csrf-token" and h["required"] for h in op["parameters"])
+        assert "application/problem+json" in op["responses"]["403"]["content"]
+    schemas = spec["components"]["schemas"]
+    assert set(schemas["TeamIntent"]["required"]) == {"preview", "host", "recipient", "action"}
+    assert set(schemas["TeamChangeAnswer"]["required"]) == {"id", "credential", "intent"}
+    assert set(schemas["TeamChangeRequest"]["required"]) == {"password", "intent"}
+    assert schemas["TeamChangeRequest"]["properties"]["password"]["writeOnly"]
+    assert set(schemas["TeamChangeReceipt"]["properties"]) == {"reference", "access"}

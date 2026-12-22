@@ -37,6 +37,7 @@
 
 .team-roster {
   margin-block: 20px 4px;
+  padding: 6px 0 0;
   border-top: 2px solid var(--ink);
 }
 
@@ -47,7 +48,7 @@
   grid-template-columns: auto 1fr auto;
   gap: 2px 14px;
   overflow-wrap: anywhere;
-  padding-block: 14px;
+  padding: 14px 0;
 }
 
 .team-number {
@@ -58,6 +59,47 @@
 .team-roster b {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.team-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.team-actions .action {
+  font-size: 0.95rem;
+  padding: 10px 14px;
+}
+
+.team-decision,
+.team-receipt {
+  background: white;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  border-left: 5px solid var(--coral);
+}
+
+.team-decision bdi,
+.team-receipt strong {
+  display: block;
+  color: var(--blue);
+  font-weight: 750;
+}
+
+.panel .team-decision p {
+  margin-bottom: 0;
+}
+
+.team-receipt {
+  margin-bottom: 24px;
+  border-left-color: var(--blue);
+}
+
+.panel .team-receipt h2 {
+  margin: 0;
 }
 
 @media (max-width: 520px) {
@@ -71,5 +113,6 @@
 
   .team-sheet .action {
     width: 100%;
+    padding-inline: 12px;
   }
 }

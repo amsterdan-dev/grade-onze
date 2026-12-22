@@ -263,6 +263,8 @@ def contract(app: FastAPI) -> dict[str, Any]:
                 "/api/team-access",
                 "/api/team-roster",
                 "/api/team-challenges",
+                "/api/team-change-challenges",
+                "/api/team-changes",
             } or (path == "/api/session" and verb in {"get", "delete"}):
                 operation["security"] = [{"StoreSession": []}]
             for response in operation["responses"].values():

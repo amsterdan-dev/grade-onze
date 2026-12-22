@@ -13,7 +13,22 @@ Use uma conta fictícia e um autenticador virtual em perfil descartável. O ensa
 3. Informe a senha de novo e confirme no autenticador. Confira o e-mail da integrante e a permissão. Feche a equipe ou troque de aba. A lista desaparece. Mesmo sem mudar de aba, a tela fecha a lista em um minuto.
 4. Em outro perfil, entre como integrante. A ação pertence apenas à titular, inclusive quando a integrante pode editar a vitrine. No perfil da titular, cancele o pedido do dispositivo. A operação exige nova confirmação.
 
-O laboratório aceita uma chave por vínculo. O prazo do desafio não limita tentativas de senha. Restrinja o simulador ao ambiente de desenvolvimento isolado. Recupere a senha pelo [procedimento de teste](recuperacao.md) se necessário. A chave continua obrigatória. Em caso de perda da chave, interrompa a consulta. A substituição segura e a recuperação independente do fator ainda precisam de validação. Faça as mudanças de acesso apenas pelo simulador descrito a seguir.
+O laboratório aceita uma chave por vínculo. O prazo do desafio não limita tentativas de senha. Restrinja o simulador ao ambiente de desenvolvimento isolado. Recupere a senha pelo [procedimento de teste](recuperacao.md) se necessário. A chave continua obrigatória. Em caso de perda da chave, interrompa a consulta. A substituição segura e a recuperação independente do fator ainda precisam de validação.
+
+## Decidir pelo painel
+
+A titular pode gerir a equipe mesmo quando está em leitura na vitrine. Abra dois perfis de teste. Em um, entre como titular. No outro, abra o painel de uma integrante. Use uma loja descartável para as mudanças definitivas.
+
+1. Siga a [consulta da equipe](#consultar-a-equipe). No grupo com o e-mail da integrante, escolha **Remover da equipe**. Digite um endereço de loja diferente. A confirmação deve permanecer indisponível. Selecione **Cancelar** e confira o retorno do foco à lista.
+2. Selecione **Permitir edição**. Confira o subdomínio da loja, a destinatária e o efeito. Digite a senha da titular, pressione **Confirmar edição** e aprove com a chave. Guarde a referência exibida no recibo.
+3. No outro perfil, recarregue a página. Entre novamente e edite o nome da loja. A primeira sessão perdeu a validade com a mudança. Deixe a sessão nova aberta.
+4. Na sessão da titular, feche o recibo, consulte a equipe novamente e escolha **Retirar edição**. Confirme a leitura. No outro perfil, tente publicar um novo nome. A escrita é recusada e a entrada seguinte só permite leitura.
+5. Para **Transferir titularidade**, confirme o endereço completo da loja e a nova titular. As duas pessoas precisam voltar a entrar. A gestão acompanha a nova titular. Os convites de equipe em aberto são encerrados.
+6. Para encerrar um vínculo, a nova titular pode escolher **Remover da equipe**, digitar o endereço e confirmar. O acesso revogado permanece inativo. Apenas a conta escolhida perde o acesso.
+
+A prévia vale por um minuto. Uma nova consulta na mesma sessão substitui a lista anterior. A confirmação usa outro desafio, com validade máxima de dois minutos. Sair da aba ou deixar a lista expirar fecha a tela. Se a resposta se perder, entre novamente e confira a situação antes de iniciar outra ação. Se anotou a referência, é possível [conferir o recibo](#conferir-uma-resposta-perdida).
+
+Use a sequência do simulador abaixo com o estado inicial da loja.
 
 ## Mudar o acesso
 
@@ -57,7 +72,8 @@ sequenceDiagram
 ## Verificações
 
 - `./dev test api` exercita a [política de confirmação](../api/src/marketplace/modules/platform/tests/test_team_access.py). A titular não pode retirar o próprio acesso. Não há operação de reativação.
-- `./dev integration` disputa a mesma revisão com duas decisões, tenta reutilizar uma confirmação após suspensão e devolução da titularidade e comprova a [revogação no painel pela API](../api/src/marketplace/modules/platform/tests/test_team_access_postgres.py). A remoção impede novo login.
-- `./dev restore-test` confere o histórico, a titular atual, a conta removida e a revogação de sessões na cópia restaurada. A reconciliação de alterações posteriores ao ponto restaurado pertence à entrega 07.
+- `./dev integration` disputa a mesma revisão com duas decisões, tenta reutilizar uma confirmação após suspensão e devolução da titularidade e comprova a [revogação no painel pela API](../api/src/marketplace/modules/platform/tests/test_team_access_postgres.py). A remoção impede novo login. O [teste do painel](../api/src/marketplace/modules/platform/tests/test_panel_changes_postgres.py) usa duas intenções concorrentes, tenta trocar a destinatária, expira a prévia e confirma a separação entre a API e o operador.
+- `./dev ui-check` inclui a [prova com dois perfis](../web/e2e/team-changes.spec.ts) e autenticador virtual.
+- `./dev restore-test` confere o histórico de cada canal, a titular atual, os vínculos removidos, a revogação de sessões e o descarte de uma transferência pendente. A reconciliação de alterações posteriores ao ponto restaurado pertence à entrega 07.
 
-Para suspender o ensaio, interrompa o uso da ferramenta. Preserve a migração, os recibos e a revogação das sessões. Consulte a [decisão 025](decisoes.md#adr-025--papéis-e-transferência-da-loja) antes de liberar operações administrativas no painel.
+Para suspender o ensaio, interrompa o uso da ferramenta. Preserve a migração, os recibos e a revogação das sessões. Confira os limites do [simulador](decisoes.md#adr-025--papéis-e-transferência-da-loja) e a [confirmação específica do painel](decisoes.md#adr-029--uma-confirmação-por-decisão-da-equipe).

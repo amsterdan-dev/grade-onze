@@ -4,8 +4,9 @@ from uuid import UUID
 
 from sqlalchemy import text
 
-from ..application.stores import AccessDenied, Session
+from ..application.stores import AccessDenied, Session, UnknownStore
 from ..application.team_keys import Key, Member, Owner, TeamStore, Trial
+from ..domain.team_access import Access, Change, Preview
 from .postgres import Postgres, StoreRepository, digest
 
 
@@ -21,11 +22,24 @@ class TeamKeyJournal:
             repo.db.execute(text("SET LOCAL statement_timeout='5s'"))
             yield _TeamStore(repo, host)
 
+    @contextmanager
+    def write(self, host: str) -> Iterator[TeamStore]:
+        # Only the final confirmation needs the exclusive host lock. Acquiring it
+        # before any shared lock avoids upgrades against concurrent confirmations.
+        with self.postgres.engine.begin() as db:
+            db.execute(text("SET LOCAL statement_timeout='5s'"))
+            shop = db.scalar(text("SELECT lock_panel_host(:host)"), {"host": host})
+            if shop is None:
+                raise UnknownStore
+            db.execute(text("SELECT set_config('app.store_id',:id,true)"), {"id": str(shop)})
+            yield _TeamStore(StoreRepository(self.postgres, db, shop), host, writable=True)
+
 
 class _TeamStore:
-    def __init__(self, repo: StoreRepository, host: str) -> None:
+    def __init__(self, repo: StoreRepository, host: str, *, writable: bool = False) -> None:
         self.repo = repo
         self.host = host
+        self.writable = writable
         self.sid = ""
         self.principal: Owner | None = None
         self.pending: Trial | None = None
@@ -69,14 +83,55 @@ class _TeamStore:
         }
 
     def issue(self, token: str, owner: Owner, trial: Trial) -> None:
+        self._issue(token, owner, trial, None, None)
+
+    def preview(self, owner: Owner, ticket: UUID) -> Preview | None:
+        if self.principal != owner or owner.key is None:
+            return None
+        row = self.repo.db.execute(
+            text("SELECT * FROM panel_preview(:host,:sid,:ticket)"),
+            {"host": self.host, "sid": self.sid, "ticket": ticket},
+        ).one_or_none()
+        if row is None:
+            return None
+        return Preview(
+            row.protocol,
+            self.host,
+            row.owner_id,
+            row.owner_revision,
+            row.generation,
+            row.member_id,
+            row.member_revision,
+            row.recipient,
+            Access(row.prior),
+        )
+
+    def issue_change(
+        self, token: str, owner: Owner, trial: Trial, ticket: UUID, change: Change
+    ) -> None:
+        if trial.register or self.preview(owner, ticket) != change.before:
+            raise AccessDenied
+        self._issue(token, owner, trial, ticket, change)
+
+    def _issue(
+        self, token: str, owner: Owner, trial: Trial, ticket: UUID | None, change: Change | None
+    ) -> None:
         if self.sid != digest(token):
             raise AccessDenied
+        params = self._scope(owner, trial.id)
+        params.update(
+            nonce=trial.challenge,
+            enroll=trial.register,
+            ticket=ticket,
+            desired=change.after.value if change else None,
+            code=change.reference if change else None,
+        )
         issued = self.repo.db.scalar(
             text("""
-                SELECT issue_team_key_trial(:host,:sid,:actor,:generation,
-                    :trial,:nonce,:enroll)
+                SELECT issue_panel_trial(:host,:sid,:actor,:generation,
+                    :trial,:nonce,:enroll,:ticket,:desired,:code)
             """),
-            self._scope(owner, trial.id) | {"nonce": trial.challenge, "enroll": trial.register},
+            params,
         )
         if issued is not True:
             raise AccessDenied
@@ -120,16 +175,37 @@ class _TeamStore:
         params.update(credential=credential, material=material, prior=prior, counter=counter)
         data = self.repo.db.scalar(
             text("""
-                SELECT finish_team_key_trial(:host,:sid,:actor,:generation,:trial,
+                SELECT finish_panel_roster(:host,:sid,:actor,:generation,:trial,
                     :credential,:material,:prior,:counter)
             """),
             params,
         )
         if data is None:
             return None
-        return [Member(item["email"], item["role"]) for item in data]
+        return [Member(item["email"], item["role"], UUID(item["preview"])) for item in data]
 
     def roster(self, owner: Owner) -> list[Member]:
         if self.principal != owner or self.members is None:
             raise AccessDenied
         return self.members
+
+    def apply(self, owner: Owner, counter: int, ticket: UUID, after: Access) -> str | None:
+        if not self.writable or owner.key is None or not self.pending or self.pending.register:
+            return None
+        params = self._scope(owner, self.pending.id)
+        self.pending = None
+        params.update(
+            credential=owner.key.credential,
+            prior=owner.key.counter,
+            counter=counter,
+            ticket=ticket,
+            desired=after.value,
+        )
+        reference: str | None = self.repo.db.scalar(
+            text("""
+                SELECT finish_panel_change(:host,:sid,:actor,:generation,:trial,
+                    :credential,:prior,:counter,:ticket,:desired)
+            """),
+            params,
+        )
+        return reference
