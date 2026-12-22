@@ -61,10 +61,11 @@ def enable_local_review() -> None:
             text("""
             GRANT EXECUTE ON FUNCTION issue_recovery(text,text,bytea),fail_recovery(uuid),
                 recovery_candidate(text,bytea),consume_recovery(text,bytea,text),
-                team_key_owner(text,text),
-                issue_team_key_trial(text,text,uuid,bigint,uuid,bytea,boolean),
+                team_key_owner(text,text),lock_panel_host(text),panel_preview(text,text,uuid),
+                issue_panel_trial(text,text,uuid,bigint,uuid,bytea,boolean,uuid,text,text),
                 take_team_key_trial(text,text,uuid,bigint,uuid),
-                finish_team_key_trial(text,text,uuid,bigint,uuid,bytea,bytea,bigint,bigint)
+                finish_panel_roster(text,text,uuid,bigint,uuid,bytea,bytea,bigint,bigint),
+                finish_panel_change(text,text,uuid,bigint,uuid,bytea,bigint,bigint,uuid,text)
             TO grade_app
             """)
         )

@@ -9,7 +9,7 @@ from review import local_desk
 from marketplace.bootstrap.database import database
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.owner_invites import Invitations
-from marketplace.modules.platform.application.sellers import Sellers
+from marketplace.modules.platform.application.sellers import Receipt, Sellers
 from marketplace.modules.platform.application.team_invites import TeamInvitations, TeamTarget
 from marketplace.modules.platform.domain.review import Verdict
 from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
@@ -35,18 +35,23 @@ class CapturedInvite:
     invite_team = invite
 
 
-def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None:
+def prepare_team(
+    sellers: Sellers,
+    inbox: Inbox,
+    operator: OwnerInvites,
+    application: Receipt,
+    evidence: str,
+    recipient: str,
+    pending: str | None = None,
+) -> None:
     central = "central.localhost"
-    address = "uniao-vale.localhost"
+    address = application.address
     approved = frozenset([address])
-    application = sellers.apply(
-        central, UUID(int=813), "União do Vale", "uniao-vale", "vale@example.test"
-    )
     protocol = application.protocol
     sellers.request_code(central, protocol)
     sellers.confirm_contact(central, protocol, inbox.code)
     desk = local_desk()
-    result = desk.submit(desk.inspect(protocol), address, "FIC-301201", "aprovar")
+    result = desk.submit(desk.inspect(protocol), address, evidence, "aprovar")
     assert result.verdict == Verdict.APPROVE
     invite = CapturedInvite()
     Invitations(operator, invite, approved).send(protocol, address)
@@ -55,12 +60,11 @@ def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None
         address, invite.code, os.environ["DEMO_PASSWORD"]
     )
     register = TeamInvites(database("grade_review", "REVIEW_PASSWORD"))
-    team = TeamInvitations(register, LocalInbox(), approved)
-    team.send(TeamTarget(protocol, address, "banco@example.test"))
+    if pending:
+        team = TeamInvitations(register, LocalInbox(), approved)
+        team.send(TeamTarget(protocol, address, pending))
     receiver = CapturedInvite()
-    TeamInvitations(register, receiver, approved).send(
-        TeamTarget(protocol, address, "rede@example.test")
-    )
+    TeamInvitations(register, receiver, approved).send(TeamTarget(protocol, address, recipient))
     members = PendingTeam(database("grade_app", "DB_PASSWORD"))
     Enrollment(members, PasswordHasher().hash).accept(
         address, receiver.code, os.environ["DEMO_PASSWORD"]
@@ -84,7 +88,20 @@ def main() -> None:
     operator = OwnerInvites(database("grade_review", "REVIEW_PASSWORD"))
     invitations = Invitations(operator, LocalInbox(), frozenset([dossier.address]))
     invitations.send(dossier.protocol, dossier.address)
-    prepare_team(sellers, inbox, operator)
+    vale = sellers.apply(host, UUID(int=813), "União do Vale", "uniao-vale", "vale@example.test")
+    prepare_team(
+        sellers,
+        inbox,
+        operator,
+        vale,
+        "FIC-301201",
+        "rede@example.test",
+        pending="banco@example.test",
+    )
+    campeiras = sellers.apply(
+        host, UUID(int=814), "Campeiras", "campeiras", "campeiras@example.test"
+    )
+    prepare_team(sellers, inbox, operator, campeiras, "FIC-301202", "ala@example.test")
     print("Convites da titular e da equipe na caixa de teste.")
 
 

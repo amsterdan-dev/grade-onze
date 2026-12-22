@@ -42,6 +42,15 @@ class Change:
     reference: str
 
 
+def resulting_access(action: Action) -> Access:
+    return {
+        Action.READ: Access.READER,
+        Action.EDIT: Access.EDITOR,
+        Action.REMOVE: Access.INACTIVE,
+        Action.TRANSFER: Access.OWNER,
+    }[action]
+
+
 def confirm(before: Preview, action: Action, reference: str, phrase: str) -> Change:
     if before.member == before.owner or before.access not in {Access.READER, Access.EDITOR}:
         raise InvalidChange
@@ -50,12 +59,7 @@ def confirm(before: Preview, action: Action, reference: str, phrase: str) -> Cha
     if phrase != f"{action.value} {before.host} {before.recipient}":
         raise InvalidChange
 
-    after = {
-        Action.READ: Access.READER,
-        Action.EDIT: Access.EDITOR,
-        Action.REMOVE: Access.INACTIVE,
-        Action.TRANSFER: Access.OWNER,
-    }[action]
+    after = resulting_access(action)
     if after == before.access:
         raise InvalidChange
     return Change(before, after, reference)

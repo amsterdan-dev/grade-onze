@@ -12,8 +12,6 @@ from sqlalchemy import text
 from marketplace.bootstrap.api import app, engine, postgres
 from marketplace.bootstrap.database import database
 from marketplace.modules.platform.application.owner_invites import InviteUnavailable
-from marketplace.modules.platform.application.review import Reviews
-from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import AccessDenied
 from marketplace.modules.platform.application.team_access import (
     AccessConflict,
@@ -24,13 +22,11 @@ from marketplace.modules.platform.application.team_invites import TeamTarget
 from marketplace.modules.platform.application.team_keys import Key, Member, Trial
 from marketplace.modules.platform.domain.team_access import Access, Action, Preview
 from marketplace.modules.platform.infrastructure.enrollment import PendingTeam
-from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
 from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
-from marketplace.modules.platform.infrastructure.review import ReviewTransactions
-from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.infrastructure.team_access import TeamAccessJournal
 from marketplace.modules.platform.infrastructure.team_invites import TeamInvites
 from marketplace.modules.platform.infrastructure.team_keys import TeamKeyJournal
+from marketplace.modules.platform.tests.team_fixture import prepare_team
 
 pytestmark = pytest.mark.integration
 host = "nascente.localhost"
@@ -41,39 +37,6 @@ session = "/api/session"
 reviewer = database("grade_review", "REVIEW_PASSWORD")
 schema = database("grade_schema", "MIGRATION_PASSWORD")
 operators = TeamAccess(TeamAccessJournal(reviewer), frozenset([host, "mare.localhost"]))
-
-
-class Mail:
-    code: str
-
-    def send(self, address: str, protocol: UUID, code: str) -> None:
-        self.code = code
-
-
-def prepare(owner_password: str, member_password: str) -> UUID:
-    central = "central.localhost"
-    inbox = Mail()
-    sellers = Sellers(central, SellerApplications(engine).transaction, inbox)
-    protocol = sellers.apply(central, uuid4(), "Nascente", "nascente", principal).protocol
-    sellers.request_code(central, protocol)
-    sellers.confirm_contact(central, protocol, inbox.code)
-    reviews = Reviews(ReviewTransactions(reviewer).transaction, frozenset([host]))
-    reviews.submit(reviews.inspect(protocol), host, "FIC-108000", "aprovar")
-    with TestClient(app, base_url=origin) as client:
-        for role, password in [("owner", owner_password), ("team", member_password)]:
-            code = token_urlsafe(32)
-            proof = sha256(code.encode()).digest()
-            if role == "owner":
-                OwnerInvites(reviewer).issue(protocol, host, proof)
-            else:
-                TeamInvites(reviewer).issue(TeamTarget(protocol, host, recipient), proof)
-            response = client.post(
-                f"/api/{role}-enrollments",
-                headers={"Origin": origin},
-                json={"code": code, "password": password},
-            )
-            assert response.status_code == 204
-    return protocol
 
 
 def login(client: TestClient, email: str, password: str) -> int:
@@ -210,7 +173,9 @@ def exercise_key_journal(client: TestClient) -> None:
             assert store.take(token, owner, trial.id) == trial
             assert store.advance(owner, count) is accepted
             if accepted:
-                assert store.roster(owner) == [Member(recipient, "viewer")]
+                members = store.roster(owner)
+                assert len(members) == 1
+                assert members == [Member(recipient, "viewer", members[0].preview)]
             else:
                 with pytest.raises(AccessDenied):
                     store.roster(owner)
@@ -218,7 +183,7 @@ def exercise_key_journal(client: TestClient) -> None:
 
 def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
     a, b = token_urlsafe(25), token_urlsafe(25)
-    protocol = prepare(a, b)
+    protocol = prepare_team(reviewer, host, principal, recipient, a, b, "FIC-108000")
 
     def inspect() -> Preview:
         return operators.inspect(protocol, host, principal, recipient)
