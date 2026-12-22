@@ -7,7 +7,7 @@ USER node
 FROM base AS deps
 COPY --chown=node:node web/package.json web/package-lock.json ./
 # Bootstrap the local CLI from the same lock. Run outside the tree replaced by npm ci.
-RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+RUN --mount=type=cache,id=grade-onze-npm,target=/home/node/.npm,uid=1000,gid=1000 \
     npm ci --ignore-scripts --no-audit --no-fund && mv node_modules /tmp/node_modules && \
     /tmp/node_modules/.bin/vp install --frozen-lockfile && rm -rf /tmp/node_modules
 
