@@ -42,3 +42,9 @@ O [Compose de execução](../compose.prod.yaml) complementa a base e recebe imag
 Em 22 de dezembro de 2026, as primeiras imagens incluíam achados críticos em pacotes Debian e dependências altas em ferramentas sem uso no servidor web. Após a troca das bases, a atualização dos pacotes Alpine e a retirada do npm, a varredura local registrou zero críticos e zero altos nas duas imagens. A API manteve seis médios, dois baixos e um desprezível no Python e na biblioteca SQLite. O projeto usa PostgreSQL. A web ficou sem achados nessa execução. Conferir o relatório do SHA publicado, pois a base do scanner evolui.
 
 O mantenedor de plataforma deve rever esses nove registros até 5 de janeiro de 2027 ou antes de expor qualquer serviço, o que ocorrer primeiro. Testar correções estáveis em PR e reabrir o risco se a aplicação passar a aceitar arquivos ou consultas SQLite. A varredura não concede autorização para produção.
+
+## Atestação sem acesso ao registro
+
+A [primeira execução da main](https://github.com/caranguejo-mg/grade-onze/actions/runs/51056513324) publicou as imagens, mas parou na primeira atestação. O script encerrava a sessão do Docker ao sair. O [publicador de atestações](https://github.com/actions/attest) ainda precisava acessar o GHCR no mesmo job. Para reproduzir a falha, confira a revisão `27fac4e` e compare a ordem do logout com os dois passos de assinatura. Não use credenciais reais em um PR de teste.
+
+A correção mantém a sessão apenas no runner de publicação até as duas atestações. O passo de logout executa inclusive em falha. O verificador usa outra sessão somente de leitura, encerrada no próprio script. Exigir as duas assinaturas, manifesto e ensaio aprovados no novo SHA. As imagens da tentativa sem atestação não estão homologadas.
