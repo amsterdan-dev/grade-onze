@@ -14,13 +14,24 @@ COPY --chown=app:app api/pyproject.toml api/uv.lock ./
 RUN uv sync --locked --all-groups
 COPY --chown=app:app api/ ./
 
-FROM tools AS deps
+FROM python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS minimal
+RUN apk add --no-cache busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 sqlite-libs=3.54.1-r1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/api/src \
+    PATH="/opt/venv/bin:$PATH" UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
+WORKDIR /app/api
+RUN addgroup -g 1000 app && adduser -D -u 1000 -G app app && mkdir /opt/venv && chown app:app /opt/venv /app/api
+USER app
+
+FROM minimal AS deps
+COPY --from=uv /uv /usr/local/bin/uv
 COPY --chown=app:app api/pyproject.toml api/uv.lock ./
 RUN uv sync --locked --no-dev
+COPY --chown=app:app api/src src
+RUN find src -type d -name tests -prune -exec rm -rf {} +
 
-FROM base AS runtime
+FROM minimal AS runtime
 COPY --from=deps /opt/venv /opt/venv
-COPY api/src src
+COPY --from=deps /app/api/src src
 COPY api/alembic.ini .
 COPY api/migrations migrations
 USER app

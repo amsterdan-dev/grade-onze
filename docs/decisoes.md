@@ -45,3 +45,13 @@ A árvore de rotas gerada pelo Start registra o tipo de `getRouter` ao mesmo tem
 Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e cabeçalhos. [Orval](../web/orval.config.ts) usa os verbos da API para decidir entre consulta e mutação. Ativar as duas opções globalmente inverteu as leituras e escritas no primeiro ensaio. A configuração atual produz duas consultas e três mutações. Os modelos são gerados à parte para o transporte importar o erro sem depender do cliente que ele próprio atende.
 
 A camada de transporte preserva status, cabeçalhos e respostas vazias. O painel distingue conflito de chave, revisão vencida e falta de confirmação. Uma nova submissão requer ação explícita. Confirmar a compatibilidade com `./dev contract-check` e as seis precondições com `./dev e2e`. Reavaliar ao adicionar uploads, paginação e integrações externas.
+
+## ADR 008 · Identidade das imagens e ensaio
+
+Aceita para Linux amd64. O PR testa o código integrado à base. O squash cria um SHA diferente. Exigimos uma nova CI desse SHA e guardamos os dois arquivos exportados, com os IDs de configuração inspecionados depois da recarga. A soma do arquivo identifica o transporte. O digest do GHCR identifica o manifesto da imagem distribuída. O manifesto da entrega relaciona ambos e atribui a imagem da API ao trabalhador e à migração. O ensaio verifica o assinante reutilizável, a referência e o SHA antes de usar o banco. Detalhes no [procedimento da entrega](entrega.md).
+
+Mantemos os ambientes de ferramentas existentes. Nos runtimes, as bases Alpine, o conjunto de pacotes corrigidos e a remoção do npm reduzem os componentes distribuídos. A troca de libc exige teste real de carregamento dos módulos nativos, PostgreSQL, SSR e encerramento a cada construção. Se a revisão exata de um pacote sair do espelho, atualizar as versões em PR e repetir a varredura. Rever este recorte antes de habilitar outra arquitetura ou ambiente persistente.
+
+## ADR 009 · Primeira tarefa do trabalhador
+
+Aceita. A cada ciclo, selecionar as lojas ativas e excluir até 250 sessões por loja com oito horas de duração ou trinta minutos de inatividade. A consulta de autenticação aplica esses limites mesmo se o processo parar. Cada lote usa a política de linha do PostgreSQL, um limite de tempo e bloqueio com `SKIP LOCKED`. Uma sessão em uso volta a ser candidata no próximo ciclo. Ao receber TERM, terminar o lote e parar antes da próxima loja. O sinal de vida é atualizado depois do ciclo. Reavaliar intervalos, capacidade, índices e papel de execução antes das filas de pedidos.

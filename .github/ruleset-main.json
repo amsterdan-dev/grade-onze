@@ -33,6 +33,50 @@
           "squash"
         ]
       }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {
+            "context": "PR title",
+            "integration_id": 15368
+          },
+          {
+            "context": "Quality",
+            "integration_id": 15368
+          },
+          {
+            "context": "Unit",
+            "integration_id": 15368
+          },
+          {
+            "context": "Contract",
+            "integration_id": 15368
+          },
+          {
+            "context": "Integration",
+            "integration_id": 15368
+          },
+          {
+            "context": "UI",
+            "integration_id": 15368
+          },
+          {
+            "context": "E2E",
+            "integration_id": 15368
+          },
+          {
+            "context": "Build and smoke",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI required",
+            "integration_id": 15368
+          }
+        ]
+      }
     }
   ]
 }

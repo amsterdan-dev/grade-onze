@@ -8,6 +8,7 @@ esac
 
 help() {
   echo "Uso: ./dev help | doctor | up | down | versions | fmt | lint | arch | test [api|web] | check"
+  echo "CI: quality | unit | contract-ci | smoke | scan | mutation"
   echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
 }
 
@@ -88,8 +89,10 @@ if [ "$#" -gt 2 ] || { [ "$cmd" != test ] && [ -n "${2:-}" ]; }; then
 fi
 case "$cmd" in
   help|--help|-h) help; exit 0 ;;
+  smoke) exec sh scripts/images.sh build ;;
+  scan) exec sh scripts/images.sh scan ;;
   integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
-  up|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
+  quality|unit|contract-ci|mutation|up|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
 case "$cmd" in
@@ -100,6 +103,31 @@ case "$cmd" in
     df -h .
     compose ps --services --status running
     echo "Para testar DNS e porta após subir, abra http://aurora.localhost:5173/"
+    ;;
+  quality)
+    build api web
+    quality
+    architecture fixtures
+    web sh scripts/check-toolchain.sh
+    sh scripts/quality.sh
+    ;;
+  unit)
+    build api web
+    api pytest -q -m 'not integration' --cov --cov-branch --cov-report=term-missing
+    tests web
+    ;;
+  mutation)
+    build api
+    api sh scripts/mutation.sh
+    ;;
+  contract-ci)
+    build api web
+    sh scripts/compatibility.sh
+    api python scripts/openapi.py --check
+    api pytest -q tests/test_contract.py
+    web sh scripts/check-contract.sh
+    web vp check --continue-on-error
+    sh scripts/integration.sh contract
     ;;
   contract) build api web; api python scripts/openapi.py; web npm run generate ;;
   contract-check) build api web; api python scripts/openapi.py --check; web sh scripts/check-contract.sh ;;

@@ -1,6 +1,7 @@
 """Only for ephemeral CI and a local PostgreSQL instance provisioned by Compose."""
 
 import os
+import sys
 from uuid import UUID
 
 import psycopg
@@ -67,6 +68,14 @@ def seed() -> None:
 if __name__ == "__main__":
     if os.getenv("ENVIRONMENT") not in {"development", "test"}:
         raise SystemExit("Somente ambientes locais de desenvolvimento ou teste")
-    prepare_roles()
-    command.upgrade(Config("alembic.ini"), "head")
-    seed()
+    match sys.argv[1:]:
+        case []:
+            prepare_roles()
+            command.upgrade(Config("alembic.ini"), "head")
+            seed()
+        case ["roles"]:
+            prepare_roles()
+        case ["seed"]:
+            seed()
+        case _:
+            raise SystemExit("Operação inválida")

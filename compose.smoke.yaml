@@ -1,0 +1,13 @@
+services:
+  prepare:
+    image: ${API_IMAGE:?}
+    networks: [data]
+    environment:
+      ENVIRONMENT: test
+      SETUP_PASSWORD: ${SETUP_PASSWORD:?}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
+      DB_PASSWORD: ${APP_PASSWORD:?}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+networks:
+  edge:
+    internal: true

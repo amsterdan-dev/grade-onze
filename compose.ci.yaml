@@ -53,6 +53,10 @@ services:
       timeout: 4s
       retries: 20
   web:
+    # Chromium and the Playwright Node client share this network namespace.
+    extra_hosts:
+      - "aurora.localhost=127.0.0.1"
+      - "mare.localhost=127.0.0.1"
     build:
       context: .
       dockerfile: web/Dockerfile

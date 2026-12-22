@@ -1,0 +1,77 @@
+x-runtime: &runtime
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: "on-failure:3"
+  stop_grace_period: 25s
+  mem_limit: 512m
+  cpus: 1
+  pids_limit: 128
+x-backend: &backend
+  <<: *runtime
+  image: ${API_IMAGE:?}
+  environment:
+    DB_PASSWORD: ${APP_PASSWORD:?}
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    networks: [data]
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: setup
+      POSTGRES_DB: grade
+      POSTGRES_PASSWORD: ${SETUP_PASSWORD:?}
+  migrate:
+    <<: *runtime
+    image: ${API_IMAGE:?}
+    restart: "no"
+    networks: [data]
+    environment:
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    networks: [data, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready',timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *backend
+    networks: [data]
+    command: ["python", "-m", "marketplace.bootstrap.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.stat('/tmp/heartbeat').st_mtime>120)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    <<: *runtime
+    image: ${WEB_IMAGE:?}
+    networks: [edge]
+    environment:
+      STORE_HOSTS: ${STORE_HOSTS:?}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/painel').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+networks:
+  data:
+    internal: true
+  edge: {}

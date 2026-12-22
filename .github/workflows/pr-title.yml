@@ -1,0 +1,35 @@
+name: Convenção do título
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: Conventional title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Conferir tipo, escopo opcional e descrição
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|test|refactor|build|ci|chore|perf|revert|style)(\([a-z0-9_-]+\))?!?: [^[:space:]].{2,}[^[:space:]]$'
+          if [[ ! "$TITLE" =~ $pattern || "$TITLE" =~ [[:cntrl:]] || ${#TITLE} -gt 100 ]]; then
+            echo '::error::Use um título de até 100 caracteres, como feat(loja): editar o nome da loja'
+            exit 1
+          fi
+  required:
+    name: PR title
+    if: always()
+    needs: [validate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          VALIDATION: ${{ needs.validate.result }}
+        run: test "$VALIDATION" = success

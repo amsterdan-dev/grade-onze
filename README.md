@@ -18,7 +18,7 @@ O ambiente de trabalho usa Git e Docker com Compose. O código entra na `main` p
 
 ## Começar
 
-Na branch de fundação, rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md).
+Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
 
 ## Por que o painel também tem direção de arte
 

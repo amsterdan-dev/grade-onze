@@ -139,6 +139,7 @@ test("uma resposta privada atrasada não reaparece após sair na aba vizinha", a
     "**/api/store",
     async (route) => {
       const response = await route.fetch();
+      expect(response.status()).toBe(200);
       loaded();
       await held;
       await route.fulfill({ response });

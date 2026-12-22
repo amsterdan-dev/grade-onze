@@ -43,9 +43,19 @@ EOF
 touch "$data/recovery.signal"
 pg_ctl -w -t 50 -D "$data" -l "$work/recovery.log" start
 trap 'pg_ctl -w -D "$data" -m fast stop' EXIT
+# A hot standby can accept connections before it has reached the recovery target.
+attempt=0
+while [ "$(restored 'SELECT pg_is_in_recovery()')" = t ]; do
+  attempt=$((attempt+1))
+  test "$attempt" -lt 50 || { echo "O auxiliar ainda está em recuperação" >&2; exit 1; }
+  sleep 1
+done
 test "$(restored 'SELECT pg_is_in_recovery()')" = f
-test "$(restored "$snapshot")" = "$expected"
-test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts"
+test "$(restored "$snapshot")" = "$expected" || { echo "Lojas divergentes" >&2; exit 1; }
+test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts" || {
+  echo "Quantidade de recibos divergente" >&2
+  exit 1
+}
 test "$(restored "SELECT count(*) FROM stores WHERE name='Litoral'")" = 1
 test "$(restored "SELECT count(*) FROM stores WHERE name='Depois do ponto'")" = 0
 restored 'DELETE FROM sessions'
