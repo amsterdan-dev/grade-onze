@@ -9,7 +9,9 @@ function Panel() {
     <EditStoreName
       host={host}
       key={host}
-      team={(csrf) => <TeamAccess host={host} csrf={csrf} key={csrf} />}
+      team={(csrf, onSessionEnded) => (
+        <TeamAccess host={host} csrf={csrf} key={csrf} onSessionEnded={onSessionEnded} />
+      )}
     />
   );
 }

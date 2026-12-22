@@ -14,7 +14,7 @@ export function EditStoreName({
   team,
 }: {
   host: string;
-  team?: (csrf: string) => React.ReactNode;
+  team?: (csrf: string, onSessionEnded: (notice: React.ReactNode) => void) => React.ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
   const cache = useQueryClient();
@@ -22,6 +22,7 @@ export function EditStoreName({
   const update = useEditStoreName<Error>();
   const [draft, setDraft] = useState<string>();
   const [notice, setNotice] = useState("");
+  const [sessionNotice, setSessionNotice] = useState<React.ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState(false);
   const pending = useRef<{ name: string; key: string; tag: string } | undefined>(undefined);
@@ -45,7 +46,28 @@ export function EditStoreName({
   }
 
   const channel = useRef<BroadcastChannel | null>(null);
+  function sessionEnded(message: React.ReactNode) {
+    setNotice("");
+    setSessionNotice(message);
+    channel.current?.postMessage("changed");
+    void clearPrivate();
+  }
+
+  useEffect(() => {
+    if (!sessionNotice) return;
+    const forget = () => setSessionNotice(null);
+    const timer = window.setTimeout(forget, 60_000);
+    document.addEventListener("visibilitychange", forget);
+    window.addEventListener("pagehide", forget);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", forget);
+      window.removeEventListener("pagehide", forget);
+    };
+  }, [sessionNotice]);
+
   const onSessionChanged = useEffectEvent(async () => {
+    setSessionNotice(null);
     setNotice("A sessão mudou em outra aba.");
     await clearPrivate();
   });
@@ -86,6 +108,7 @@ export function EditStoreName({
         throw new Error("Informe e-mail e senha");
       await startSession({ email, password });
       if (turn !== generation.current) return;
+      setSessionNotice(null);
       channel.current?.postMessage("changed");
       form.reset();
       setNotice("");
@@ -192,7 +215,8 @@ export function EditStoreName({
         animate={{ opacity: 1 }}
         transition={{ duration: reduced ? 0 : 0.14 }}
       >
-        {state.isPending ? (
+        {sessionNotice}
+        {state.isPending || (sessionNotice && state.isSuccess) ? (
           <p role="status">Consultando a loja…</p>
         ) : needsLogin ? (
           <form
@@ -298,7 +322,7 @@ export function EditStoreName({
         <p role="status" aria-live="polite">
           {notice}
         </p>
-        {state.isSuccess && access && team?.(access.csrf)}
+        {!sessionNotice && state.isSuccess && access && team?.(access.csrf, sessionEnded)}
       </motion.section>
     </main>
   );

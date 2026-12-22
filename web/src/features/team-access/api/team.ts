@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { TeamChallenge, TeamIntent } from "@/api/generated/models";
 import {
+  beginTeamChange,
   beginTeamCheck,
+  completeTeamChange,
   completeTeamCheck,
   getReadTeamAccessQueryKey,
   readTeamAccess,
@@ -32,13 +35,8 @@ export function supportsPasskeys() {
   );
 }
 
-export async function checkIdentity(password: string, csrf: string, signal: AbortSignal) {
-  // Direct client calls keep the password, challenge and roster out of Query caches.
-  const headers = { "x-csrf-token": csrf };
-  const challenge = await beginTeamCheck({ password }, headers, { signal });
+async function sign({ mode, options, id }: TeamChallenge, signal: AbortSignal) {
   signal.throwIfAborted();
-  if (challenge.status !== 200) throw new Error("Desafio indisponível");
-  const { mode, options, id } = challenge.data;
 
   let answer: Credential | null;
   if (mode === "register") {
@@ -58,13 +56,50 @@ export async function checkIdentity(password: string, csrf: string, signal: Abor
   }
   signal.throwIfAborted();
   if (!(answer instanceof PublicKeyCredential)) throw new Error("Chave indisponível");
+  return { id, credential: { ...answer.toJSON() } };
+}
 
-  const result = await completeTeamCheck({ id, credential: { ...answer.toJSON() } }, headers, {
-    signal,
-  });
+// Direct client calls keep passwords, approvals and the roster out of Query caches.
+export async function checkIdentity(password: string, csrf: string, signal: AbortSignal) {
+  const headers = { "x-csrf-token": csrf };
+  const challenge = await beginTeamCheck({ password }, headers, { signal });
+  if (challenge.status !== 200) throw new Error("Desafio indisponível");
+  const { mode } = challenge.data;
+  const answer = await sign(challenge.data, signal);
+  const result = await completeTeamCheck(answer, headers, { signal });
   signal.throwIfAborted();
   if (result.status !== 200) throw new Error("Resposta inválida");
   if (mode === "register" && result.data.status === "registered") return null;
   if (mode === "verify" && result.data.status === "verified") return result.data.members;
   throw new Error("Operação divergente");
+}
+
+const expectedAccess = {
+  consultar: "reader",
+  editar: "editor",
+  transferir: "owner",
+  remover: "inactive",
+} as const;
+
+export async function changeTeam(
+  intent: TeamIntent,
+  password: string,
+  csrf: string,
+  signal: AbortSignal,
+) {
+  if (intent.host !== window.location.hostname) throw new Error("Loja inválida");
+  const headers = { "x-csrf-token": csrf };
+  const challenge = await beginTeamChange({ password, intent }, headers, { signal });
+  if (challenge.status !== 200 || challenge.data.mode !== "verify")
+    throw new Error("Confirmação indisponível");
+  const answer = await sign(challenge.data, signal);
+  const result = await completeTeamChange({ ...answer, intent }, headers, { signal });
+  signal.throwIfAborted();
+  if (
+    result.status !== 200 ||
+    !result.data.reference ||
+    result.data.access !== expectedAccess[intent.action]
+  )
+    throw new Error("Recibo inválido");
+  return result.data;
 }
