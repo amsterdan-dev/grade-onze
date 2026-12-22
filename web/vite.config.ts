@@ -1,7 +1,19 @@
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { nitro } from "nitro/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  server: { strictPort: true, proxy: { "/api": { target: "http://api:8000" } } },
+  plugins: process.env.VITEST
+    ? []
+    : [
+        tailwindcss(),
+        tanstackStart(),
+        react(),
+        process.env.NODE_ENV === "production" && nitro({ preset: "node-server" }),
+      ],
+  server: { port: 5173, strictPort: true, proxy: { "/api": { target: "http://api:8000" } } },
   resolve: { tsconfigPaths: true },
   fmt: {
     printWidth: 100,

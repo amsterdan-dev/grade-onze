@@ -27,7 +27,7 @@ No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de en
 
 ## Diagnóstico
 
-Abra [os estudos](http://localhost:5173/studies/). Se a porta estiver ocupada, defina `WEB_PORT=5174` no `.env` local. Se o navegador não resolver `aurora.localhost` e `mare.localhost`, associe ambos a `127.0.0.1` no resolvedor local. O PostgreSQL fica na rede Docker.
+Abra [a vitrine](http://aurora.localhost:5173/). Se a porta estiver ocupada, defina `WEB_PORT=5174` no `.env` local. Se o navegador não resolver `aurora.localhost` e `mare.localhost`, associe ambos a `127.0.0.1` no resolvedor local. O PostgreSQL fica na rede Docker.
 
 Se o Docker informar `all predefined address pools have been fully subnetted`, verifique as redes locais e da VPN. Defina `DEV_SUBNET` no shell com uma faixa privada livre, por exemplo `export DEV_SUBNET=10.253.114.0/28` se disponível. Mantenha essa mesma configuração ao subir e parar o projeto. A composição opcional usa a faixa indicada. Preservar as redes de outros projetos.
 
@@ -49,7 +49,7 @@ docker compose -f compose.yaml -f compose.dev.yaml exec -T web node -p 'require(
 docker compose -f compose.yaml -f compose.dev.yaml exec -T db psql -U setup -d grade -c 'SELECT n FROM probe'
 ```
 
-Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int primary key)` e `INSERT INTO probe VALUES (7)`. A consulta retornou 7 em todas as trocas. Na etapa de cliente gerado, repetir com uma loja e comparar contrato e cliente com cada revisão.
+Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int primary key)` e `INSERT INTO probe VALUES (7)`. A consulta retornou 7 em todas as trocas. Para repetir com a loja, altere o nome na Aurora. Na revisão B mude também a versão da API e registre os arquivos de `./dev contract`. A cada troca confirme o nome, a revisão da loja e `./dev contract-check`. O nome deve sobreviver à carga idempotente, e o contrato e o TypeScript devem corresponder à branch ativa.
 
 ## API e dados de exemplo
 
@@ -59,7 +59,7 @@ Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int p
 | --- | --- |
 | `./dev migrate` | Aplica as migrações e a carga local idempotente |
 | `./dev contract` | Exporta `contracts/openapi.json` a partir da API |
-| `./dev contract-check` | Compara a geração em memória com o arquivo versionado |
+| `./dev contract-check` | Compara o contrato da API e regenera o cliente em pasta temporária para detectar divergências |
 | `./dev integration` | Cria um projeto Compose único, migra, carrega dados próprios e testa API e banco |
 | `./dev restore-test` | Executa a integração, verifica a cópia-base e repete WAL até o ponto escolhido no auxiliar |
 

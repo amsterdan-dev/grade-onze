@@ -10,7 +10,17 @@ function forbid(name, from, to) {
 
 export default {
   forbidden: [
-    forbid("no-cycle", {}, { circular: true }),
+    // Start augments its Register interface by importing the router type in the route tree.
+    forbid(
+      "no-cycle",
+      {},
+      { circular: true, via: { pathNot: "^src/(router\\.tsx|routeTree\\.gen\\.ts)$" } },
+    ),
+    forbid(
+      "route-tree-type-only",
+      { path: "^src/routeTree\\.gen\\.ts$" },
+      { path: "^src/router\\.tsx$", dependencyTypesNot: ["type-only"] },
+    ),
     forbid("resolve-local", {}, { path: "^(?:@/|\\.)", couldNotResolve: true }),
     forbid(
       "shared-stays-shared",

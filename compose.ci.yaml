@@ -40,3 +40,40 @@ services:
   integration:
     <<: *runner
     command: ["pytest", "-q", "-m", "integration", "--tb=short"]
+
+  api:
+    <<: *runner
+    environment:
+      DB_PASSWORD: ${TEST_APP:?}
+      ENVIRONMENT: development
+    command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: dev
+    environment:
+      STORE_HOSTS: aurora.localhost,mare.localhost
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:5173/@vite/client').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+  browser:
+    init: true
+    network_mode: service:web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: browser
+    environment:
+      DEMO_PASSWORD: ${TEST_DEMO:?}
+    shm_size: 512mb

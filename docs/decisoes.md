@@ -33,3 +33,15 @@ Aceita para os dados iniciais. Usar banco compartilhado, identificador da loja n
 Em validação. Criar a [cópia física](https://www.postgresql.org/docs/current/app-pgbasebackup.html), conferir o manifesto e usar o [arquivo de WAL](https://www.postgresql.org/docs/current/continuous-archiving.html) para reproduzir uma gravação que ocorreu depois da cópia. A consulta no auxiliar precisa incluir a mudança e excluir uma escrita posterior ao ponto de restauração. O processo auxiliar escuta somente em socket privado. Revogar sessões antes de qualquer hipótese de reabertura.
 
 O ensaio de fundação usa dados descartáveis, arquivo de WAL local e nenhuma conexão com a produção. O intervalo medido começa na inicialização do auxiliar. Não estima o tempo de recuperação de uma loja real. Reabrir com armazenamento de arquivos, cópia externa, perda de acesso, operação física e integrações financeiras.
+
+## ADR 006 · Renderização por loja
+
+Aceita para a primeira vitrine. Cada criação de roteador recebe um QueryClient. A chave inclui host, visibilidade e a chave gerada para o recurso. Só o resultado público é hidratado. No servidor, a requisição segue para um destino interno fixo. Uma lista de hosts permitidos restringe o cabeçalho repassado, sem encaminhar cookies. A API confere o cadastro ativo. A página de administração usa `ssr: false`. A troca de sessão em outra aba cancela a consulta antiga e remove dados privados. Rever o escopo das chaves antes de manter mais de uma identidade privada em memória.
+
+A árvore de rotas gerada pelo Start registra o tipo de `getRouter` ao mesmo tempo que o roteador importa a árvore. A [regra de ciclos](../web/.dependency-cruiser.mjs) reconhece exclusivamente esse par e proíbe que a dependência gerada de volta ao roteador tenha efeito em execução. Os demais ciclos e dependências de tipo continuam verificados.
+
+## ADR 007 · OpenAPI e cliente de consulta
+
+Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e cabeçalhos. [Orval](../web/orval.config.ts) usa os verbos da API para decidir entre consulta e mutação. Ativar as duas opções globalmente inverteu as leituras e escritas no primeiro ensaio. A configuração atual produz duas consultas e três mutações. Os modelos são gerados à parte para o transporte importar o erro sem depender do cliente que ele próprio atende.
+
+A camada de transporte preserva status, cabeçalhos e respostas vazias. O painel distingue conflito de chave, revisão vencida e falta de confirmação. Uma nova submissão requer ação explícita. Confirmar a compatibilidade com `./dev contract-check` e as seis precondições com `./dev e2e`. Reavaliar ao adicionar uploads, paginação e integrações externas.

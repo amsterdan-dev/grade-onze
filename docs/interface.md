@@ -18,3 +18,11 @@ Os estudos em [HTML e CSS](../web/studies/index.html) usam conteúdo fictício. 
 ## Origem
 
 Camisa fictícia do Aurora, criada por geração de imagem para o projeto. O escudo representa o nascer do sol sobre o mar. As [versões WebP](../web/public/images/) têm 360, 720 e 1122 pixels de largura. As fontes vêm dos pacotes Fontsource fixados no lockfile. Reservar o espaço da foto e escolher o arquivo de acordo com a largura de exibição.
+
+## Revisão 01.4
+
+- [Vitrine implementada](../web/e2e/visual.spec.ts-snapshots/aurora-linux.png) e [entrada do painel](../web/e2e/visual.spec.ts-snapshots/entrar-linux.png). O nome público e o vínculo com a loja vêm do servidor. As duas lojas fictícias apresentam a mesma coleção com textos próprios. A oferta comercial e o preço ainda não foram liberados.
+- No Chromium, abrir as duas lojas simultaneamente e comparar HTML, hidratação e navegação. Confirmar foco por Tab e Enter, revisar a ordem de leitura, navegar em tela estreita e conferir o retorno de foco ao rascunho após uma edição concorrente. Verificar vitrine, entrada e edição com axe. O teste de regressão visual mantém a preferência de movimento reduzido.
+- O detector de arquivos não cobre o DOM montado. O inicializador de navegador da CLI do Impeccable falhou com o isolamento desta máquina. O [ensaio de revisão](../web/scripts/review.mjs) recebe as páginas públicas renderizadas pelo Playwright com o CSS incorporado, sem scripts nem sessão. A vitrine e a entrada ficaram sem ocorrências bloqueantes. Permaneceu o aviso sobre as listras de costura. A prova automática não cobre a experiência real de um leitor de tela.
+- A primeira integração do Nitro em desenvolvimento devolvia HTML com 404 para `/api/store`. O Nitro participa do build de produção. Em desenvolvimento, o proxy do Vite encaminha a requisição ao serviço correto. A leitura anônima do painel volta a receber 401 e exibe a entrada.
+- Uma resposta privada retida em uma aba chegava depois de outra encerrar a sessão. A regressão agora exige que ambas exibam a entrada e que o campo de edição desapareça. A comunicação entre abas transmite somente que a sessão mudou.

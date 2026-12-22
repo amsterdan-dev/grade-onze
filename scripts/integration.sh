@@ -22,9 +22,21 @@ docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28
 import secrets
 for k in ("TEST_DB","TEST_SCHEMA","TEST_APP","TEST_DEMO"):
     print(k+"="+secrets.token_hex(32))' > "$temp"
-ci build -q prepare integration
+if [ "$1" = e2e ] || [ "$1" = ui-check ]; then
+  ci build -q prepare api web browser
+else
+  ci build -q prepare integration
+fi
 ci up -d --wait db
 ci run --rm -T --no-deps prepare
+if [ "$1" = e2e ] || [ "$1" = ui-check ]; then
+  ci up -d --wait web
+  if [ "$1" = ui-check ]; then
+    ci run --rm -T --no-deps browser node scripts/review.mjs
+  fi
+  ci run --rm -T --no-deps browser
+  exit 0
+fi
 ci run --rm -T --no-deps integration
 if [ "$1" = restore-test ]; then
   ci exec -T --user postgres db sh -s < scripts/restore.sh

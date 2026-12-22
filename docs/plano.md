@@ -18,7 +18,7 @@ Construir uma jornada por vez. Uma entrega começa quando suas dependências est
 - [x] 01.1 · [Vocabulário e responsabilidades](dominio.md), repositório público e proteção da base. A referência inicial é o commit vazio `60eb9d3`. A regra ativa está registrada em [ruleset-main.json](../.github/ruleset-main.json).
 - [x] 01.2 · PR em rascunho, Docker, scripts, dependências fixadas, fronteiras e estudos das três interfaces.
 - [x] 01.3 · Plataforma, TDD, isolamento, edição concorrente, OpenAPI e primeiro ensaio de restauração.
-- [ ] 01.4 · Cliente Orval, vitrine SSR, edição e demonstração do contrato nos dois lados.
+- [x] 01.4 · Cliente Orval, vitrine SSR, edição e demonstração do contrato nos dois lados.
 - [ ] 01.5 · CI obrigatória, squash e verificação do SHA integrado em ambiente isolado.
 - [ ] 01.6 · Repetir o fluxo protegido em toda alteração posterior.
 
@@ -39,4 +39,6 @@ A referência do planejamento é v017. Cada revisão do software fica no histór
 | 01.2 | `./dev arch` cobre 7 contratos Python, exemplos válidos e inválidos nas duas linguagens e seis erros de importação simultâneos no TypeScript. `./dev check` acrescenta as três contraprovas do Vite+. [Estudos da vitrine e dos painéis](interface.md) |
 | 01.3 | Verificado. [Edição da loja](lojas.md) após o ambiente de `5035362`. `./dev up` e `./dev check` conferiram duas lojas ativas e a suspensão, 17 testes rápidos Python, dois no frontend e sete de integração. A disputa retornou 200 e 412, a repetição divergente retornou 409. Contrato exportado duas vezes, sem diferença |
 | 01.3 | `./dev restore-test` conferiu a cópia física, o WAL até o ponto escolhido, três lojas, três recibos e a revogação de sessões. Inicialização e conferência do auxiliar em 1 s neste ensaio local. A imagem da API importou o contrato sem root ou pytest |
-| 01.4 a 01.6 | Pendentes |
+| 01.4 | Verificado depois de `b5d269f`. `./dev ui-check` executou o Impeccable e cinco jornadas do Playwright, incluindo SSR e hidratação das duas lojas, conflito em duas abas, as seis precondições pelo cliente gerado, logout durante consulta e duas imagens de referência. A [revisão visual](interface.md) descreve os limites |
+| 01.4 | Quatro testes Vitest, tipos, imports, `vp build` e a geração do cliente em pasta temporária passaram. Em T10, duas branches alternaram as versões 0.1.0 e 0.1.1 do contrato e as dependências de 01.2. O nome Orla 10 e a revisão 2 sobreviveram a A → B → A. As verificações do contrato e do cliente não identificaram diferenças em cada revisão. A volta a A foi retomada no mesmo ambiente após interrupção do processo |
+| 01.5 e 01.6 | Pendentes. Conferir os workflows, imagens de execução, checks remotos e regras antes do primeiro squash |

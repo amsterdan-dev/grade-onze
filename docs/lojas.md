@@ -48,4 +48,4 @@ O [teste do contrato](../api/tests/test_contract.py) encontrou `If-Match` opcion
 
 ## Limites desta entrega
 
-Este é o primeiro fluxo da plataforma. Conferir antes do piloto a revogação em mudanças de privilégio, recuperação de conta, limites contra abuso, política de retenção dos recibos, registros de auditoria e falhas de conexão durante o commit. O ensaio atual simula a perda de uma resposta já confirmada. A integração via cliente TypeScript entra em 01.4.
+Este é o primeiro fluxo da plataforma. Conferir antes do piloto a revogação em mudanças de privilégio, recuperação de conta, limites contra abuso, política de retenção dos recibos, registros de auditoria e falhas de conexão durante o commit. O ensaio atual simula a perda de uma resposta já confirmada. A integração com o cliente TypeScript exercita as seis precondições, repetição, divergência de chave e conflito de revisão em [Playwright](../web/e2e/storefront.spec.ts).
