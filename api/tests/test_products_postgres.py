@@ -78,6 +78,7 @@ def register(client: TestClient, headers: Headers, body: Document) -> Document:
         "revision": 1,
         "published": None,
         "draft": body["entry"],
+        "held": False,
     }
     return saved
 

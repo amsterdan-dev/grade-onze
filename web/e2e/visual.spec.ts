@@ -1,5 +1,5 @@
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "./catalog-view.mjs";
-import { showConfirmation } from "./moderation-view.mjs";
+import { showConfirmation, showListingQueue, showHold } from "./moderation-view.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
@@ -222,3 +222,60 @@ test("a visitante exibe o próprio preço, código e grade", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 850 });
   await expect(page).toHaveScreenshot("visitante-320.png", options);
 });
+
+test("a fila de catálogo distingue lojas com o mesmo SKU", async ({ page }) => {
+  await showListingQueue(page);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("fila-catalogo-1440.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});
+
+test("a retenção da oferta preserva o foco e o contexto a 320 px", async ({ page }) => {
+  const dialog = await showHold(page);
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("retencao-320.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Reter ORLA-27 · aurora.localhost" }),
+  ).toBeFocused();
+});
+
+test("a oferta retida mantém o rascunho privado a 320 px", async ({ page }) => {
+  await openCatalog(page, true);
+  await expect(page.getByRole("button", { name: "Revisar publicação" })).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("retida-320.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});
+
+for (const preference of ["no-preference", "reduce"] as const) {
+  test("vitrine e dois painéis com movimento " + preference, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: preference });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Minhas compras de teste" })).toBeEnabled();
+    const shirt = page.getByRole("img");
+    await shirt.hover();
+    const scale = () =>
+      shirt.evaluate((image) => new DOMMatrix(getComputedStyle(image).transform).a);
+    if (preference === "reduce") expect(await scale()).toBe(1);
+    else await expect.poll(scale).toBeGreaterThan(1);
+
+    await openCatalog(page, true);
+    await expect(page.locator("#catalog-title")).toBeFocused();
+    await expect(page.locator(".catalog-sheet > div")).toHaveCSS("transform", "none");
+    const dialog = await showHold(page);
+    await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+    await expect(dialog.locator("form")).toHaveCSS("transform", "none");
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+}

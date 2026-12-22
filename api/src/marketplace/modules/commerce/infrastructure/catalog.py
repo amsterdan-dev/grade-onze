@@ -37,6 +37,7 @@ def _catalog(row: RowMapping) -> Catalog:
         _entry(row, "published"),
         _entry(row, "draft"),
         tuple(row["sizes"]),
+        row["held"],
     )
 
 
@@ -56,7 +57,7 @@ class CatalogRepository:
     def page(self, actor: UUID, after: str | None, limit: int) -> list[Catalog]:
         with _catalog_errors():
             result = self.db.execute(
-                text("SELECT * FROM catalog_products(:store,:actor,:after,:limit)"),
+                text("SELECT * FROM catalog_listing_page(:store,:actor,:after,:limit)"),
                 {"store": self.store_id, "actor": actor, "after": after, "limit": limit},
             )
             return [_catalog(row) for row in result.mappings()]
@@ -64,7 +65,10 @@ class CatalogRepository:
     def lock(self, actor: UUID, sku: str | None = None) -> Catalog:
         with _catalog_errors():
             result = self.db.execute(
-                text("SELECT * FROM lock_product(:store,:actor,coalesce(:sku,'ORLA-27'))"),
+                text(
+                    "SELECT p.*,product_held(:store,:actor,p.sku) AS held "
+                    "FROM lock_product(:store,:actor,coalesce(:sku,'ORLA-27')) p"
+                ),
                 {"store": self.store_id, "actor": actor, "sku": sku},
             )
             return _catalog(result.mappings().one())

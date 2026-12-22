@@ -60,3 +60,21 @@ Se a rede cair, confira a peça apresentada e use **Repetir confirmação**. A m
 O [contrato](../contracts/openapi.json) preserva `/api/display-offer` e `/api/catalog` para a titular. A lista pública em `GET /api/collection` entrega só modelos adicionais publicados. O painel usa `GET /api/catalog/items`, cria em `POST /api/catalog/items` e consulta ou altera em `/api/catalog/items/{sku}`. Cada página contém até 12 itens. Quando `next_after` for diferente de `null`, use-o como `after` na próxima leitura.
 
 Em `./dev restore-test`, os [testes de integração](../api/tests/test_products_postgres.py) verificam a grade no pedido, o código nas duas lojas e a recuperação dos registros em PostgreSQL. A [jornada no navegador](../web/e2e/products.spec.ts) acompanha a criação, publicação, compra e retirada. A [decisão 033](decisoes.md#adr-033--identidade-da-camisa-e-grade-de-tamanhos) descreve a compatibilidade e o recuo.
+
+## Como conferir a retenção
+
+Uma descrição incorreta na camisa da Aurora deve impedir a venda daquela oferta, mesmo que a Maré tenha uma camisa de código idêntico. O ensaio manual altera o ambiente de desenvolvimento. Para repetir com dados descartáveis, use `./dev ui-check`.
+
+1. Na Aurora, guarde o recibo de uma compra de teste e salve um rascunho sem publicar. Mantenha aberta outra aba na vitrine. Na Maré, anote o preço de `ORLA-27`.
+2. Entre na [central com a chave de teste](suspensao.md#moderação-na-central), consulte as lojas e escolha **Moderar catálogo**. Confirme cada consulta com a chave. Localize `aurora.localhost` e `ORLA-27`. Compare preço, tamanhos e revisão com a vitrine. O nome privado do rascunho deve estar ausente.
+3. Escolha **Reter ORLA-27** na Aurora. Cancele com Escape e confira o retorno do foco. Reabra a confirmação, marque **Descrição incorreta** e confirme com a chave. Guarde o recibo. Se a conexão cair, consulte a fila outra vez antes de agir. A retenção confirmada mostra o motivo e o recibo.
+4. Recarregue as duas vitrines. A camisa continua disponível na Maré. Na Aurora, uma nova compra com a revisão anterior deve falhar. O recibo da compra anterior continua acessível. Volte ao painel da Aurora. A editora pode corrigir o rascunho e salvar. A publicação fica bloqueada.
+5. Consulte novamente a fila na central. Confira o endereço, o código e o motivo original, escolha **Liberar**, marque **Pendência resolvida** e confirme com a chave. A oferta sai da fila e continua fora da vitrine. Entre novamente no catálogo da Aurora e confira o rascunho antes de republicar.
+
+### Provas e limites
+
+A OpenAPI 0.14.0 acrescenta `held` ao estado comercial e os comandos `POST /api/listing-challenges` e `POST /api/listing-reviews`. A central consulta a fila com nova prova e sem armazenar seu conteúdo em cache. O cursor é exclusivo. Cada nova página substitui a anterior na sessão. Se outra aba mudar a página ou a revisão, atualize a consulta antes de decidir. O motivo e o recibo ficam no painel da plataforma.
+
+- `./dev test api` cobre as combinações de motivo e ação. `./dev integration` inclui a [disputa de duas operadoras](../api/tests/test_listings_postgres.py), troca de alvo, mudança de preço, revogação, repetição e compra com oferta antiga.
+- `./dev ui-check` percorre a [retenção com resposta perdida](../web/e2e/listings.ts), a consulta do recibo, a liberação e a nova publicação pela editora. A chave virtual é exclusiva do ensaio.
+- `./dev restore-test` confere 16 compras fictícias, duas camisas titulares, 20 modelos adicionais, 53 decisões comerciais e três decisões de moderação. O ensaio compara permissões e recibos e invalida a autorização pendente. Para recuar, siga a [ADR 035](decisoes.md#adr-035--retenção-de-uma-oferta).

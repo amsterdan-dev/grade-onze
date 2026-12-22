@@ -31,7 +31,7 @@ No PR há apenas leitura, runners descartáveis e dados fictícios. O título en
 
 ## Paralelismo e duração
 
-Na [decisão 027](decisoes.md#adr-027--paralelismo-e-medição-da-ci), a unidade de entrega é uma jornada que a equipe consegue revisar e reverter em conjunto. Use commits pequenos para as regras, o contrato e a integração. Tarefas independentes podem usar cópias e sub-redes distintas. Antes do merge, reúna as alterações, atualize o cliente gerado e repita os testes afetados. Aguarde as evidências da main antes de implementar o próximo item dependente.
+A [decisão 027](decisoes.md#adr-027--paralelismo-e-medição-da-ci) orienta o paralelismo e a medição. Tarefas independentes podem usar cópias e sub-redes distintas. Antes do envio, reúna as alterações, atualize o cliente gerado e repita os testes afetados. A [decisão 034](decisoes.md#adr-034--agrupamento-de-prs-por-etapa) atualiza a unidade de integração.
 
 O teste de [inventário](../web/tests/browser-partition.test.ts) descobre as três listas no próprio Playwright. Em CI, `GRADE_CI_PARTITION=ui ./dev ui-check` executa Impeccable e as comparações de `visual.spec.ts`. `GRADE_CI_PARTITION=e2e ./dev e2e` cobre as demais jornadas, inclusive as asserções de acessibilidade nas páginas. Usar uma partição com o comando errado interrompe o ensaio. Sem variável, cada comando local mantém a execução integral do Playwright. A prova de B5 e T2 também faz parte do contrato por decisão explícita.
 
@@ -91,9 +91,15 @@ A [primeira execução da main](https://github.com/caranguejo-mg/grade-onze/acti
 
 A correção mantém a sessão apenas no runner de publicação até as duas atestações. O passo de logout executa inclusive em falha. O verificador usa outra sessão somente de leitura, encerrada no próprio script. Exigir as duas assinaturas, manifesto e ensaio aprovados no novo SHA. As imagens da tentativa sem atestação não estão homologadas.
 
+## Agrupamento por etapa
+
+A meta da v020 é um PR para o trabalho compatível restante da etapa. Aceitamos uma revisão maior para acelerar a entrega e reduzir esperas repetidas. Comece pelo diário e liste as jornadas, sua ordem, as dependências, os critérios e como recuar. Comprove cada comportamento em commits pequenos e mantenha um único PR com as provas de cada jornada. Inclua as decisões e a atualização do diário nesse conjunto.
+
+Uma dependência interna pode ser verificada localmente se o plano permitir. Se houver exigência de prova prévia na main, autorização distinta, risco que exija retorno ou implantação independente ou trabalho sem relação com o conjunto, registre o motivo da divisão. Nunca atravesse a fronteira entre etapas antes de verificar a anterior. Todo conjunto com código segue a CI completa. Documentação isolada continua seguindo as [regras de escopo](#economia-de-minutos).
+
 ## Fluxo de cada PR a partir de 01.6
 
-1. Confira as dependências no [diário](plano.md) e atualize a base por avanço rápido. Parta de uma branch curta. Preencha o [modelo](../.github/pull_request_template.md) com a etapa, critérios, pré-requisitos, resultados e documentos. Registre o que falhava, a correção, a revisão testada, responsável, data, comandos, limitações e como recuperar. Preserve evidências e marque explicitamente os simuladores.
+1. Confira as dependências no [diário](plano.md) e atualize a base por avanço rápido. Parta de uma branch curta. Preencha o [modelo](../.github/pull_request_template.md) com a etapa, jornadas e commits relevantes, critérios, pré-requisitos, resultados e documentos. Registre o que falhava, a correção, a revisão testada, responsável, data, comandos, limitações e como recuperar. Preserve evidências e marque explicitamente os simuladores.
 2. Confira o diff e rode os comandos em um clone limpo. `./dev quality` também confere o modelo e testa o envio com um registro simulado. Atualize o diário no PR. Na revisão, compare a descrição com os resultados dos jobs. Corrija as falhas e repita antes de marcar o item como verificado.
 3. Depois de sair do rascunho, confira `CODEOWNERS` na base, as pessoas com acesso de escrita e as solicitações no servidor. O PR #3 alterou arquivos cobertos. Somente a própria autoria tinha escrita e não houve solicitação automática. Com um único mantenedor, registrar revisão manual e zero aprovações independentes. Em equipe, exigir a revisão especializada no ruleset e testar a solicitação e o bloqueio na cópia autorizada. Com três participantes, provar também que uma aprovação genérica não libera o merge. Nunca aprovar o próprio PR.
 4. Confira no GitHub os nove checks, a origem dos resultados, a base atual, o SHA exato, as conversas e as aprovações aplicáveis. Use squash protegido com `--match-head-commit`. No SHA incorporado, acompanhe CI e ensaio até o fim, registre a prova no PR e confira a identidade do conjunto antes de avançar.

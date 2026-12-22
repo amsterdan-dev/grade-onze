@@ -175,6 +175,49 @@ def seed_catalog(db: Connection, hasher: PasswordHasher) -> None:
                 TO grade_app
             """)
         )
+    if db.scalar(text("SELECT to_regclass('public.listing_scope') IS NOT NULL")):
+        db.execute(
+            text("""
+                GRANT EXECUTE ON FUNCTION product_held(uuid,uuid,text),
+                    catalog_listing_page(uuid,uuid,text,integer) TO grade_app
+            """)
+        )
+
+
+def seed_listings(db: Connection) -> None:
+    if os.getenv("ENVIRONMENT") not in {"development", "test"} or not db.scalar(
+        text("SELECT to_regclass('public.listing_scope') IS NOT NULL")
+    ):
+        return
+    # An operator from a pre-0019 database also gets this grant exactly once.
+    # Keep the marker after revocation, even if both bindings have been removed.
+    operator = db.scalar(
+        text("""
+            UPDATE moderators SET listings_seeded=true WHERE actor=:actor
+              AND email='operadora@example.test' AND active AND NOT listings_seeded
+            RETURNING actor
+        """),
+        {"actor": UUID(int=201)},
+    )
+    if operator is not None:
+        db.execute(
+            text("""
+                INSERT INTO listing_scope(actor,store_id)
+                SELECT :actor,h.store_id FROM store_hosts h
+                WHERE (h.store_id,h.host) IN (
+                    (:first,'aurora.localhost'),(:second,'mare.localhost')
+                ) ON CONFLICT DO NOTHING
+            """),
+            {"actor": operator, "first": UUID(int=1), "second": UUID(int=2)},
+        )
+    db.execute(
+        text("""
+            GRANT EXECUTE ON FUNCTION issue_listing(text,uuid,bigint,uuid,bytea,jsonb),
+                take_listing(text,uuid,bigint,uuid),
+                finish_listing(text,uuid,bigint,uuid,bytea,bigint,bigint,jsonb)
+            TO grade_app
+        """)
+    )
 
 
 def seed() -> None:
@@ -251,6 +294,7 @@ def seed() -> None:
                     TO grade_app
                 """)
             )
+            seed_listings(db)
         seed_purchases(db)
         seed_catalog(db, hasher)
 

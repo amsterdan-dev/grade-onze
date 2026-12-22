@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { addAuthenticator, checkChallenge, checkLayout, checkReplay } from "./team-support";
+import { reviewListings } from "./listings";
 import { withZoomBrowser } from "./zoom-browser";
 
 const central = "http://central.localhost:5173";
@@ -169,7 +170,10 @@ async function reorder(page: Page) {
   await expect.poll(order).toEqual(initial.reverse());
 }
 
-test("F6 e T4 preservam a loja escolhida com zoom real e mudança na ordem", async ({ request }) => {
+test("F6 e T4 preservam a loja escolhida com zoom real e mudança na ordem", async ({
+  request,
+  page: seller,
+}) => {
   const password = process.env.MODERATOR_PASSWORD;
   const demo = process.env.DEMO_PASSWORD;
   if (!password || !demo) throw new Error("Faltam as credenciais descartáveis do teste");
@@ -188,6 +192,7 @@ test("F6 e T4 preservam a loja escolhida com zoom real e mudança na ordem", asy
     const removeAuthenticator = await addAuthenticator(page);
     const seen = new Set<string>();
     const target = await openDirectory(page, password, seen);
+    await reviewListings(page, seller, seen, demo);
     const first = await openDialog(page);
     await page.keyboard.press("Enter");
     await expect(first.dialog).not.toBeVisible();

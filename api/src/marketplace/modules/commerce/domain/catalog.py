@@ -56,6 +56,7 @@ class Catalog:
     published: Entry | None
     draft: Entry | None
     sizes: tuple[str, ...] = SIZES
+    held: bool = False
 
     def apply(self, command: Change) -> Catalog:
         if command.revision != self.revision or self.revision >= MAX_REVISION:
@@ -64,14 +65,14 @@ class Catalog:
             case "save":
                 published, draft = self.published, command.entry
             case "publish":
-                if self.draft is None or self.draft == self.published:
+                if self.held or self.draft is None or self.draft == self.published:
                     raise CatalogConflict
                 published, draft = self.draft, None
             case "withdraw":
                 if self.published is None:
                     raise CatalogConflict
                 published, draft = None, self.draft or self.published
-        return Catalog(self.sku, self.revision + 1, published, draft, self.sizes)
+        return Catalog(self.sku, self.revision + 1, published, draft, self.sizes, self.held)
 
 
 @dataclass(frozen=True, slots=True)
