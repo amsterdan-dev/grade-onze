@@ -7,7 +7,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..application.catalog import CatalogDenied, CatalogService
 from ..application.purchases import Identity
-from ..domain.catalog import MAX_CENTS, MAX_REVISION, Action, Catalog, Change, Entry
+from ..domain.catalog import (
+    MAX_CENTS,
+    MAX_REVISION,
+    SKU_PATTERN,
+    Action,
+    Catalog,
+    Change,
+    Create,
+    Entry,
+)
+from ..domain.purchase import SIZES
+
+StockCode = Annotated[str, Field(min_length=3, max_length=48, pattern=SKU_PATTERN)]
 
 
 class CatalogClosed(Exception):
@@ -29,6 +41,7 @@ class CatalogEntry(BaseModel):
 class CatalogState(BaseModel):
     host: str
     sku: str
+    sizes: list[str]
     revision: int
     published: CatalogEntry | None
     draft: CatalogEntry | None
@@ -38,10 +51,27 @@ class CatalogState(BaseModel):
         return cls(
             host=host,
             sku=catalog.sku,
+            sizes=list(catalog.sizes),
             revision=catalog.revision,
             published=CatalogEntry.from_entry(catalog.published),
             draft=CatalogEntry.from_entry(catalog.draft),
         )
+
+
+class CatalogPage(BaseModel):
+    host: str
+    items: list[CatalogState]
+    next_after: str | None
+
+
+class NewCatalogItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sku: StockCode
+    entry: CatalogEntry
+    sizes: list[str] = Field(min_length=1, max_length=len(SIZES))
+
+    def command(self) -> Create:
+        return Create(self.sku, Entry(self.entry.name, self.entry.unit_cents), tuple(self.sizes))
 
 
 class CatalogChange(BaseModel):
@@ -77,6 +107,60 @@ def install_catalog(
             raise CatalogDenied
         return Identity(request.cookies.get(cookie, ""), csrf)
 
+    def source(request: Request) -> str:
+        if len(request.headers.getlist("idempotency-key")) != 1:
+            raise CatalogDenied
+        return mutation_host(request)
+
+    conflicts: dict[int | str, dict[str, object]] = {**errors, 409: {"model": problem}}
+
+    @router.get("/catalog/items", operation_id="readCatalogItems", responses=errors)
+    def items(
+        request: Request, x_csrf_token: Annotated[str, Header()], after: StockCode | None = None
+    ) -> CatalogPage:
+        shop = host(request)
+        data = service.items(shop, identity(request, x_csrf_token), after)
+        return CatalogPage(
+            host=shop,
+            items=[CatalogState.from_catalog(shop, item) for item in data.items],
+            next_after=data.next_after,
+        )
+
+    @router.post("/catalog/items", operation_id="createCatalogItem", responses=conflicts)
+    def create(
+        request: Request,
+        body: NewCatalogItem,
+        idempotency_key: Annotated[UUID, Header()],
+        x_csrf_token: Annotated[str, Header()],
+    ) -> CatalogState:
+        shop = source(request)
+        catalog = service.create(
+            shop, identity(request, x_csrf_token), idempotency_key, body.command()
+        )
+        return CatalogState.from_catalog(shop, catalog)
+
+    @router.get("/catalog/items/{sku}", operation_id="readCatalogItem", responses=conflicts)
+    def item(
+        request: Request, sku: StockCode, x_csrf_token: Annotated[str, Header()]
+    ) -> CatalogState:
+        shop = host(request)
+        catalog = service.read(shop, identity(request, x_csrf_token), sku)
+        return CatalogState.from_catalog(shop, catalog)
+
+    @router.post("/catalog/items/{sku}", operation_id="changeCatalogItem", responses=conflicts)
+    def change_item(
+        request: Request,
+        sku: StockCode,
+        body: CatalogChange,
+        idempotency_key: Annotated[UUID, Header()],
+        x_csrf_token: Annotated[str, Header()],
+    ) -> CatalogState:
+        shop = source(request)
+        catalog = service.change(
+            shop, identity(request, x_csrf_token), idempotency_key, body.command(), sku
+        )
+        return CatalogState.from_catalog(shop, catalog)
+
     @router.get("/catalog", operation_id="readCatalog", responses=errors)
     def read(request: Request, x_csrf_token: Annotated[str, Header()]) -> CatalogState:
         shop = host(request)
@@ -86,7 +170,7 @@ def install_catalog(
     @router.post(
         "/catalog",
         operation_id="changeCatalog",
-        responses={**errors, 409: {"model": problem}},
+        responses=conflicts,
     )
     def change(
         request: Request,
@@ -94,9 +178,7 @@ def install_catalog(
         idempotency_key: Annotated[UUID, Header()],
         x_csrf_token: Annotated[str, Header()],
     ) -> CatalogState:
-        if len(request.headers.getlist("idempotency-key")) != 1:
-            raise CatalogDenied
-        shop = mutation_host(request)
+        shop = source(request)
         catalog = service.change(
             shop, identity(request, x_csrf_token), idempotency_key, body.command()
         )

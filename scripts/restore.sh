@@ -60,8 +60,8 @@ test "$(source_sql "$changes")" = 7
 test "$(source_sql "$removed")" = 2
 # One operation was deliberately reused in two shops. The eleven additional
 # purchases exceed the ten receipts visible in the buyer's recent history.
-purchases="SELECT count(*)=14 AND count(DISTINCT p.id)=14 AND count(DISTINCT p.offer_id)=2
-    AND count(DISTINCT p.operation)=13
+purchases="SELECT count(*)=15 AND count(DISTINCT p.id)=15 AND count(DISTINCT p.offer_id)=3
+    AND count(DISTINCT p.operation)=14
     AND count(DISTINCT p.operation) FILTER (WHERE p.size IN ('M','G'))=1
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.size='M'
         AND p.quantity=2 AND p.unit_cents=14990)=1
@@ -71,13 +71,16 @@ purchases="SELECT count(*)=14 AND count(DISTINCT p.id)=14 AND count(DISTINCT p.o
         AND p.quantity=3 AND p.unit_cents=15990)=11
     AND count(*) FILTER (WHERE h.host='mare.localhost' AND p.size='GG'
         AND p.quantity=4 AND p.unit_cents=15990 AND p.name='Camisa titular Orla 2027')=1
-    AND bool_and(p.sku='ORLA-27' AND p.currency='BRL' AND m.email='lia@example.test' AND b.active)
+    AND count(*) FILTER (WHERE p.sku='ORLA-27')=14
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.sku='TRAMA-27'
+        AND p.size='P' AND p.quantity=1 AND p.unit_cents=17990)=1
+    AND bool_and(p.currency='BRL' AND m.email='lia@example.test' AND b.active)
     FROM demo_purchases p JOIN store_hosts h USING(store_id)
     JOIN members m USING(store_id,actor) JOIN demo_buyers b USING(store_id,actor)"
 purchase_rows="SELECT jsonb_agg(p ORDER BY p.store_id,p.id) FROM demo_purchases p"
-# The published offer in each shop has returned to the original price. Only
-# Aurora still has a private draft. Maintenance can advance its revision again.
-catalog="SELECT count(*)=2 AND bool_and(o.active AND o.sku='ORLA-27'
+# The featured shirts retain their prices. The Aurora seller also has a private
+# draft of ORLA-27. Maintenance can advance its revision again.
+catalog="SELECT count(*)=2 AND bool_and(o.active AND o.sizes=ARRAY['P','M','G','GG']
         AND o.name='Camisa titular Orla 2027' AND p.active AND m.active AND m.can_edit)
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND m.email='lia@example.test'
         AND o.unit_cents=14990 AND (i.draft_name,i.draft_cents) IN
@@ -86,19 +89,38 @@ catalog="SELECT count(*)=2 AND bool_and(o.active AND o.sku='ORLA-27'
         AND o.unit_cents=15990 AND i.draft_name IS NULL AND i.draft_cents IS NULL)=1
     FROM catalog_items i JOIN store_hosts h USING(store_id)
     JOIN catalog_publishers p USING(store_id) JOIN members m USING(store_id,actor)
-    JOIN demo_offers o ON (o.store_id,o.id)=(i.store_id,i.offer_id)"
+    JOIN demo_offers o ON (o.store_id,o.id)=(i.store_id,i.offer_id)
+    WHERE o.sku='ORLA-27'"
 publications="SELECT count(*)=8
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND c.action='save')=1
     AND count(*) FILTER (WHERE h.host='mare.localhost' AND c.action='publish'
         AND c.published_cents=18990 AND c.draft_name IS NULL)=2
     AND count(*) FILTER (WHERE h.host='mare.localhost' AND c.action='withdraw'
         AND c.published_name IS NULL AND c.draft_cents=15990)=1
-    FROM catalog_changes c JOIN store_hosts h USING(store_id)"
+    FROM catalog_changes c JOIN store_hosts h USING(store_id) WHERE c.sku='ORLA-27'"
+products="SELECT count(*)=18 AND count(DISTINCT o.id)=18
+    AND count(*) FILTER (WHERE o.active)=16
+    AND count(*) FILTER (WHERE NOT o.active AND i.draft_name IS NOT NULL
+        AND o.sku IN ('GRADE-04A','RIVAL-03'))=2
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND o.sku='TRAMA-27'
+        AND o.unit_cents=19990 AND o.active)=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND o.sku='TRAMA-27'
+        AND o.unit_cents=18490 AND o.active)=1
+    AND bool_and(o.sizes=ARRAY['P','M','GG'] AND i.revision=c.revision AND c.sizes=o.sizes)
+    FROM catalog_items i JOIN store_hosts h USING(store_id)
+    JOIN demo_offers o ON (o.store_id,o.id)=(i.store_id,i.offer_id)
+    JOIN catalog_changes c ON (c.store_id,c.sku,c.revision)=(i.store_id,o.sku,i.revision)
+    WHERE o.sku<>'ORLA-27'"
+product_changes="SELECT count(*)=38 AND count(*) FILTER (WHERE action='create')=18
+    AND count(*) FILTER (WHERE action='publish')=18
+    AND count(*) FILTER (WHERE action='save')=1
+    AND count(*) FILTER (WHERE action='withdraw')=1
+    FROM catalog_changes WHERE sku<>'ORLA-27'"
 catalog_rows="SELECT jsonb_build_object(
     'publishers',(SELECT jsonb_agg(p ORDER BY store_id,actor) FROM catalog_publishers p),
-    'drafts',(SELECT jsonb_agg(i ORDER BY store_id) FROM catalog_items i),
+    'drafts',(SELECT jsonb_agg(i ORDER BY store_id,offer_id) FROM catalog_items i),
     'offers',(SELECT jsonb_agg(o ORDER BY store_id,id) FROM demo_offers o),
-    'changes',(SELECT jsonb_agg(c ORDER BY store_id,revision) FROM catalog_changes c))"
+    'changes',(SELECT jsonb_agg(c ORDER BY store_id,sku,revision) FROM catalog_changes c))"
 storefront_access="WITH clients(role_name) AS (
         VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
     )
@@ -108,14 +130,18 @@ storefront_access="WITH clients(role_name) AS (
         FROM clients CROSS JOIN pg_class c WHERE c.oid IN
         ('demo_offers'::regclass,'demo_buyers'::regclass,'demo_purchases'::regclass,
          'catalog_items'::regclass,'catalog_publishers'::regclass,'catalog_changes'::regclass))
-    AND (SELECT count(DISTINCT p.oid)=7 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
+    AND (SELECT count(DISTINCT p.oid)=13 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
         = (role_name='grade_app'))
         FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
         AND p.proname IN ('demo_offer','authorize_demo_buyer','demo_receipts','save_demo_purchase',
-                          'lock_catalog','catalog_receipt','change_catalog'))"
+                          'lock_catalog','catalog_receipt','change_catalog',
+                          'demo_product','demo_products','catalog_products',
+                          'lock_product','product_receipt','change_product'))"
 test "$(source_sql "$purchases")" = t || { echo "Compras de teste inesperadas" >&2; exit 1; }
 test "$(source_sql "$catalog")" = t || { echo "Catálogo de teste inesperado" >&2; exit 1; }
 test "$(source_sql "$publications")" = t || { echo "Histórico de publicação inválido" >&2; exit 1; }
+test "$(source_sql "$products")" = t || { echo "Modelos ou tamanhos inválidos" >&2; exit 1; }
+test "$(source_sql "$product_changes")" = t || { echo "Decisões por SKU inválidas" >&2; exit 1; }
 test "$(source_sql "$storefront_access")" = t || { echo "Acesso indevido à vitrine" >&2; exit 1; }
 expected_purchases="$(source_sql "$purchase_rows")"
 expected_catalog="$(source_sql "$catalog_rows")"
@@ -228,12 +254,12 @@ test "$(restored "$purchase_rows")" = "$expected_purchases" || {
   echo "Compras divergentes após a recuperação" >&2
   exit 1
 }
-echo "Quatorze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
+echo "Quinze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
 test "$(restored "$catalog_rows")" = "$expected_catalog" || {
   echo "Catálogo divergente após a recuperação" >&2
   exit 1
 }
-echo "Catálogo recuperado com o rascunho privado, as duas ofertas e as oito decisões."
+echo "Catálogo recuperado com duas titulares, 18 modelos adicionais e 46 decisões."
 test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
 test "$(restored "$original_key")" = 1
 test "$(restored "$panel_key")" = 1

@@ -58,7 +58,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.12.0")
+app = PlatformAPI(title="Grade Onze", version="0.13.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)

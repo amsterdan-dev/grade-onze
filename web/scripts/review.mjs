@@ -1,4 +1,4 @@
-import { openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
+import { showVisitor, createShirt, openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
 import { showConfirmation } from "../e2e/moderation-view.mjs";
 import { chromium } from "playwright";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
@@ -27,9 +27,13 @@ try {
     ["suspensao", "/moderacao", ".mod-dialog", "central"],
     ["catalogo", "/painel", ".catalog-form", "aurora"],
     ["publicacao", "/painel", ".catalog-review", "aurora"],
+    ["nova-camisa", "/painel", ".catalog-create", "aurora"],
+    ["visitante", "/", ".visitor", "aurora"],
   ]) {
     if (name === "suspensao") await showConfirmation(page);
     else if (name === "catalogo") await openCatalog(page);
+    else if (name === "visitante") await showVisitor(page, "ENSAIO-27");
+    else if (name === "nova-camisa") await createShirt(page);
     else if (name === "publicacao") await reviewOffer(page);
     else await page.goto("http://" + store + ".localhost:5173" + path);
     if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();

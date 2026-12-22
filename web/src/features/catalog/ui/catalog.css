@@ -118,3 +118,122 @@
     grid-row: auto;
   }
 }
+
+.catalog-navigation,
+.catalog-items li > div,
+.catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.catalog-grade {
+  display: block;
+  font-weight: 600;
+}
+
+.catalog-navigation .action,
+.catalog-pagination .action {
+  width: auto;
+}
+
+.catalog-pagination .action {
+  padding: 12px;
+}
+
+.catalog-create,
+.catalog-items,
+.catalog-items ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.catalog-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+
+.catalog-items li > div {
+  font-size: 1.125rem;
+}
+
+.catalog-items li strong {
+  color: var(--blue);
+  font: 800 1.875rem/1 var(--display);
+}
+
+.catalog-items li .action {
+  margin-top: 6px;
+}
+
+.panel .catalog-create label {
+  margin: 0;
+}
+
+.catalog-create #code-format {
+  color: var(--muted);
+  margin-top: -8px;
+}
+
+.catalog-create legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.catalog-create fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.catalog-create fieldset label {
+  position: relative;
+  cursor: pointer;
+}
+
+.catalog-create input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.catalog-create fieldset span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--muted);
+}
+
+.catalog-create :checked + span {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 -5px var(--coral);
+}
+
+.catalog-create :focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .catalog-create :checked + span {
+    border: 4px double Highlight;
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 520px) {
+  .catalog-navigation .action {
+    width: 100%;
+  }
+}

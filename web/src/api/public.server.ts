@@ -6,7 +6,10 @@ export function publicRequest(path: string, init: RequestInit): Promise<Response
   const stores = (process.env.STORE_HOSTS ?? "").split(",");
   const allowed =
     host &&
-    ((stores.includes(host) && (path === "/api/storefront" || path === "/api/display-offer")) ||
+    ((stores.includes(host) &&
+      (path === "/api/storefront" ||
+        path === "/api/display-offer" ||
+        path === "/api/collection")) ||
       (host === process.env.MARKETPLACE_HOST && path === "/api/seller-intake"));
   if (!allowed || init.method !== "GET") throw new Error("Loja indisponível");
   return new Promise((resolve, reject) => {

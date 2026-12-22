@@ -1,4 +1,4 @@
-import { openCatalog, reviewOffer } from "./catalog-view.mjs";
+import { showVisitor, createShirt, openCatalog, reviewOffer } from "./catalog-view.mjs";
 import { showConfirmation } from "./moderation-view.mjs";
 import { test, expect } from "@playwright/test";
 
@@ -202,4 +202,23 @@ test("a oferta publicada e o rascunho ficam distintos até a revisão", async ({
   await expect(dialog).toContainText(/R\$\s*175,50/);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("publicar-320.png", options);
+});
+
+test("a grade da nova camisa fica legível a 320 px", async ({ page }) => {
+  await createShirt(page);
+  await expect(page.getByRole("button", { name: "Criar rascunho" })).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("nova-camisa-320.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});
+
+test("a visitante exibe o próprio preço, código e grade", async ({ page }) => {
+  await showVisitor(page, "VISUAL-27");
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  const options = { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("visitante.png", options);
+  await page.setViewportSize({ width: 320, height: 850 });
+  await expect(page).toHaveScreenshot("visitante-320.png", options);
 });

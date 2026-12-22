@@ -226,6 +226,7 @@ def test_catalog_prevents_private_data_from_leaking_into_public_offers() -> None
         "revision",
         "published",
         "draft",
+        "sizes",
     }
     command = models["CatalogChange"]
     assert command["additionalProperties"] is False
@@ -236,3 +237,35 @@ def test_catalog_prevents_private_data_from_leaking_into_public_offers() -> None
     assert set(entry["required"]) == {"name", "unit_cents"}
     assert entry["properties"]["unit_cents"]["maximum"] == 9_999_999
     assert "draft" not in models["PublicOffer"]["properties"]
+
+
+def test_collection_separates_the_shelf_and_the_editors_items() -> None:
+    spec = app.openapi()
+    public = spec["paths"]["/api/collection"]["get"]
+    assert public["operationId"] == "readCollection"
+    assert not public.get("security")
+    assert [p["name"] for p in public["parameters"]] == ["after"]
+    for suffix, method, operation in (
+        ("", "get", "readCatalogItems"),
+        ("", "post", "createCatalogItem"),
+        ("/{sku}", "get", "readCatalogItem"),
+        ("/{sku}", "post", "changeCatalogItem"),
+    ):
+        op = spec["paths"]["/api/catalog/items" + suffix][method]
+        assert op["operationId"] == operation
+        assert op["security"] == [{"StoreSession": []}]
+        required = {p["name"].lower() for p in op["parameters"] if p["required"]}
+        assert required == (
+            {"x-csrf-token"}
+            | ({"idempotency-key"} if method == "post" else set())
+            | ({"sku"} if suffix else set())
+        )
+        for code in ("401", "403", "404", "422"):
+            assert "application/problem+json" in op["responses"][code]["content"]
+        if suffix or method == "post":
+            assert "application/problem+json" in op["responses"]["409"]["content"]
+    models = spec["components"]["schemas"]
+    assert set(models["NewCatalogItem"]["required"]) == {"sku", "entry", "sizes"}
+    assert models["NewCatalogItem"]["additionalProperties"] is False
+    assert set(models["CollectionPage"]["properties"]) == {"items", "next_after"}
+    assert models["CollectionPage"]["properties"]["items"]["items"]["$ref"].endswith("/PublicOffer")

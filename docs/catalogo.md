@@ -37,3 +37,26 @@ Se faltar a resposta de uma ação, selecione **Repetir confirmação** para con
 - `./dev restore-test` exercita [a autorização por loja e a disputa](../api/tests/test_catalog_postgres.py). Confere a recuperação dos rascunhos, das ofertas, dos recibos e das permissões no PostgreSQL.
 - `./dev ui-check` executa a [jornada de edição](../web/e2e/catalog.spec.ts) e a [revisão de interface](interface.md#publicação-da-oferta).
 - O [contrato](../contracts/openapi.json) distingue a leitura pública de `/api/display-offer` das duas operações privadas de `/api/catalog`. Consulte a [decisão 032](decisoes.md#adr-032--rascunho-e-publicação-por-loja).
+
+## Cadastrar outra camisa
+
+Na Aurora, a torcida pede uma visitante em P e G. A titular continua disponível em quatro tamanhos. A editora pode preparar a segunda oferta e conferir a vitrine em outra aba sem mostrar o rascunho.
+
+1. No painel da Aurora, entre como Lia e abra **Gerenciar catálogo**. Selecione **Outras camisas** e **Nova camisa**.
+2. Use o código `VISITA-27`, o nome **Camisa visitante Orla** e o preço **129,90**. Marque G e P. Clique em **Criar rascunho**. O painel mostra P e G na ordem da grade.
+3. Abra a [vitrine](http://aurora.localhost:5173/). A camisa em rascunho ainda está oculta. Publique pelo painel depois de conferir o código, os tamanhos e o preço. Recarregue a vitrine e desça até **Outras camisas**.
+4. Selecione a visitante. Veja a ilustração, o código e o preço no destaque. Marque P e volte à titular. Confira os quatro tamanhos sem seleção. Escolha a visitante outra vez, marque G e confirme a compra de teste. O recibo deve registrar `VISITA-27`, tamanho G e R$ 129,90.
+5. Na Maré, a oferta da Aurora continua ausente. Rita pode cadastrar o mesmo código com outro preço. O endereço define a loja em cada operação.
+6. No painel da Aurora, volte a **Outras camisas**, edite a visitante e retire a oferta. O recibo permanece no histórico. A titular continua à venda. Para repetir o exemplo, edite o rascunho existente.
+
+### Limites e recuperação
+
+O código identifica um modelo na loja. Use de 3 a 48 letras maiúsculas ou algarismos, com hífen entre grupos se precisar. A grade aceita P, M, G e GG sem repetir. Código e tamanhos ficam fixos depois da criação. Para lançar outra grade, cadastre outro código e retire o antigo quando encerrar a oferta. Os tamanhos descrevem as opções do modelo. O controle de estoque pertence à venda direta.
+
+Se a rede cair, confira a peça apresentada e use **Repetir confirmação**. A mesma chave recupera o primeiro resultado quando a loja, a pessoa e a intenção coincidem. Quando já existir um modelo com aquele código, volte à lista e abra o rascunho salvo. Se a compra falhar porque o preço mudou ou a peça saiu do ar, consulte o histórico antes de escolher de novo.
+
+### Conferência entre versões
+
+O [contrato](../contracts/openapi.json) preserva `/api/display-offer` e `/api/catalog` para a titular. A lista pública em `GET /api/collection` entrega só modelos adicionais publicados. O painel usa `GET /api/catalog/items`, cria em `POST /api/catalog/items` e consulta ou altera em `/api/catalog/items/{sku}`. Cada página contém até 12 itens. Quando `next_after` for diferente de `null`, use-o como `after` na próxima leitura.
+
+Em `./dev restore-test`, os [testes de integração](../api/tests/test_products_postgres.py) verificam a grade no pedido, o código nas duas lojas e a recuperação dos registros em PostgreSQL. A [jornada no navegador](../web/e2e/products.spec.ts) acompanha a criação, publicação, compra e retirada. A [decisão 033](decisoes.md#adr-033--identidade-da-camisa-e-grade-de-tamanhos) descreve a compatibilidade e o recuo.

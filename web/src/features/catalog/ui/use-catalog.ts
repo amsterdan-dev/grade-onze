@@ -2,7 +2,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { scoped } from "@/api/scope";
 import { ApiError } from "@/api/transport";
-import { read, submit, type Access, type Action, type Attempt, type State } from "../api/catalog";
+import {
+  list,
+  read,
+  submit,
+  type Access,
+  type Action,
+  type Attempt,
+  type State,
+  type Registration,
+  type Page,
+} from "../api/catalog";
+import { validateItem, type NewFields } from "./products";
 import { fields, validate, type Fields } from "./fields";
 
 export type Decision = "publish" | "withdraw";
@@ -14,12 +25,18 @@ type Editor = {
   error: string;
   notice: string;
 };
+type Creation = { stage: "new"; form: NewFields; error: string };
+type Operation =
+  | { kind: "create"; source: Creation; attempt: Registration }
+  | { kind: "change"; source: Editor; attempt: Attempt };
 type Screen =
   | { stage: "loading" }
   | { stage: "unavailable"; message: string }
   | Editor
+  | Creation
+  | { stage: "list"; page: Page; number: number }
   | { stage: "review"; editor: Editor; action: Decision }
-  | { stage: "unknown"; editor: Editor; attempt: Attempt };
+  | { stage: "unknown"; operation: Operation };
 
 const success = {
   save: "Rascunho salvo.",
@@ -36,7 +53,8 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
   const [screen, show] = useState<Screen>({ stage: "loading" });
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const pending = useRef<{ editor: Editor; attempt: Attempt } | null>(null);
+  const pending = useRef<Operation | null>(null);
+  const cursors = useRef<string[]>([]);
 
   function discardOffer() {
     cache.removeQueries({ queryKey: scoped(access.host, "public", []) });
@@ -52,7 +70,7 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
     if (pending.current) {
       stop();
       discardOffer();
-      show({ stage: "unknown", ...pending.current });
+      show({ stage: "unknown", operation: pending.current });
       pending.current = null;
     } else if (screen.stage === "review" && !busy) {
       show(screen.editor);
@@ -81,7 +99,7 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
         });
       } else if (pending.current) {
         discardOffer();
-        show({ stage: "unknown", ...pending.current });
+        show({ stage: "unknown", operation: pending.current });
       } else {
         show({ stage: "unavailable", message: "Consulte o catálogo novamente antes de editar." });
       }
@@ -94,14 +112,22 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
     }
   }
 
-  function refresh() {
+  function refresh(sku?: string) {
     void run(async (signal) => {
-      const state = await read(access, signal);
+      const state = await read(access, signal, sku);
       show(editor(state));
     });
   }
 
-  const start = useEffectEvent(refresh);
+  function browse(trail = cursors.current) {
+    void run(async (signal) => {
+      const page = await list(access, signal, trail.at(-1));
+      cursors.current = trail;
+      show({ stage: "list", page, number: trail.length + 1 });
+    });
+  }
+
+  const start = useEffectEvent(() => refresh());
   useEffect(() => {
     // A discarded mount must not start a private request, even in React Strict Mode.
     let mounted = true;
@@ -116,19 +142,30 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
     };
   }, []);
 
-  async function send(source: Editor, attempt: Attempt, signal: AbortSignal) {
-    pending.current = { editor: source, attempt };
+  async function send(operation: Operation, signal: AbortSignal) {
+    pending.current = operation;
     let receipt: State;
     try {
-      receipt = await submit(access, attempt, signal);
+      receipt = await submit(access, operation.attempt, signal);
     } catch (error) {
       if (!(error instanceof ApiError) || ![409, 422].includes(error.status)) throw error;
       pending.current = null;
+      if (operation.kind === "create") {
+        show({
+          ...operation.source,
+          error:
+            error.status === 409
+              ? "O código ou a confirmação já está em uso. Confira as camisas antes de tentar de novo."
+              : "Confira o código, o nome, o preço e os tamanhos.",
+        });
+        return;
+      }
+      const { source, attempt } = operation;
       if (error.status === 422) {
         show({ ...source, notice: "", error: "Confira o nome da camisa e o preço em reais." });
         return;
       }
-      const state = await read(access, signal);
+      const state = await read(access, signal, attempt.sku);
       show({
         ...editor(state),
         form: attempt.change.action === "save" ? source.form : fields(state),
@@ -140,12 +177,14 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
     pending.current = null;
     // Replaying a key may return a receipt that predates another editor's change.
     discardOffer();
-    const state = await read(access, signal);
+    const state = await read(access, signal, receipt.sku);
+    const message =
+      operation.kind === "create" ? "Rascunho criado." : success[operation.attempt.change.action];
     show(
       editor(
         state,
         state.revision === receipt.revision
-          ? success[attempt.change.action]
+          ? message
           : "A ação foi confirmada. Há mudanças posteriores. Confira a revisão atual.",
       ),
     );
@@ -159,17 +198,42 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
       return;
     }
     const attempt = {
+      sku: source.state.sku,
       key: crypto.randomUUID(),
       change: { action, entry, revision: source.state.revision },
     };
-    void run((signal) => send(source, attempt, signal));
+    void run((signal) => send({ kind: "change", source, attempt }, signal));
   }
 
   return {
     screen,
     busy,
     dismiss,
-    refresh,
+    refresh: () => refresh(),
+    browse: () => browse(),
+    next: () => {
+      if (screen.stage === "list" && screen.page.next_after)
+        browse([...cursors.current, screen.page.next_after]);
+    },
+    previous: () => browse(cursors.current.slice(0, -1)),
+    select: (sku: string) => refresh(sku),
+    begin: () => {
+      if (screen.stage === "list" && !busy)
+        show({ stage: "new", form: { sku: "", sizes: [], name: "", price: "" }, error: "" });
+    },
+    compose: (form: NewFields) => {
+      if (screen.stage === "new" && !busy) show({ ...screen, form, error: "" });
+    },
+    create: () => {
+      if (screen.stage !== "new" || busy) return;
+      const item = validateItem(screen.form);
+      if (typeof item === "string") {
+        show({ ...screen, error: item });
+        return;
+      }
+      const attempt = { key: crypto.randomUUID(), item };
+      void run((signal) => send({ kind: "create", source: screen, attempt }, signal));
+    },
     edit: (form: Fields) => {
       if (screen.stage === "editor" && !busy)
         show({ ...screen, form, notice: "", error: screen.conflict ? screen.error : "" });
@@ -186,8 +250,7 @@ export function useCatalog(access: Access, close: () => void, ended: () => void)
     },
     confirm: () => {
       if (screen.stage === "review") change(screen.editor, screen.action);
-      if (screen.stage === "unknown")
-        void run((signal) => send(screen.editor, screen.attempt, signal));
+      if (screen.stage === "unknown") void run((signal) => send(screen.operation, signal));
     },
   };
 }

@@ -1,7 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
 import { intake, SellerIntake } from "@/features/seller-intake";
-import { displayOffer, hasCollection, storefront, Storefront } from "@/features/storefront";
+import {
+  collection,
+  displayOffer,
+  hasCollection,
+  storefront,
+  Storefront,
+} from "@/features/storefront";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { queryClient, host } }) => {
@@ -11,6 +17,7 @@ export const Route = createFileRoute("/")({
         await Promise.all([
           queryClient.ensureQueryData(storefront(host)),
           hasCollection(host) && queryClient.ensureQueryData(displayOffer(host)),
+          hasCollection(host) && queryClient.prefetchInfiniteQuery(collection(host)),
         ]);
     } catch {
       throw notFound();
