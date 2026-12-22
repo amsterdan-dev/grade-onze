@@ -8,7 +8,7 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 8
+test "$(source_sql 'SELECT count(*) FROM stores')" = 9
 ownership="SELECT count(*) FROM store_owners o
     JOIN members m USING(store_id,actor)
     JOIN seller_reviews r USING(store_id)
@@ -16,6 +16,13 @@ ownership="SELECT count(*) FROM store_owners o
     WHERE h.host='aurora-norte.localhost' AND h.active AND NOT m.active
       AND NOT m.can_edit AND r.verdict='approved'"
 test "$(source_sql "$ownership")" = 1
+changes="SELECT count(*) FROM team_changes WHERE operator='grade_review'"
+removed="SELECT count(*) FROM team_changes c
+    JOIN members m ON m.store_id=c.store_id AND m.actor=c.member_id
+    JOIN store_owners o ON o.store_id=c.store_id AND o.actor=c.owner_id
+    WHERE c.result='inactive' AND NOT m.active AND NOT m.can_edit"
+test "$(source_sql "$changes")" = 7
+test "$(source_sql "$removed")" = 1
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -59,6 +66,9 @@ while [ "$(restored 'SELECT pg_is_in_recovery()')" = t ]; do
 done
 test "$(restored 'SELECT pg_is_in_recovery()')" = f
 test "$(restored "$ownership")" = 1
+test "$(restored "$changes")" = 7
+test "$(restored "$removed")" = 1
+echo "Sete decisões recuperadas. Titularidade preservada e vínculo removido ainda inativo."
 echo "Vínculo da titular recuperado sem acesso."
 test "$(restored "$snapshot")" = "$expected" || { echo "Lojas divergentes" >&2; exit 1; }
 test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts" || {
@@ -76,7 +86,7 @@ accepted_team="SELECT count(*) FROM team_invites i JOIN members m
     ON m.store_id=i.store_id AND m.actor=i.member_id
     WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
 test "$(restored "$pending_team")" = 1
-test "$(restored "$accepted_team")" = 1
+test "$(restored "$accepted_team")" = 2
 restored "BEGIN;
     UPDATE team_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
@@ -86,14 +96,14 @@ restored "BEGIN;
         reason='restored' WHERE proof IS NOT NULL;
     COMMIT"
 test "$(restored "$pending_team")" = 0
-test "$(restored "$accepted_team")" = 1
+test "$(restored "$accepted_team")" = 2
 test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 1
 echo "Convite de equipe pendente invalidado. Vínculo aceito preservado para leitura."
 test "$(restored "$pending_invites")" = 0
-test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 2
+test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 3
 test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='restored'")" = 1
 echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 8 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 9 lojas e $receipts recibos. Sessões revogadas."

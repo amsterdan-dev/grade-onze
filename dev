@@ -7,7 +7,7 @@ case "$(uname -s)" in
 esac
 
 help() {
-  echo "Uso: ./dev help | doctor | up | review | invite | team-invite | down | versions | fmt | lint | arch | test [api|web] | check"
+  echo "Uso: ./dev help | doctor | up | review | invite | team-invite | team | down | versions | fmt | lint | arch | test [api|web] | check"
   echo "CI: docs | quality | unit | contract-ci | smoke | scan | mutation"
   echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
 }
@@ -96,7 +96,7 @@ case "$cmd" in
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
   integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
-  quality|unit|contract-ci|mutation|up|review|invite|team-invite|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
+  quality|unit|contract-ci|mutation|up|review|invite|team-invite|team|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
 case "$cmd" in
@@ -159,6 +159,10 @@ case "$cmd" in
     compose run --rm --no-deps -T review python scripts/invite.py
     ;;
   down) compose down ;;
+  team)
+    build review
+    compose run --rm --no-deps -T review python scripts/team.py
+    ;;
   team-invite)
     build review
     compose run --rm --no-deps -T review python scripts/team_invite.py

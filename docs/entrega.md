@@ -43,6 +43,12 @@ Reproduza com `./dev docs`. A imagem Python fixada por digest valida UTF-8, link
 
 Evite [pular o workflow obrigatório](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs). A proteção pode ficar aguardando um resultado. Os [jobs condicionais](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions) dispensados precisam coincidir exatamente com o conjunto previsto. Em documentação isolada, confirme na main a ausência de artefatos. Para recuperar uma versão, consulte o último manifesto efetivamente verificado. Um SHA só de documentação não tem imagem própria.
 
+### Registrar a entrega sem repetir a validação de título
+
+No [PR #15](https://github.com/caranguejo-mg/grade-onze/pull/15), a edição da descrição para registrar o ensaio depois do squash acionou [mais dois jobs de título](https://github.com/caranguejo-mg/grade-onze/actions/runs/51121123416). O SHA e o título já haviam sido [validados antes da integração](https://github.com/caranguejo-mg/grade-onze/actions/runs/51118023182). Mantenha os resultados locais e os critérios na descrição original. Acrescente a prova do squash em um único comentário técnico no próprio PR integrado, identificado pelo SHA completo. Confira se o registro já existe antes de gravar e confirme o vínculo com a execução ao final.
+
+O GitHub distingue o [evento de comentário](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#issue_comment) da edição do PR. Os workflows atuais não escutam comentários. Confira se a lista de execuções do SHA da contribuição permanece a mesma após o registro. Se aparecer outra execução, investigue o evento e a revisão. A validação de título em `edited` continua obrigatória, inclusive ao corrigir o título sem outro commit.
+
 ### Acompanhar a franquia
 
 - Semanalmente, o mantenedor consulta o uso de Actions na conta. Separe minutos de runner, armazenamento e gastos. Projete o consumo até o fim do ciclo e investigue primeiro os jobs com mais tempo acumulado ou repetições. Compare a soma das durações por job entre PRs equivalentes. A cobrança efetiva vem da conta.

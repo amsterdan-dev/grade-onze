@@ -68,6 +68,7 @@ O contrato 0.2.0 acrescenta uma leitura privada, sem identificador de conta, e-m
 
 - A sessão pertence ao par loja e pessoa. Uma mudança efetiva de papel, estado, e-mail ou credencial incrementa a revisão de acesso e revoga as sessões daquele vínculo na mesma transação. Exigir nova autenticação mesmo quando uma permissão retorna. Edições do nome público têm uma revisão independente.
 - A autenticação bloqueia o vínculo para leitura até a abertura da sessão. A política de linha exclui os vínculos inativos do papel da aplicação. O banco proíbe um vínculo inativo com permissão de edição.
+- Na [troca da titularidade](equipe.md), as duas pessoas perdem as sessões e voltam à consulta. Uma geração da titularidade distingue a volta da mesma pessoa de uma autorização que permaneceu válida. Suspender a loja ou trocar o endereço invalida as prévias de gestão.
 - A [exportação](tarefas.md) guarda a revisão de acesso na solicitação. A emissão confere o vínculo durante a transação que grava o documento. Retirar e conceder a mesma função não recupera uma autorização antiga.
 - Uma troca de sessão em outra aba cancela as consultas privadas, descarta o formulário e desvincula o retorno de edições antigas. Ao restaurar um documento congelado pelo navegador, o painel fica oculto até a nova carga. O servidor sempre confere o acesso. Nenhuma sessão vai para o HTML público.
 
