@@ -1,4 +1,4 @@
-export async function openCatalog(page) {
+export async function openCatalog(page, held = false) {
   const host = "aurora.localhost";
   const store = "http://" + host + ":5173";
   // The visual review never reads a member's draft or changes the storefront.
@@ -18,16 +18,18 @@ export async function openCatalog(page) {
         host,
         revision: 2,
         sku: "ORLA-27",
+        held,
         sizes: ["P", "M", "G", "GG"],
-        published: { name: "Camisa titular Orla 2027", unit_cents: 14990 },
+        published: held ? null : { name: "Camisa titular Orla 2027", unit_cents: 14990 },
         draft: { name: "Camisa Orla · Edição litoral", unit_cents: 17550 },
       },
     });
   });
-  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.setViewportSize({ width: held ? 320 : 1440, height: 960 });
   await page.goto(store + "/painel");
   await page.getByRole("button", { name: "Gerenciar catálogo" }).click();
-  await page.getByRole("button", { name: "Revisar publicação" }).waitFor();
+  if (held) await page.locator(".catalog-held").waitFor();
+  else await page.getByRole("button", { name: "Revisar publicação" }).waitFor();
 }
 
 export async function reviewOffer(page) {

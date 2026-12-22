@@ -1,5 +1,5 @@
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
-import { showConfirmation } from "../e2e/moderation-view.mjs";
+import { showConfirmation, showListingQueue, showHold } from "../e2e/moderation-view.mjs";
 import { chromium } from "playwright";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,10 +28,16 @@ try {
     ["catalogo", "/painel", ".catalog-form", "aurora"],
     ["publicacao", "/painel", ".catalog-review", "aurora"],
     ["nova-camisa", "/painel", ".catalog-create", "aurora"],
+    ["fila-catalogo", "/moderacao", ".listing-queue", "central"],
+    ["retencao", "/moderacao", ".listing-dialog", "central"],
+    ["retida", "/painel", ".catalog-held", "aurora"],
     ["visitante", "/", ".visitor", "aurora"],
   ]) {
     if (name === "suspensao") await showConfirmation(page);
     else if (name === "catalogo") await openCatalog(page);
+    else if (name === "fila-catalogo") await showListingQueue(page);
+    else if (name === "retencao") await showHold(page);
+    else if (name === "retida") await openCatalog(page, true);
     else if (name === "visitante") await showVisitor(page, "ENSAIO-27");
     else if (name === "nova-camisa") await createShirt(page);
     else if (name === "publicacao") await reviewOffer(page);
