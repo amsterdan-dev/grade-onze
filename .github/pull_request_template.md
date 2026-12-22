@@ -1,16 +1,28 @@
-## Comportamento
+## Entrega
 
-Issue, entrega e critério de aceite. Descreva a situação observada e o resultado esperado.
+<!-- Etapa, issue ou PR relacionado, módulo e jornada. -->
 
-## Provas
+## Critérios
 
-- [ ] Registrei a falha inicial ou o comportamento já atendido.
-- [ ] Repeti a verificação em ambiente limpo e incluí os comandos.
-- [ ] Conferi a segunda loja, autorização e repetição das ações aplicáveis.
-- [ ] Revisei o contrato e a geração do cliente quando afetados.
-- [ ] Registrei as telas afetadas, foco, movimento reduzido e revisão de interface quando aplicável.
-- [ ] Atualizei documentação, estratégia de migração e recuperação.
+<!-- Códigos aplicáveis, falha inicial e resultado esperado. -->
+
+## Pré-requisitos
+
+<!-- Revisão da base e provas das dependências já verificadas. -->
+
+## Resultados
+
+<!-- Responsável, data, comandos em clone limpo, observações, limitações e simulações. -->
+
+## Documentos
+
+<!-- Arquivos do diário, decisões, contrato e revisão de interface afetados. -->
 
 ## Riscos e retorno
 
-Indique como identificar uma falha e que estados ou mensagens a versão anterior consegue processar. Use somente evidências com dados fictícios.
+<!-- Estado salvo, migração, reversão e sinais que impedem avançar. -->
+
+- [ ] Conferi outra loja, ausência de permissão e repetição das ações aplicáveis.
+- [ ] Revisei OpenAPI, cliente gerado, cache e erros quando afetados.
+- [ ] Conferi telas afetadas, teclado, foco, movimento e Impeccable quando aplicável.
+- [ ] Registrei limitações, dados fictícios e evidências sem segredos.

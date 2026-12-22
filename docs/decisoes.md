@@ -46,12 +46,20 @@ Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e
 
 A camada de transporte preserva status, cabeçalhos e respostas vazias. O painel distingue conflito de chave, revisão vencida e falta de confirmação. Uma nova submissão requer ação explícita. Confirmar a compatibilidade com `./dev contract-check` e as seis precondições com `./dev e2e`. Reavaliar ao adicionar uploads, paginação e integrações externas.
 
-## ADR 008 · Identidade das imagens e ensaio
+## ADR 010 · Identidade das imagens e ensaio
 
 Aceita para Linux amd64. O PR testa o código integrado à base. O squash cria um SHA diferente. Exigimos uma nova CI desse SHA e guardamos os dois arquivos exportados, com os IDs de configuração inspecionados depois da recarga. A soma do arquivo identifica o transporte. O digest do GHCR identifica o manifesto da imagem distribuída. O manifesto da entrega relaciona ambos e atribui a imagem da API ao trabalhador e à migração. O ensaio verifica o assinante reutilizável, a referência e o SHA antes de usar o banco. Detalhes no [procedimento da entrega](entrega.md).
 
 Mantemos os ambientes de ferramentas existentes. Nos runtimes, as bases Alpine, o conjunto de pacotes corrigidos e a remoção do npm reduzem os componentes distribuídos. A troca de libc exige teste real de carregamento dos módulos nativos, PostgreSQL, SSR e encerramento a cada construção. Se a revisão exata de um pacote sair do espelho, atualizar as versões em PR e repetir a varredura. Rever este recorte antes de habilitar outra arquitetura ou ambiente persistente.
 
-## ADR 009 · Primeira tarefa do trabalhador
+## ADR 014 · Autorização das tarefas por loja
+
+### Limpeza de sessões na fundação
 
 Aceita. A cada ciclo, selecionar as lojas ativas e excluir até 250 sessões por loja com oito horas de duração ou trinta minutos de inatividade. A consulta de autenticação aplica esses limites mesmo se o processo parar. Cada lote usa a política de linha do PostgreSQL, um limite de tempo e bloqueio com `SKIP LOCKED`. Uma sessão em uso volta a ser candidata no próximo ciclo. Ao receber TERM, terminar o lote e parar antes da próxima loja. O sinal de vida é atualizado depois do ciclo. Reavaliar intervalos, capacidade, índices e papel de execução antes das filas de pedidos.
+
+### Antes da primeira tarefa delegada
+
+O vínculo da loja virá da gravação feita pelo produtor autorizado. O despachante poderá assumir tarefas por uma operação restrita, recebendo apenas loja, tarefa, geração e validade da posse. O executor precisará de outra transação com contexto local à loja e políticas de linha antes da leitura de dados privados. Deverá revalidar a posse e a permissão vigente em toda ação delegada. Obrigações da plataforma usarão autorização própria. Uma origem incerta exigirá retenção para investigação.
+
+A limpeza periódica ainda não processa uma fila de delegações. A entrega 02 deve provar B3 em PostgreSQL antes de ativar esse consumidor. Reabrir esta decisão se a estratégia de distribuição exigir outro armazenamento.
