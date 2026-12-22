@@ -19,3 +19,9 @@ template = Path(".github/pull_request_template.md").read_text()
 for field in ("Entrega", "Critérios", "Pré-requisitos", "Resultados", "Documentos"):
     if template.splitlines().count(f"## {field}") != 1:
         raise SystemExit(f"Revise a seção {field} no modelo de PR")
+
+decisions = Path("docs/decisoes.md").read_text()
+numbers = re.findall(r"^## ADR (\d+)\b", decisions, re.MULTILINE)
+duplicates = sorted({number for number in numbers if numbers.count(number) > 1})
+if duplicates:
+    raise SystemExit("ADRs duplicados " + ", ".join(duplicates))
