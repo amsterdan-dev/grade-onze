@@ -16,6 +16,8 @@ Monólito modular com Python, FastAPI e PostgreSQL. Cada contexto mantém suas c
 
 O ambiente de trabalho usa Git e Docker com Compose. O código entra na `main` por pull request.
 
+Se mudou apenas o README ou um guia em `docs/`, rode `./dev docs`. A [CI de documentação](docs/entrega.md#economia-de-minutos) valida os links locais e os registros de decisão sem construir as imagens. Uma mudança de código no mesmo PR aciona a bateria completa.
+
 ## Começar
 
 Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Abra o [cadastro de vendedor](http://central.localhost:5173/), acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
