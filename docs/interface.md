@@ -134,3 +134,15 @@ Na [vitrine a 1440 px](../web/e2e/visual.spec.ts-snapshots/visitante-linux.png) 
 A primeira prova de navegação esgotou o tempo de espera. Na revisão do código, encontramos um botão que aceitava cliques antes de o React terminar a montagem. Agora o HTML inclui as ofertas e a interação só fica disponível depois da montagem. O axe identificou ainda que o nome acessível do botão omitia parte do texto visível. A correção preserva nome, código, grade e preço no próprio botão. A [jornada de compra](../web/e2e/products.spec.ts) passou na repetição com outro código.
 
 O Impeccable examinou 18 estados, incluindo o cadastro e a vitrine da visitante. A análise terminou sem ocorrências impeditivas e manteve o aviso das listras em cada estado. A inspeção automatizada e as capturas ainda precisam de validação humana com leitor de tela.
+
+### Retenção de uma camisa
+
+Revisão de 22/12/2026 por Codex. Na [fila a 1440 px](../web/e2e/visual.spec.ts-snapshots/fila-catalogo-1440-linux.png), o endereço antecede a oferta. O contraste de escala ajuda a distinguir as lojas mesmo quando o nome da camisa e o SKU coincidem. **Na vitrine** e **Retida** comunicam o estado em texto. O motivo e o recibo permitem conferir a retenção de uma oferta depois de uma resposta perdida.
+
+No [diálogo a 320 px](../web/e2e/visual.spec.ts-snapshots/retencao-320-linux.png), o endereço e o SKU ficam juntos, acima do motivo. O foco começa em **Cancelar** e volta à mesma linha com Escape. No [painel da editora](../web/e2e/visual.spec.ts-snapshots/retida-320-linux.png), a explicação precede o rascunho e indica quando a pessoa pode publicar novamente.
+
+A [jornada com chave virtual](../web/e2e/listings.ts) compara a vitrine e o painel usando dados persistidos. As [referências visuais](../web/e2e/visual.spec.ts) usam respostas fictícias e identificadores fixos. O primeiro ensaio mostrou que o identificador aleatório da loja aparecia no diálogo. Fixamos os dados da captura para que a comparação detecte uma mudança real de interface.
+
+Na vitrine, a aproximação da camisa ao mover o ponteiro convida a examinar a peça. A entrada de 8 px em 220 ms situa o painel e o diálogo sobre a página anterior. A preferência por movimento reduzido elimina o deslocamento e a aproximação. A confirmação segue acessível pelo teclado nas duas configurações.
+
+O [Impeccable](../web/scripts/review.mjs) examinou 21 estados, incluindo fila, diálogo de retenção e painel com a publicação bloqueada. Não detectou antipadrões. Houve um aviso por estado sobre as mesmas listras da marca. Preservamos a identificação visual. A leitura com tecnologia assistiva real ainda precisa de revisão humana.

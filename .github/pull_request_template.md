@@ -1,10 +1,10 @@
 ## Entrega
 
-<!-- Etapa, issue ou PR relacionado, módulo e jornada. -->
+<!-- Etapa, jornadas agrupadas, commits relevantes e vínculos. Se houver divisão, explique o motivo. -->
 
 ## Critérios
 
-<!-- Códigos aplicáveis, falha inicial e resultado esperado. -->
+<!-- Por jornada, indique os critérios, a falha inicial e o resultado esperado. -->
 
 ## Pré-requisitos
 

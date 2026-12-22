@@ -55,3 +55,7 @@ Use uma cópia de desenvolvimento com dados descartáveis. O ensaio altera de fa
 O [teste com PostgreSQL](../api/src/marketplace/modules/platform/tests/test_moderation_postgres.py) muda a revisão, suspende e reabre a loja e retira o escopo da operadora durante a decisão. Também testa o intervalo entre a consulta e a emissão do desafio. Em cada caso a confirmação antiga deve falhar. Duas confirmações válidas concorrentes só podem produzir um recibo. A recuperação pela cópia base e pelo WAL mantém esse recibo, a suspensão e a loja vizinha ativa. O ensaio apaga as sessões da central e o desafio que ainda aguardava resposta.
 
 A conta é fictícia e exclusiva da instalação local. A [decisão 030](decisoes.md#adr-030--moderação-por-loja-e-por-decisão) descreve os requisitos que ainda impedem o uso por pessoas reais.
+
+## Retirar uma única camisa
+
+Quando o problema está em uma oferta, use a [moderação do catálogo](catalogo.md#como-conferir-a-retenção). A operadora do laboratório pode moderar as ofertas de Aurora e Maré e suspender as lojas Campo FC. Cada função tem sua própria lista de lojas. Reter uma camisa mantém o painel, as demais ofertas e o histórico disponíveis. O provisionamento local concede a permissão inicial uma só vez. Uma permissão revogada continua revogada depois de subir o ambiente de novo.

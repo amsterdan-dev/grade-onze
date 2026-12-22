@@ -219,3 +219,25 @@ A [migração 0018](../api/migrations/versions/0018_products.py) substitui a uni
 A consulta pública e a do painel ordenam pelo código em colação C. O cursor é exclusivo. A leitura de uma linha extra permite informar se há outra página sem contar a tabela. A primeira página pública acompanha o HTML da vitrine. As demais usam o cliente gerado. O painel consulta com sessão e descarta a edição ao encerrar o acesso. A lista é viva. Uma peça publicada antes do cursor atual aparece ao recomeçar a consulta.
 
 Na prova com o PostgreSQL isolado, a API 0.12.0 gravou o rascunho antes da migração. A API 0.13.0 leu a grade completa e recuperou a mesma confirmação. Repetimos o comando pela versão anterior e novamente pela nova depois de refazer o provisionamento. O banco conservou uma só decisão na revisão 0018. As funções anteriores do catálogo continuam apontando para `ORLA-27`. Para recuar, interromper novas publicações e compras do laboratório, reverter web e API juntas e preservar a revisão 0018. A versão anterior não oferece os modelos adicionais na vitrine. Conferir a titular, os recibos e as permissões antes de reabrir. Não restaurar o índice de oferta única sobre uma loja que já publicou a segunda camisa. Uma correção do banco deve seguir por nova migração.
+
+## ADR 034 · Agrupamento de PRs por etapa
+
+Aceita em 22/12/2026 na v020. Esta decisão atualiza a unidade de entrega do manual. O paralelismo, os testes e as medições da [ADR 027](#adr-027--paralelismo-e-medição-da-ci) continuam valendo.
+
+**Motivo.** Cada integração de código exige esperar pela CI do PR e, depois do squash, pela nova execução e pela conferência das imagens da main. Repetíamos essas esperas mesmo quando as alterações podiam entrar e recuar juntas. Decidimos reduzir o número de PRs ao mínimo necessário para acelerar a entrega.
+
+**Custo aceito.** Um PR grande não é a escolha ideal para revisão. É mais difícil verificar as interações entre mudanças, localizar uma regressão e reverter uma parte isolada após o squash. Para reduzir esse risco, mantemos commits pequenos por comportamento, registramos a falha inicial e a prova de cada jornada e ensaiamos o retorno do conjunto.
+
+**Regra.** Buscar um único PR para todo o trabalho compatível que resta de cada etapa. Reunir as camadas, o contrato, as telas, os testes, a recuperação e a documentação. Corrigir no mesmo PR. Separar apenas quando uma dependência exigir prova prévia na main, o risco exigir implantação ou retorno independente, houver uma autorização distinta ou o trabalho for alheio ao conjunto. Explicar cada divisão no PR. A saída da etapa continua condicionada às evidências da main protegida.
+
+Medir jornadas por PR, duração da espera, novas tentativas e tempo somado dos runners em entregas comparáveis. Uma queda na quantidade de PRs, por si só, não mede a economia. Ver o [procedimento de integração](entrega.md#agrupamento-por-etapa).
+
+## ADR 035 · Retenção de uma oferta
+
+Aceita em 22/12/2026. A plataforma pode retirar uma oferta específica e preservar a atividade da loja. A editora mantém o rascunho e decide se a camisa voltará à venda depois que a central liberar a publicação. Compras anteriores mantêm os dados aceitos. A operadora só pode consultar a versão pública ou a última oferta retida.
+
+A plataforma controla autorização e prova de identidade. O comércio controla a publicação e a compra. O [domínio da plataforma](../api/src/marketplace/modules/platform/domain/listings.py) delimita as decisões possíveis. A [aplicação](../api/src/marketplace/modules/platform/application/listings.py) vincula a prova à sessão, origem, operadora, geração da permissão e conteúdo exato da consulta ou decisão. Um erro depois do consumo da prova mantém esse consumo ao encerrar a transação. A central nunca recebe permissão de publicar.
+
+Na [migração 0019](../api/migrations/versions/0019_listings.py), `listing_scope` é independente do poder de suspender lojas. Cada página exibe até 12 ofertas ordenadas pelo endereço e SKU. A sessão guarda os alvos visíveis e a geração de moderação de cada loja. O banco confere a permissão, a página, o endereço, o perfil, a oferta e a revisão ao emitir o desafio e ao gravar a decisão. Revalida o prazo após a espera pelos bloqueios. A operação produz um recibo, avança a revisão e retira a oferta da vitrine na mesma transação. O banco impede a publicação enquanto a retenção estiver ativa, inclusive pelo caminho antigo. O recibo comercial guarda a situação na hora de cada comando.
+
+Se houver divergência, interromper decisões da central e escritas de catálogo e compra. Preservar os recibos, as retenções e a revisão 0019. Uma versão anterior não explica o bloqueio à editora. Recuar web e API em conjunto, com as escritas afetadas fechadas, conferir cada loja e corrigir o banco por uma migração posterior. Reabrir somente depois das provas de [isolamento e recuperação](catalogo.md#como-conferir-a-retenção). Não remover a proteção do banco para reabrir vendas.

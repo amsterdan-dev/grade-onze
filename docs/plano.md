@@ -1,6 +1,6 @@
 # Execução do Grade Onze
 
-Construir uma jornada por vez. Uma entrega começa quando suas dependências estão verificadas. Registrar a evidência no PR e manter os procedimentos que permitam reproduzi-la aqui.
+Implementar as jornadas em ordem e reunir as mudanças compatíveis da etapa no mesmo PR. Uma entrega começa quando suas dependências estão verificadas. Registrar a evidência no PR e manter os procedimentos que permitam reproduzi-la aqui.
 
 | Entrega | Resultado que encerra o ciclo |
 | --- | --- |
@@ -30,7 +30,7 @@ Em equipe, exigir uma aprovação independente, descartar aprovações antigas e
 
 ## Diário de execução
 
-A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no GitHub Actions](entrega.md#economia-de-minutos) à 01.6. A v019 acrescenta [paralelismo e medição](entrega.md#paralelismo-e-duração) às mesmas provas. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
+A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no GitHub Actions](entrega.md#economia-de-minutos) à 01.6. A v019 acrescenta [paralelismo e medição](entrega.md#paralelismo-e-duração) às mesmas provas. A v020 adota o [agrupamento por etapa](entrega.md#agrupamento-por-etapa) para acelerar a entrega. A [ADR 034](decisoes.md#adr-034--agrupamento-de-prs-por-etapa) registra os custos de revisão e os limites da decisão. A execução começou no [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2). Cada PR seguinte registra a base, as verificações e a revisão incorporada.
 
 | Item | Situação e prova |
 | --- | --- |
@@ -95,4 +95,7 @@ A sequência aprovada é a da v017. A v018 acrescenta a [economia de minutos no 
 | 02 · publicação da oferta pelo painel | Base `a43133e`. O primeiro teste de contrato não encontrou `/api/catalog` e o primeiro ensaio de domínio não encontrou a aplicação. [Duas editoras](catalogo.md), ADR 032, contrato 0.12.0 e migração 0017. Em `./dev restore-test`, disputar um rascunho, conferir a compra anterior à publicação e recuperar as decisões. Em `./dev ui-check`, conferir o preço, a retirada e a perda da confirmação |
 | 02 · publicação da oferta verificada | [PR #24](https://github.com/caranguejo-mg/grade-onze/pull/24#issuecomment-7968770638), `23f14d5`. As 32 jornadas, 139 testes rápidos da API, oito de frontend e 52 integrações passaram. O [ensaio das imagens](https://github.com/caranguejo-mg/grade-onze/actions/runs/51175670705/job/158060309123) conferiu o contrato 0.12.0 e a revisão 0017. A recuperação preservou oito decisões, um rascunho, 14 compras e as permissões |
 | 02 · camisas e tamanhos | Base `23f14d5`. A primeira consulta de `/api/collection` falhou com 404. A suíte rápida recusou a grade que a oferta ainda não representava. [Publicar a visitante](catalogo.md#cadastrar-outra-camisa), ADR 033, contrato 0.13.0 e migração 0018. Em `./dev restore-test`, disputar o mesmo código, tentar usar a chave em outra peça e recuperar duas revisões iguais em modelos diferentes. Em `./dev ui-check`, simular a perda da resposta de criação e comprar só um tamanho oferecido |
-| 02 · em andamento | Verificar o cadastro, a publicação e a compra fictícia de outra camisa. Segue a moderação de catálogo pela plataforma, com isolamento por loja e preservação do histórico |
+| 02 · camisas e grades verificadas | [PR #25](https://github.com/caranguejo-mg/grade-onze/pull/25#issuecomment-7969752415), `b49bcf6`. 154 testes rápidos da API, 11 do frontend, 57 integrações e 35 testes de navegador. Recuperação de 15 compras e 46 decisões comerciais. [Imagens e revisão 0018 conferidas](https://github.com/caranguejo-mg/grade-onze/actions/runs/51182732744) |
+| 02 · agrupamento | A v020 reúne a moderação de ofertas, a proteção da vitrine, a liberação, o retorno à venda pela loja, as provas de isolamento e a atualização da documentação. Uma única integração prevista para esse conjunto. ADR 034 |
+| 02 · moderação de ofertas | Base `b49bcf6`. Em 22/12/2026, Codex reproduziu a falta do módulo e o retorno 404 em vez de 401 na consulta sem sessão. A [ADR 035](decisoes.md#adr-035--retenção-de-uma-oferta), a migração 0019 e o contrato 0.14.0 separam a permissão por loja. [Roteiro](catalogo.md#como-conferir-a-retenção) para reter uma camisa, preservar a compra e o rascunho, liberar e republicar. [Telas dos dois painéis](interface.md#retenção-de-uma-camisa) |
+| 02 · saída a conferir na main | Reunir a prova de troca de contexto e papéis em [duas lojas](lojas.md), [B3](tarefas.md), [B4 e D2](suspensao.md), [F6 e T4](interface.md#moderação-de-lojas-homônimas), [compra fictícia](compra.md) e moderação. Conferir a árvore integrada, o ensaio de recuperação, a CI e as imagens do squash antes da venda direta. A aprovação humana de T8 segue pendente de outro colaborador |
