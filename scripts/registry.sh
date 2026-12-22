@@ -20,7 +20,7 @@ if [[ "$1" == publish ]]; then
   for service in api web; do
     target="ghcr.io/$repo-$service:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
     docker tag "grade-$service:$tag" "$target"
-    docker push "$target" | tee "$RUNNER_TEMP/push"
+    push_image "$target" "$RUNNER_TEMP/push"
     digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push")
     [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
     echo "$service=$digest" >> "$GITHUB_OUTPUT"
@@ -45,6 +45,10 @@ elif [[ "$1" == verify ]]; then
     '.sha == $sha and .run == $run and .contract == $contract and .version == $version and
      .schema == $schema and .apiId == $api and .webId == $web and .platform == "linux/amd64" and
      .api == .worker' "$manifest"
+  API_IMAGE=$(cat release/api.digest)
+  WEB_IMAGE=$(cat release/web.digest)
+  require_images "$(jq -r .api "$manifest")" "$(jq -r .web "$manifest")" \
+    "$API_IMAGE" "$WEB_IMAGE" "$(jq -r .worker "$manifest")"
   for service in api web; do
     image=$(jq -r ".$service" "$manifest")
     [[ "$image" =~ ^ghcr\.io/caranguejo-mg/grade-onze-${service}@sha256:[a-f0-9]{64}$ ]]
@@ -53,8 +57,6 @@ elif [[ "$1" == verify ]]; then
       --deny-self-hosted-runners
     docker pull --platform linux/amd64 "$image"
   done
-  API_IMAGE=$(jq -r .api "$manifest")
-  WEB_IMAGE=$(jq -r .web "$manifest")
   export API_IMAGE WEB_IMAGE BUNDLE=release
   test "$(docker run --rm --network none "$API_IMAGE" alembic heads)" = "$(cat release/schema) (head)"
   current

@@ -48,3 +48,27 @@ O mantenedor de plataforma deve rever esses nove registros até 5 de janeiro de 
 A [primeira execução da main](https://github.com/caranguejo-mg/grade-onze/actions/runs/51056513324) publicou as imagens, mas parou na primeira atestação. O script encerrava a sessão do Docker ao sair. O [publicador de atestações](https://github.com/actions/attest) ainda precisava acessar o GHCR no mesmo job. Para reproduzir a falha, confira a revisão `27fac4e` e compare a ordem do logout com os dois passos de assinatura. Não use credenciais reais em um PR de teste.
 
 A correção mantém a sessão apenas no runner de publicação até as duas atestações. O passo de logout executa inclusive em falha. O verificador usa outra sessão somente de leitura, encerrada no próprio script. Exigir as duas assinaturas, manifesto e ensaio aprovados no novo SHA. As imagens da tentativa sem atestação não estão homologadas.
+
+## Fluxo de cada PR a partir de 01.6
+
+1. Confira as dependências no [diário](plano.md) e atualize a base por avanço rápido. Parta de uma branch curta. Preencha o [modelo](../.github/pull_request_template.md) com a etapa, critérios, pré-requisitos, resultados e documentos. Registre o que falhava, a correção, a revisão testada, responsável, data, comandos, limitações e como recuperar. Preserve evidências e marque explicitamente os simuladores.
+2. Confira o diff e rode os comandos em um clone limpo. `./dev quality` também confere o modelo e testa o envio com um registro simulado. Atualize o diário no PR. Na revisão, compare a descrição com os resultados dos jobs. Corrija as falhas e repita antes de marcar o item como verificado.
+3. Depois de sair do rascunho, confira `CODEOWNERS` na base, as pessoas com acesso de escrita e as solicitações no servidor. O PR #3 alterou arquivos cobertos. Somente a própria autoria tinha escrita e não houve solicitação automática. Com um único mantenedor, registrar revisão manual e zero aprovações independentes. Em equipe, exigir a revisão especializada no ruleset e testar a solicitação e o bloqueio na cópia autorizada. Com três participantes, provar também que uma aprovação genérica não libera o merge. Nunca aprovar o próprio PR.
+4. Confira no GitHub os nove checks, a origem dos resultados, a base atual, o SHA exato, as conversas e as aprovações aplicáveis. Use squash protegido com `--match-head-commit`. No SHA incorporado, acompanhe CI e ensaio até o fim, registre a prova no PR e confira a identidade do conjunto antes de avançar.
+
+### Se o GHCR responder `unknown blob`
+
+Na [entrega de 68aef82](https://github.com/caranguejo-mg/grade-onze/actions/runs/51057962660), os envios da API e da web falharam em tentativas diferentes. Repetir o mesmo transporte funcionou. O publicador agora espera 5 e 10 segundos entre até três envios da mesma referência somente para essa mensagem. Outro erro, inclusive recusa de acesso, interrompe imediatamente. Persistindo a falha, confira o SHA da main e a validade do transporte. Use `gh run rerun ID --failed` no mesmo fluxo se a revisão ainda for corrente e o artefato estiver disponível. Não aprove imagem sem as duas atestações. O ambiente em serviço fica intacto.
+
+### Prova com dois conjuntos homologados
+
+Guarde os dois relatórios de entrega e confira as respectivas somas do manifesto registradas nos PRs. Na cópia descartável, carregue `. ./scripts/guard.sh`. Use os valores `api` e `web` do manifesto A como os dois primeiros argumentos de `require_images`. Os três seguintes representam API, web e trabalhador do candidato. Cada chamada de recusa precisa de um subshell porque a função encerra o processo em divergência.
+
+```sh
+(require_images "$api_a" "$web_a" "$api_a" "$web_b" "$api_a")
+(require_images "$api_a" "$web_a" "$api_a" "$web_a" "$api_b")
+(require_same "$hash_a" "$hash_b" manifesto)
+(require_images "$api_b" "$web_b" "$api_b" "$web_b" "$api_b")
+```
+
+Exigir falha nas três primeiras e sucesso na última. O verificador real compara os arquivos de digest com o manifesto selado antes do download e da migração. Verifica ainda as atestações e os IDs de configuração em execução. Essas verificações não autorizam tráfego real.

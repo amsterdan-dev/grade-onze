@@ -14,3 +14,8 @@ for root in ("api/src", "api/tests", "web/src", "web/tests", "web/e2e"):
             path.read_text(),
         ):
             raise SystemExit(f"Revise o teste desabilitado ou exclusivo em {path}")
+
+template = Path(".github/pull_request_template.md").read_text()
+for field in ("Entrega", "Critérios", "Pré-requisitos", "Resultados", "Documentos"):
+    if template.splitlines().count(f"## {field}") != 1:
+        raise SystemExit(f"Revise a seção {field} no modelo de PR")
