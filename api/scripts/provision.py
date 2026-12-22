@@ -29,9 +29,29 @@ def prepare_roles() -> None:
                         sql.Identifier(role), sql.Literal(os.environ[env])
                     )
                 )
+        if os.getenv("REVIEW_PASSWORD"):
+            if not db.execute("SELECT 1 FROM pg_roles WHERE rolname='grade_review'").fetchone():
+                db.execute(
+                    sql.SQL("CREATE ROLE grade_review LOGIN PASSWORD {}").format(
+                        sql.Literal(os.environ["REVIEW_PASSWORD"])
+                    )
+                )
+            db.execute("GRANT USAGE ON SCHEMA public TO grade_review")
         db.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
         db.execute("GRANT CREATE, USAGE ON SCHEMA public TO grade_schema")
         db.execute("GRANT USAGE ON SCHEMA public TO grade_app,grade_dispatch,grade_worker")
+
+
+def enable_local_review() -> None:
+    if not os.getenv("REVIEW_PASSWORD"):
+        return
+    with database("grade_schema", "MIGRATION_PASSWORD").begin() as db:
+        db.execute(
+            text("""
+          GRANT EXECUTE ON FUNCTION review_dossier(uuid),
+          decide_application(uuid,text,text,bigint,text,text) TO grade_review
+        """)
+        )
 
 
 def seed() -> None:
@@ -76,6 +96,7 @@ if __name__ == "__main__":
         case []:
             prepare_roles()
             upgrade()
+            enable_local_review()
             seed()
         case ["previous"] if os.environ["ENVIRONMENT"] == "test":
             prepare_roles()

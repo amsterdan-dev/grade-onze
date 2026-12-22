@@ -8,6 +8,8 @@ x-runner: &runner
     DEMO_PASSWORD: ${TEST_DEMO:?}
     DISPATCH_PASSWORD: ${TEST_DISPATCH:?}
     WORKER_PASSWORD: ${TEST_WORKER:?}
+    REVIEW_PASSWORD: ${TEST_REVIEW:?}
+    STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost
     MARKETPLACE_HOST: central.localhost
     ENVIRONMENT: test
   depends_on:
@@ -94,6 +96,7 @@ services:
     # Chromium and the Playwright Node client share this network namespace.
     extra_hosts:
       - "aurora.localhost=127.0.0.1"
+      - "aurora-norte.localhost=127.0.0.1"
       - "mare.localhost=127.0.0.1"
       - "central.localhost=127.0.0.1"
       - "uniao-serra.localhost=127.0.0.1"
@@ -103,7 +106,7 @@ services:
       target: dev
     environment:
       MARKETPLACE_HOST: central.localhost
-      STORE_HOSTS: aurora.localhost,mare.localhost
+      STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost
     depends_on:
       mailpit:
         condition: service_healthy

@@ -7,7 +7,7 @@ case "$(uname -s)" in
 esac
 
 help() {
-  echo "Uso: ./dev help | doctor | up | down | versions | fmt | lint | arch | test [api|web] | check"
+  echo "Uso: ./dev help | doctor | up | review | down | versions | fmt | lint | arch | test [api|web] | check"
   echo "CI: quality | unit | contract-ci | smoke | scan | mutation"
   echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
 }
@@ -31,7 +31,7 @@ init() {
        python -c 'import secrets; print("DEV_DB_PASSWORD=" + secrets.token_hex(32))' > "$tmp"
      ln "$tmp" .env)
   fi
-  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD DISPATCH_PASSWORD WORKER_PASSWORD; do
+  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD DISPATCH_PASSWORD WORKER_PASSWORD REVIEW_PASSWORD; do
     if ! grep -q "^$setting=" .env; then
       docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
         python -c 'import secrets,sys;print(sys.argv[1]+"="+secrets.token_hex(32))' "$setting" >> .env
@@ -92,7 +92,7 @@ case "$cmd" in
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
   integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
-  quality|unit|contract-ci|mutation|up|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
+  quality|unit|contract-ci|mutation|up|review|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
 case "$cmd" in
@@ -145,6 +145,10 @@ case "$cmd" in
     for store in aurora mare; do
       echo "Vitrine http://$store.localhost:${port##*:}/ · Painel http://$store.localhost:${port##*:}/painel"
     done
+    ;;
+  review)
+    build review
+    compose run --rm --no-deps -T review
     ;;
   down) compose down ;;
   versions) build api web; versions ;;

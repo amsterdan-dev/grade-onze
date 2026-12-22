@@ -65,3 +65,13 @@ test("a confirmação do contato preserva foco e hierarquia a 320 px", async ({ 
     maxDiffPixelRatio: 0.002,
   });
 });
+
+test("a loja homônima em preparação conserva o subdomínio", async ({ page }) => {
+  await page.goto("http://aurora-norte.localhost:5173/");
+  await expect(page.getByText("Vitrine em preparação")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const options = { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("preparacao.png", options);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(page).toHaveScreenshot("preparacao-320.png", options);
+});

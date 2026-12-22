@@ -29,7 +29,7 @@ O papel da API executa uma única função para o cadastro. A tabela de proposta
 
 1. Na tela do protocolo, escolha **Confirmar meu e-mail**. Se já fechou a página, use **Já tenho protocolo** no formulário inicial e informe o número salvo. Use apenas endereços fictícios terminados em `.test`.
 2. Escolha **Enviar código**. A mensagem vai para a [caixa local em Docker](desenvolvimento.md#caixa-de-e-mail-local). Confira o protocolo no corpo antes de copiar o código. Nunca anexe o conteúdo dessa mensagem a issues, relatórios ou capturas.
-3. Cole o código em **Código do e-mail** e pressione Enter. A confirmação prova acesso à caixa de teste. A análise da confecção ainda precisa ocorrer antes da ativação. A tela de contato não cria vínculo, sessão nem subdomínio.
+3. Cole o código em **Código do e-mail** e pressione Enter. A confirmação prova acesso à caixa de teste. A [análise da confecção](ativacao.md) ainda precisa ocorrer antes da ativação. A tela de contato não cria vínculo, sessão nem subdomínio.
 4. Se o código expirar, solicite outro com o mesmo protocolo. Quando o retorno da confirmação se perder, **Enviar código** informa se o contato já foi confirmado. Ao voltar ao protocolo, guarde-o antes de fechar a página.
 
 | Chamada com a origem da central | Comportamento |
@@ -49,4 +49,4 @@ Rode `./dev unit`, `./dev contract-check`, `./dev restore-test`, `./dev ui-check
 
 Para interromper a entrada, retire o host da central da configuração dos dois serviços, recrie-os e confira o 404. Se necessário, volte o conjunto de imagens anterior. Preserve as tabelas de `0005_sellers` e `0006_contact` e os protocolos. Antes de retomar, invalide os códigos pendentes no banco como no [ensaio de recuperação](../scripts/restore.sh).
 
-Antes de aceitar dados reais, preparar a entrega segura de e-mail fora da simulação e concluir a análise de titularidade e as regras de retenção e exclusão. O limite por contato exige proteção complementar de volume na borda. A validação do endereço da loja deve ser repetida na ativação, sob unicidade no banco. Duas propostas podem pedir o mesmo endereço. O protocolo por si só nunca concede acesso.
+Antes de aceitar dados reais, preparar a entrega segura de e-mail fora da simulação e concluir a análise de titularidade e as regras de retenção e exclusão. O limite por contato exige proteção complementar de volume na borda. A validação do endereço da loja deve ser repetida na ativação, sob unicidade no banco. Duas propostas podem pedir o mesmo endereço. O protocolo por si só nunca concede acesso. No desenvolvimento, a [ativação simulada](ativacao.md) já repete a verificação de disponibilidade e reserva o endereço na transação.

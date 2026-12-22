@@ -34,11 +34,20 @@ services:
       ENVIRONMENT: development
       DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
       WORKER_PASSWORD: ${WORKER_PASSWORD:?}
+      REVIEW_PASSWORD: ${REVIEW_PASSWORD:-}
       SETUP_PASSWORD: ${DEV_DB_PASSWORD:?}
       DB_PASSWORD: ${APP_PASSWORD:?}
       MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?}
     command: ["python", "scripts/provision.py"]
+  review:
+    profiles: ["tools"]
+    build: *api-build
+    environment:
+      ENVIRONMENT: development
+      REVIEW_PASSWORD: ${REVIEW_PASSWORD:-}
+      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost}
+    command: ["python", "scripts/review.py"]
   api:
     build: *api-build
     command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers","--reload","--reload-dir","src"]
@@ -78,7 +87,7 @@ services:
     environment:
       HOME: /tmp
       MARKETPLACE_HOST: central.localhost
-      STORE_HOSTS: aurora.localhost,mare.localhost
+      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/@vite/client').then(r=>process.exit(r.ok?0:1))"]
       interval: 3s
