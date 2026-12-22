@@ -39,6 +39,7 @@ services:
       DB_PASSWORD: ${APP_PASSWORD:?}
       MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+      MODERATOR_PASSWORD: ${MODERATOR_PASSWORD:?}
     command: ["python", "scripts/provision.py"]
   review:
     profiles: ["tools"]
@@ -46,7 +47,7 @@ services:
     environment:
       ENVIRONMENT: development
       REVIEW_PASSWORD: ${REVIEW_PASSWORD:-}
-      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost}
+      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campo.localhost,campo-sul.localhost}
     command: ["python", "scripts/review.py"]
   api:
     build: *api-build
@@ -87,7 +88,7 @@ services:
     environment:
       HOME: /tmp
       MARKETPLACE_HOST: central.localhost
-      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost}
+      STORE_HOSTS: ${STORE_HOSTS:-aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campo.localhost,campo-sul.localhost}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/@vite/client').then(r=>process.exit(r.ok?0:1))"]
       interval: 3s
