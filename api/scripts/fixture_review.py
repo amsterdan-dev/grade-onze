@@ -1,7 +1,6 @@
 """CI-only public storefront fixture, using the same decisions as the local review."""
 
 import os
-from secrets import token_urlsafe
 from uuid import UUID
 
 from argon2 import PasswordHasher
@@ -52,7 +51,9 @@ def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None
     invite = CapturedInvite()
     Invitations(operator, invite, approved).send(protocol, address)
     owners = PendingOwners(database("grade_app", "DB_PASSWORD"))
-    Enrollment(owners, PasswordHasher().hash).accept(address, invite.code, token_urlsafe(24))
+    Enrollment(owners, PasswordHasher().hash).accept(
+        address, invite.code, os.environ["DEMO_PASSWORD"]
+    )
     register = TeamInvites(database("grade_review", "REVIEW_PASSWORD"))
     team = TeamInvitations(register, LocalInbox(), approved)
     team.send(TeamTarget(protocol, address, "banco@example.test"))

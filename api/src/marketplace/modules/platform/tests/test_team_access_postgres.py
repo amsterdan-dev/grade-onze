@@ -9,17 +9,19 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from marketplace.bootstrap.api import app, engine
+from marketplace.bootstrap.api import app, engine, postgres
 from marketplace.bootstrap.database import database
 from marketplace.modules.platform.application.owner_invites import InviteUnavailable
 from marketplace.modules.platform.application.review import Reviews
 from marketplace.modules.platform.application.sellers import Sellers
+from marketplace.modules.platform.application.stores import AccessDenied
 from marketplace.modules.platform.application.team_access import (
     AccessConflict,
     TeamAccess,
     Unavailable,
 )
 from marketplace.modules.platform.application.team_invites import TeamTarget
+from marketplace.modules.platform.application.team_keys import Key, Member, Trial
 from marketplace.modules.platform.domain.team_access import Access, Action, Preview
 from marketplace.modules.platform.infrastructure.enrollment import PendingTeam
 from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
@@ -28,6 +30,7 @@ from marketplace.modules.platform.infrastructure.review import ReviewTransaction
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.infrastructure.team_access import TeamAccessJournal
 from marketplace.modules.platform.infrastructure.team_invites import TeamInvites
+from marketplace.modules.platform.infrastructure.team_keys import TeamKeyJournal
 
 pytestmark = pytest.mark.integration
 host = "nascente.localhost"
@@ -98,6 +101,119 @@ def contend(before: Preview) -> None:
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(promote, [1, 2])) == [False, True]
+
+
+def challenge_headers(client: TestClient) -> dict[str, str]:
+    return {"Origin": origin, "X-CSRF-Token": client.get(session).json()["csrf"]}
+
+
+def check_owner_challenge(owner: TestClient, member: TestClient, password: str) -> None:
+    path = "/api/team-challenges"
+    roster = "/api/team-roster"
+    body = {"password": password}
+    headers = challenge_headers(owner)
+    assert owner.get("/api/team-access").json() == {"owner": True}
+    assert member.get("/api/team-access").json() == {"owner": False}
+    assert member.post(path, headers=challenge_headers(member), json=body).status_code == 403
+    assert (
+        owner.post(
+            path, headers=headers | {"Origin": "https://mare.localhost"}, json=body
+        ).status_code
+        == 403
+    )
+    assert (
+        owner.post(path, headers=headers | {"X-CSRF-Token": "wrong"}, json=body).status_code == 403
+    )
+    assert (
+        owner.post(path, headers=headers, json={"password": token_urlsafe(24)}).status_code == 403
+    )
+
+    def begin() -> dict[str, object]:
+        response = owner.post(path, headers=headers, json=body)
+        assert response.status_code == 200
+        assert "no-store" in response.headers["Cache-Control"]
+        assert all(item not in response.text for item in [password, recipient, principal])
+        result = response.json()
+        assert result["mode"] == "register"
+        assert result["options"]["rp"]["id"] == host
+        assert result["options"]["authenticatorSelection"]["userVerification"] == "required"
+        return {"id": result["id"], "credential": {}}
+
+    def pending(trial: dict[str, object]) -> bool:
+        with schema.begin() as db:
+            db.execute(
+                text("""SELECT set_config('app.store_id',store_id::text,true)
+                FROM store_hosts WHERE host=:host"""),
+                {"host": host},
+            )
+            return (
+                db.scalar(
+                    text("SELECT challenge IS NOT NULL FROM team_key_trials WHERE trial_id=:id"),
+                    {"id": trial["id"]},
+                )
+                is True
+            )
+
+    first, second = begin(), begin()
+    assert not pending(first)
+    assert pending(second)
+    with TestClient(app, base_url=origin) as other:
+        assert login(other, principal, password) == 200
+        assert other.post(roster, headers=challenge_headers(other), json=second).status_code == 403
+        assert pending(second)
+    assert owner.post(roster, headers=headers, json=second).status_code == 403
+    assert not pending(second)
+    assert owner.post(roster, headers=headers, json=second).status_code == 403
+    expired = begin()
+    with schema.begin() as db:
+        db.execute(
+            text("""SELECT set_config('app.store_id',store_id::text,true)
+                FROM store_hosts WHERE host=:host"""),
+            {"host": host},
+        )
+        db.execute(
+            text("""UPDATE team_key_trials SET expires_at=clock_timestamp()-interval '1 second'
+                      WHERE trial_id=:id"""),
+            {"id": expired["id"]},
+        )
+    assert owner.post(roster, headers=headers, json=expired).status_code == 403
+    assert pending(begin())
+
+
+def exercise_key_journal(client: TestClient) -> None:
+    # Exercise storage independently from the browser verifier using inert bytes.
+    journal = TeamKeyJournal(postgres)
+    token = client.cookies["__Host-grade"]
+    key = Key(b"sample-id", b"sample-material", 0)
+    with journal.transaction(host) as store:
+        owner = store.owner(store.session(token).actor)
+        assert owner is not None
+        assert owner.key is None
+        with pytest.raises(AccessDenied):
+            store.roster(owner)
+        assert not store.register(owner, key)
+        trial = Trial(uuid4(), bytes(64), True)
+        store.issue(token, owner, trial)
+        assert store.take(token, owner, trial.id) == trial
+        assert store.register(owner, key)
+        assert store.take(token, owner, trial.id) is None
+        with pytest.raises(AccessDenied):
+            store.roster(owner)
+    for count, accepted in [(0, True), (2, True), (2, False), (1, False)]:
+        with journal.transaction(host) as store:
+            owner = store.owner(store.session(token).actor)
+            assert owner is not None
+            assert owner.key is not None
+            assert owner.key.credential == key.credential
+            trial = Trial(uuid4(), bytes(64), False)
+            store.issue(token, owner, trial)
+            assert store.take(token, owner, trial.id) == trial
+            assert store.advance(owner, count) is accepted
+            if accepted:
+                assert store.roster(owner) == [Member(recipient, "viewer")]
+            else:
+                with pytest.raises(AccessDenied):
+                    store.roster(owner)
 
 
 def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
@@ -171,6 +287,14 @@ def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
         for email, proof in zip([principal, recipient], proofs, strict=True):
             assert recoveries.issue(host, email, proof)
             assert recoveries.candidate(host, proof)
+        check_owner_challenge(owner, member, a)
+        exercise_key_journal(owner)
+        assert (
+            owner.post(
+                "/api/team-challenges", headers=challenge_headers(owner), json={"password": a}
+            ).json()["mode"]
+            == "verify"
+        )
         change(before, Action.TRANSFER, 4)
         for proof in proofs:
             assert not recoveries.candidate(host, proof)
@@ -200,6 +324,7 @@ def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
         assert operators.receipt(protocol, host, principal, "FIC-000008") == Access.INACTIVE
 
     with schema.begin() as db:
+        assert db.scalar(text("SELECT count(*) FROM team_key_trials")) == 0
         assert db.scalar(text("SELECT count(*) FROM team_changes")) == 0
         db.execute(text("SELECT set_config('app.store_id',:id,true)"), {"id": str(UUID(int=1))})
         assert db.scalar(text("SELECT count(*) FROM team_changes")) == 0
@@ -210,9 +335,18 @@ def test_confirmed_decisions_invalidate_sessions_and_stale_authority() -> None:
             ),
             {"host": host},
         )
+        assert db.scalar(text("SELECT count(*) FROM team_key_trials")) == 0
         assert (
             db.scalar(text("SELECT count(*) FROM team_changes WHERE operator='grade_review'")) == 7
         )
         assert (
             db.scalar(text("SELECT count(*) FROM members WHERE NOT active AND NOT can_edit")) == 1
+        )
+    with TestClient(app, base_url=origin) as current:
+        assert login(current, recipient, b) == 200
+        assert (
+            current.post(
+                "/api/team-challenges", headers=challenge_headers(current), json={"password": b}
+            ).status_code
+            == 200
         )

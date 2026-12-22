@@ -258,7 +258,12 @@ def contract(app: FastAPI) -> dict[str, Any]:
     }
     for path, operations in schema["paths"].items():
         for verb, operation in operations.items():
-            if path == "/api/store" or (path == "/api/session" and verb in {"get", "delete"}):
+            if path in {
+                "/api/store",
+                "/api/team-access",
+                "/api/team-roster",
+                "/api/team-challenges",
+            } or (path == "/api/session" and verb in {"get", "delete"}):
                 operation["security"] = [{"StoreSession": []}]
             for response in operation["responses"].values():
                 content = response.get("content", {})
