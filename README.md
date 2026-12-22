@@ -16,7 +16,7 @@ Monólito modular com Python, FastAPI e PostgreSQL. Cada contexto mantém suas c
 
 O ambiente de trabalho usa Git e Docker com Compose. O código entra na `main` por pull request.
 
-Se mudou apenas o README ou um guia em `docs/`, rode `./dev docs`. A [CI de documentação](docs/entrega.md#economia-de-minutos) valida os links locais e os registros de decisão sem construir as imagens. Uma mudança de código no mesmo PR aciona a bateria completa.
+Se mudou apenas o README ou um guia em `docs/`, rode `./dev docs`. A [CI de documentação](docs/entrega.md#economia-de-minutos) valida os links locais e os registros de decisão sem construir as imagens. Uma mudança de código no mesmo PR aciona a bateria completa. No [fluxo paralelo](docs/entrega.md#paralelismo-e-duração), o GitHub divide as jornadas entre UI e E2E. Rode `./dev ui-check` para conferir localmente todas as jornadas e a análise visual.
 
 ## Começar
 
