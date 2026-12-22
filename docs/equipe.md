@@ -1,0 +1,52 @@
+# Equipe da loja
+
+O [simulador](../api/scripts/team.py) permite experimentar como uma mudança na equipe afeta o painel da União do Vale. Trabalhe apenas com endereços fictícios em `.test`. Use `./dev up` e conclua o [convite da equipe](ativacao.md#convite-de-equipe). A titular inicial é `camisas@example.test` e a integrante é `reserva@example.test`. Guarde o protocolo de aprovação da loja.
+
+A pessoa que opera o terminal representa uma decisão já conferida no laboratório. Conhecer os dois endereços não comprova identidade. A aplicação web não recebe a credencial administrativa. O painel continua mostrando as ações permitidas para cada sessão.
+
+## Mudar o acesso
+
+1. Entre com a integrante no [painel](http://uniao-vale.localhost:5173/painel) na porta indicada por `./dev up`. Confira **Somente leitura**. Deixe a sessão aberta.
+2. Em outro terminal execute `./dev team`. Informe o protocolo aprovado, `uniao-vale.localhost`, o e-mail da **pessoa afetada** e depois o da **titular atual**. Confira a prévia. Enter na escolha da ação cancela sem gravar.
+3. Digite `editar` e a referência fictícia `FIC-000011`. Para confirmar, digite `editar uniao-vale.localhost reserva@example.test`. A confirmação deve repetir a ação, o endereço da loja e o destinatário. Trocar apenas o endereço por `mare.localhost` cancela a operação.
+4. Recarregue o painel. A sessão perdeu a validade. Entre novamente com a integrante. Agora ela pode editar o nome público. A sessão da titular continua válida se já estava aberta.
+5. Use as próximas linhas da tabela para testar as outras decisões. Execute `./dev team` uma vez por linha e confirme o efeito no navegador após cada alteração.
+
+| Referência | Ação | Pessoa afetada | Titular no momento da decisão | Resultado |
+| --- | --- | --- | --- | --- |
+| `FIC-000012` | `consultar` | `reserva@example.test` | `camisas@example.test` | A integrante volta à leitura e precisa entrar outra vez |
+| `FIC-000013` | `transferir` | `reserva@example.test` | `camisas@example.test` | A integrante assume a loja. As duas contas ficam em leitura e perdem as sessões. Os convites pendentes da equipe são invalidados |
+| `FIC-000014` | `remover` | `camisas@example.test` | `reserva@example.test` | A antiga titular perde o acesso à loja. A nova titular permanece ativa |
+
+A remoção mantém a conta inativa e bloqueia o reingresso pelo convite. Faça a última operação em uma loja fictícia destinada a esse teste. Para repetir apenas a transferência em sentido contrário, faça isso antes da remoção e use uma referência inédita. O simulador não reativa contas.
+
+## Conferir uma resposta perdida
+
+Execute `./dev team`. Informe o protocolo original, o host e o destinatário da mudança. No lugar da titular, escreva `recibo` e informe a referência. O recibo confirma o resultado histórico. A consulta exige a loja ativa e o e-mail atual da pessoa afetada. Se nada for encontrado, confira os dados. Não tente outra referência enquanto o resultado estiver incerto.
+
+```mermaid
+sequenceDiagram
+  participant O as Operador local
+  participant A as Aplicação
+  participant B as PostgreSQL
+  O->>A: Informar loja e duas pessoas
+  A->>B: Conferir titular e vínculo ativo
+  B-->>A: Revisões, geração e permissão
+  A-->>O: Mostrar prévia sem manter bloqueios
+  O->>A: Confirmar ação, loja, destinatário e referência
+  A->>B: Bloquear e validar novamente
+  alt Prévia atual e referência inédita
+    B->>B: Gravar recibo e alterar vínculos e sessões
+    B-->>A: Commit
+  else Acesso mudou ou referência repetida
+    B-->>A: Conflito sem nova gravação
+  end
+```
+
+## Verificações
+
+- `./dev test api` exercita a [política de confirmação](../api/src/marketplace/modules/platform/tests/test_team_access.py). A titular não pode retirar o próprio acesso. Não há operação de reativação.
+- `./dev integration` disputa a mesma revisão com duas decisões, tenta reutilizar uma confirmação após suspensão e devolução da titularidade e comprova a [revogação no painel pela API](../api/src/marketplace/modules/platform/tests/test_team_access_postgres.py). A remoção impede novo login.
+- `./dev restore-test` confere o histórico, a titular atual, a conta removida e a revogação de sessões na cópia restaurada. A reconciliação de alterações posteriores ao ponto restaurado pertence à entrega 07.
+
+Para suspender o ensaio, interrompa o uso da ferramenta. Preserve a migração, os recibos e a revogação das sessões. Consulte a [decisão 025](decisoes.md#adr-025--papéis-e-transferência-da-loja) antes de liberar operações administrativas no painel.

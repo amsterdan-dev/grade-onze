@@ -85,3 +85,5 @@ Depois da atualização, execute `./dev up` para preparar o papel de análise no
 Depois do parecer de aprovação, `./dev invite` envia ou revoga o [convite da titular](ativacao.md#convite-da-titular) em um contêiner temporário. O código desse convite vale por 30 minutos. Use apenas a caixa fictícia local. A conta fica inativa até o [primeiro acesso](ativacao.md#primeiro-acesso). Depois do aceite, entre no painel para consultar a loja.
 
 Com a titular ativa, `./dev team-invite` e `dev.cmd team-invite` emitem ou revogam um [convite de equipe](ativacao.md#convite-de-equipe). O simulador pede um endereço fictício com domínio `.test`. Os comandos usam o serviço temporário de análise. O contrato HTTP só permite aceitar o convite, sem atribuir funções de administração.
+
+Para simular as decisões sobre integrantes que já aceitaram o convite, use `./dev team` ou `dev.cmd team`. O [roteiro de equipe](equipe.md) descreve a confirmação e a consulta de uma decisão quando a resposta se perde. Após a atualização do clone, execute `./dev up` para aplicar a migração 0011 e habilitar as funções exclusivas do simulador.
