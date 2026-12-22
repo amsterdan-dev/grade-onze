@@ -1,0 +1,170 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export MSYS_NO_PATHCONV=1
+case "$(uname -s)" in
+  Linux) LOCAL_USER="$(id -u):$(id -g)"; export LOCAL_USER ;;
+esac
+
+help() {
+  echo "Uso: ./dev help | doctor | up | down | versions | fmt | lint | arch | test [api|web] | check"
+  echo "CI: quality | unit | contract-ci | smoke | scan | mutation"
+  echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
+}
+
+compose() {
+  if [ -n "${DEV_SUBNET:-}" ]; then
+    docker compose -f compose.yaml -f compose.dev.yaml -f compose.subnet.yaml "$@"
+  else
+    docker compose -f compose.yaml -f compose.dev.yaml "$@"
+  fi
+}
+
+init() {
+  docker info >/dev/null
+  docker compose version >/dev/null
+  if [ ! -e .env ]; then
+    (umask 077
+     tmp="$(mktemp .env.XXXXXX)"
+     trap 'rm -f "$tmp"' EXIT
+     docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
+       python -c 'import secrets; print("DEV_DB_PASSWORD=" + secrets.token_hex(32))' > "$tmp"
+     ln "$tmp" .env)
+  fi
+  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD; do
+    if ! grep -q "^$setting=" .env; then
+      docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
+        python -c 'import secrets,sys;print(sys.argv[1]+"="+secrets.token_hex(32))' "$setting" >> .env
+    fi
+  done
+  compose config -q
+}
+
+build() {
+  compose build -q "$@"
+}
+
+api() {
+  compose run --rm --no-deps -T api "$@"
+}
+
+web() {
+  compose run --rm --no-deps -T web "$@"
+}
+
+versions() {
+  api python -c 'import sys,importlib.metadata as m;print("Python",sys.version.split()[0],"FastAPI",m.version("fastapi"),"Ruff",m.version("ruff"))'
+  web node -e 'console.log("Node",process.version,"Vite+",require("./node_modules/vite-plus/package.json").version,"clsx",require("./node_modules/clsx/package.json").version)'
+}
+
+architecture() {
+  api lint-imports --no-logo --no-cache
+  web depcruise src --config .dependency-cruiser.mjs
+  if [ "$1" = fixtures ]; then
+    api pytest -q tests/test_architecture.py
+    web vp test run tests/architecture.test.ts
+  fi
+}
+
+quality() {
+  api sh -ec 'ruff format --check .; ruff check .; mypy'
+  web vp check --continue-on-error
+  architecture source
+}
+
+tests() {
+  case "$1" in
+    api) api pytest -q -m 'not integration' ;;
+    web) web vp test run ;;
+    all) tests api; tests web ;;
+    *) help >&2; exit 2 ;;
+  esac
+}
+
+cmd=${1:-help}
+area=${2:-all}
+if [ "$#" -gt 2 ] || { [ "$cmd" != test ] && [ -n "${2:-}" ]; }; then
+  help >&2
+  exit 2
+fi
+case "$cmd" in
+  help|--help|-h) help; exit 0 ;;
+  smoke) exec sh scripts/images.sh build ;;
+  scan) exec sh scripts/images.sh scan ;;
+  integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
+  quality|unit|contract-ci|mutation|up|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
+  *) help >&2; exit 2 ;;
+esac
+case "$cmd" in
+  doctor)
+    docker version --format 'Engine {{.Server.Version}} · {{.Server.Os}}/{{.Server.Arch}}'
+    docker compose version
+    docker system df
+    df -h .
+    compose ps --services --status running
+    echo "Para testar DNS e porta após subir, abra http://aurora.localhost:5173/"
+    ;;
+  quality)
+    build api web
+    quality
+    architecture fixtures
+    web sh scripts/check-toolchain.sh
+    sh scripts/quality.sh
+    ;;
+  unit)
+    build api web
+    api pytest -q -m 'not integration' --cov --cov-branch --cov-report=term-missing
+    tests web
+    ;;
+  mutation)
+    build api
+    api sh scripts/mutation.sh
+    ;;
+  contract-ci)
+    build api web
+    sh scripts/compatibility.sh
+    api python scripts/openapi.py --check
+    api pytest -q tests/test_contract.py
+    web sh scripts/check-contract.sh
+    web vp check --continue-on-error
+    sh scripts/integration.sh contract
+    ;;
+  contract) build api web; api python scripts/openapi.py; web npm run generate ;;
+  contract-check) build api web; api python scripts/openapi.py --check; web sh scripts/check-contract.sh ;;
+  migrate) build prepare; compose up -d --wait db; compose run --rm --no-deps -T prepare ;;
+  up)
+    build api web prepare
+    compose up -d --wait db
+    compose run --rm --no-deps -T prepare
+    versions
+    compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api web
+    port="$(compose port web 5173)"
+    for store in aurora mare; do
+      echo "Vitrine http://$store.localhost:${port##*:}/ · Painel http://$store.localhost:${port##*:}/painel"
+    done
+    ;;
+  down) compose down ;;
+  versions) build api web; versions ;;
+  fmt) build api web; api ruff format .; web vp fmt ;;
+  arch) build api web; architecture fixtures ;;
+  lint) build api web; quality ;;
+  test)
+    case "$area" in
+      all) build api web ;;
+      api|web) build "$area" ;;
+      *) help >&2; exit 2 ;;
+    esac
+    tests "$area"
+    ;;
+  check)
+    build api web
+    quality
+    tests all
+    api python scripts/openapi.py --check
+    web sh scripts/check-contract.sh
+    web sh scripts/check-toolchain.sh
+    web impeccable detect studies src/shared/design
+    sh scripts/integration.sh integration
+    sh scripts/integration.sh ui-check
+    ;;
+esac

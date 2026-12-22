@@ -1,0 +1,55 @@
+services:
+  db:
+    environment:
+      POSTGRES_USER: setup
+      POSTGRES_DB: grade
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Use ./dev}
+  prepare:
+    build: &api-build
+      context: .
+      dockerfile: api/Dockerfile
+      target: dev
+    environment:
+      ENVIRONMENT: development
+      SETUP_PASSWORD: ${DEV_DB_PASSWORD:?}
+      DB_PASSWORD: ${APP_PASSWORD:?}
+      MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+    command: ["python", "scripts/provision.py"]
+  api:
+    build: *api-build
+    command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers","--reload","--reload-dir","src"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    user: "${LOCAL_USER:-1000:1000}"
+    environment:
+      HOME: /tmp
+      ENVIRONMENT: development
+      DB_PASSWORD: ${APP_PASSWORD:?}
+    volumes:
+      - ./api:/app/api
+      - ./contracts:/app/contracts
+      - /opt/venv
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: dev
+    user: "${LOCAL_USER:-1000:1000}"
+    environment:
+      HOME: /tmp
+      STORE_HOSTS: aurora.localhost,mare.localhost
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/@vite/client').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 4s
+      retries: 12
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./web:/app/web
+      - ./contracts:/app/contracts:ro
+      - /app/web/node_modules

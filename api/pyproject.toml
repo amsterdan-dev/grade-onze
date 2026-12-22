@@ -1,0 +1,102 @@
+[project]
+name = "grade-onze-api"
+version = "0.1.0"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "fastapi==0.168.4",
+    "pydantic==2.14.4",
+    "sqlalchemy==2.1.10",
+    "psycopg[binary]==3.3.10",
+    "alembic==1.20.1",
+    "uvicorn[standard]>=0.40,<1",
+    "argon2-cffi>=25.1,<27",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2,<3",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-cov>=7,<10",
+    "hypothesis>=6,<8",
+    "import-linter==2.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "RUF"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src", "tests", "scripts", "migrations"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+testpaths = ["tests", "src/marketplace/modules"]
+pythonpath = ["src", "."]
+markers = ["integration: PostgreSQL descartável"]
+
+[tool.coverage.run]
+branch = true
+source = ["marketplace"]
+
+[tool.importlinter]
+root_packages = ["marketplace"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "independent"
+name = "Contextos independentes"
+type = "independence"
+modules = ["marketplace.modules.*"]
+
+[[tool.importlinter.contracts]]
+id = "wiring"
+name = "Composicao externa"
+type = "forbidden"
+source_modules = ["marketplace.modules.*"]
+forbidden_modules = ["marketplace.bootstrap", "marketplace.integrations"]
+
+[[tool.importlinter.contracts]]
+id = "domain"
+name = "Dominio puro"
+type = "forbidden"
+source_modules = ["marketplace.modules.*.domain"]
+forbidden_modules = ["fastapi", "pydantic", "psycopg", "sqlalchemy", "starlette", "httpx", "marketplace.modules.*.application", "marketplace.modules.*.presentation", "marketplace.modules.*.infrastructure"]
+
+[[tool.importlinter.contracts]]
+id = "app"
+name = "Aplicacao isolada"
+type = "forbidden"
+source_modules = ["marketplace.modules.*.application"]
+forbidden_modules = ["fastapi", "pydantic", "psycopg", "sqlalchemy", "starlette", "httpx", "marketplace.modules.*.presentation", "marketplace.modules.*.infrastructure"]
+
+[[tool.importlinter.contracts]]
+id = "http"
+name = "HTTP sem persistencia"
+type = "forbidden"
+source_modules = ["marketplace.modules.*.presentation"]
+forbidden_modules = ["sqlalchemy", "psycopg", "marketplace.modules.*.infrastructure"]
+
+[[tool.importlinter.contracts]]
+id = "infra"
+name = "Persistencia sem HTTP"
+type = "forbidden"
+source_modules = ["marketplace.modules.*.infrastructure"]
+forbidden_modules = ["fastapi", "starlette", "marketplace.modules.*.presentation"]
+
+[[tool.importlinter.contracts]]
+id = "bridge"
+name = "Integracao pela interface publica"
+type = "forbidden"
+source_modules = ["marketplace.integrations"]
+forbidden_modules = ["marketplace.modules.*.domain", "marketplace.modules.*.application", "marketplace.modules.*.presentation", "marketplace.modules.*.infrastructure"]
+allow_indirect_imports = true

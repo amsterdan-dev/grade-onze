@@ -1,0 +1,57 @@
+# Registros de decisão arquitetural
+
+## ADR 002 · Monólito modular
+
+Aceita na fundação. A grade e as autorizações futuras dependem de transações locais consistentes. Manter uma API organizada por contexto, com composição externa. Operações que cruzam módulos usam portas e contratos públicos. O custo é coordenar alterações de esquema e entrega. Reabrir se a medida de carga ou a autonomia das equipes justificar uma separação. [Responsabilidades](dominio.md).
+
+## ADR 008 · Docker para toda a equipe
+
+Aceita na fundação. Um clone precisa reproduzir a revisão ativa sem instalar linguagens na máquina. Usar imagens por digest e instalação congelada em camadas. Os contêineres de ferramenta são descartáveis. O comando de entrada renova os volumes anônimos de dependências ao recriar os serviços da aplicação. O banco tem volume nomeado próprio. Há custo de disco e tempo na primeira execução. Reavaliar se o ensaio de troca de branch ou uma nova arquitetura de CPU falhar. [Ensaio T10](desenvolvimento.md).
+
+## ADR 009 · Primeira entrega por PR
+
+Aceita para a base vazia. A referência inicial é um commit vazio. A regra sem exceções exige PR e histórico linear. A primeira revisão de responsáveis é manual, pois o arquivo ainda não existe na base. A [configuração inicial](../.github/ruleset-main.json) será atualizada com os nomes e a origem dos checks reais antes de integrar o PR. Reabrir ao entrar uma segunda pessoa elegível.
+
+## ADR 011 · Camadas dentro do contexto
+
+Aceita. Domínio decide com valores explícitos e biblioteca padrão. Aplicação organiza o caso de uso e declara portas. Apresentação converte HTTP e infraestrutura mapeia persistência. A composição em `bootstrap` conecta os adaptadores. Integrações usam a superfície pública dos módulos. Preferimos localizar juntas as partes que mudam pela mesma regra. Usar [Import Linter](../api/pyproject.toml) para prevenir dependências invertidas e revisar SQL em separado. Reavaliar se um limite começar a exigir acesso constante a tipos privados.
+
+## ADR 012 · Funcionalidades no frontend
+
+Aceita. Uma rota compõe funcionalidades pelas suas entradas públicas. A pasta `api` de cada ação adapta o cliente gerado. Tipos e caminhos relativos participam da mesma verificação dos aliases. O custo é manter uma [regra de dependências](../web/.dependency-cruiser.mjs) além do Vite+. As provas incluem imports proibidos que compilariam normalmente. Rever se duas funcionalidades demonstrarem uma necessidade compartilhada real.
+
+## ADR 013 · A mesma identidade nas três áreas
+
+Aceita para os [estudos](interface.md). O enquadramento do tecido dá lugar à identificação precisa da peça no trabalho operacional. Tipografia, marca e hierarquia unem as telas. A frequência das ações orienta quanto movimento usar. O custo é verificar cada área também no celular, com teclado e movimento reduzido. Rever com dados de uso se a ornamentação competir com a leitura ou atrasar uma tarefa.
+
+## ADR 003 · Isolamento no PostgreSQL
+
+Aceita para os dados iniciais. Usar banco compartilhado, identificador da loja nas chaves compostas e [políticas de linha](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) para leitura e escrita. O cadastro de endereços tem uma visão restrita de lojas ativas. O papel de aplicação somente enxerga as linhas liberadas após definir o contexto local da transação e continua obrigado a autenticar e autorizar cada operação. A migração e o provisionamento usam identidades próprias. Testar a mesma conexão com Aurora, sem contexto, Maré e sem contexto novamente. A tentativa de inserir um registro fora da loja deve falhar com SQLSTATE 42501. Reabrir se houver requisito de banco dedicado por vendedor.
+
+## ADR 015 · Primeiro ensaio de recuperação
+
+Em validação. Criar a [cópia física](https://www.postgresql.org/docs/current/app-pgbasebackup.html), conferir o manifesto e usar o [arquivo de WAL](https://www.postgresql.org/docs/current/continuous-archiving.html) para reproduzir uma gravação que ocorreu depois da cópia. A consulta no auxiliar precisa incluir a mudança e excluir uma escrita posterior ao ponto de restauração. O processo auxiliar escuta somente em socket privado. Revogar sessões antes de qualquer hipótese de reabertura.
+
+O ensaio de fundação usa dados descartáveis, arquivo de WAL local e nenhuma conexão com a produção. O intervalo medido começa na inicialização do auxiliar. Não estima o tempo de recuperação de uma loja real. Reabrir com armazenamento de arquivos, cópia externa, perda de acesso, operação física e integrações financeiras.
+
+## ADR 006 · Renderização por loja
+
+Aceita para a primeira vitrine. Cada criação de roteador recebe um QueryClient. A chave inclui host, visibilidade e a chave gerada para o recurso. Só o resultado público é hidratado. No servidor, a requisição segue para um destino interno fixo. Uma lista de hosts permitidos restringe o cabeçalho repassado, sem encaminhar cookies. A API confere o cadastro ativo. A página de administração usa `ssr: false`. A troca de sessão em outra aba cancela a consulta antiga e remove dados privados. Rever o escopo das chaves antes de manter mais de uma identidade privada em memória.
+
+A árvore de rotas gerada pelo Start registra o tipo de `getRouter` ao mesmo tempo que o roteador importa a árvore. A [regra de ciclos](../web/.dependency-cruiser.mjs) reconhece exclusivamente esse par e proíbe que a dependência gerada de volta ao roteador tenha efeito em execução. Os demais ciclos e dependências de tipo continuam verificados.
+
+## ADR 007 · OpenAPI e cliente de consulta
+
+Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e cabeçalhos. [Orval](../web/orval.config.ts) usa os verbos da API para decidir entre consulta e mutação. Ativar as duas opções globalmente inverteu as leituras e escritas no primeiro ensaio. A configuração atual produz duas consultas e três mutações. Os modelos são gerados à parte para o transporte importar o erro sem depender do cliente que ele próprio atende.
+
+A camada de transporte preserva status, cabeçalhos e respostas vazias. O painel distingue conflito de chave, revisão vencida e falta de confirmação. Uma nova submissão requer ação explícita. Confirmar a compatibilidade com `./dev contract-check` e as seis precondições com `./dev e2e`. Reavaliar ao adicionar uploads, paginação e integrações externas.
+
+## ADR 008 · Identidade das imagens e ensaio
+
+Aceita para Linux amd64. O PR testa o código integrado à base. O squash cria um SHA diferente. Exigimos uma nova CI desse SHA e guardamos os dois arquivos exportados, com os IDs de configuração inspecionados depois da recarga. A soma do arquivo identifica o transporte. O digest do GHCR identifica o manifesto da imagem distribuída. O manifesto da entrega relaciona ambos e atribui a imagem da API ao trabalhador e à migração. O ensaio verifica o assinante reutilizável, a referência e o SHA antes de usar o banco. Detalhes no [procedimento da entrega](entrega.md).
+
+Mantemos os ambientes de ferramentas existentes. Nos runtimes, as bases Alpine, o conjunto de pacotes corrigidos e a remoção do npm reduzem os componentes distribuídos. A troca de libc exige teste real de carregamento dos módulos nativos, PostgreSQL, SSR e encerramento a cada construção. Se a revisão exata de um pacote sair do espelho, atualizar as versões em PR e repetir a varredura. Rever este recorte antes de habilitar outra arquitetura ou ambiente persistente.
+
+## ADR 009 · Primeira tarefa do trabalhador
+
+Aceita. A cada ciclo, selecionar as lojas ativas e excluir até 250 sessões por loja com oito horas de duração ou trinta minutos de inatividade. A consulta de autenticação aplica esses limites mesmo se o processo parar. Cada lote usa a política de linha do PostgreSQL, um limite de tempo e bloqueio com `SKIP LOCKED`. Uma sessão em uso volta a ser candidata no próximo ciclo. Ao receber TERM, terminar o lote e parar antes da próxima loja. O sinal de vida é atualizado depois do ciclo. Reavaliar intervalos, capacidade, índices e papel de execução antes das filas de pedidos.

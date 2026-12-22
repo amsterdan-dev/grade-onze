@@ -1,0 +1,44 @@
+# Da primeira contribuição ao ensaio isolado
+
+Na etapa 01.5 o destino é um ambiente efêmero, sem tráfego externo. API, trabalhador e migração compartilham uma imagem. O servidor do TanStack Start usa outra. O caminho de produção continua fechado.
+
+## Reproduzir uma falha
+
+Comece em um clone limpo do SHA de interesse com Git, Docker e Compose. Mantenha a referência `origin/main` atualizada. No Windows, use `.\dev.cmd` no lugar de `./dev`. A administração do GitHub é separada. Os comandos de desenvolvimento executam as ferramentas em contêineres. Os jobs de entrega também utilizam o shell, o jq e o gh fornecidos pelo runner.
+
+| Check | Como repetir e localizar a causa |
+| --- | --- |
+| PR title | No PR de ensaio, edite só o título. `editar loja` falha. `feat(loja): editar o nome da loja` passa. A descrição tem ao menos quatro caracteres e o total tem até 100. Confira o resultado mais recente do mesmo SHA |
+| Quality | `./dev quality` verifica Ruff, mypy, Vite+, fronteiras e exemplos inválidos, scripts, workflows e destinos dos links locais. Use `./dev arch` para isolar imports. Rode `./dev fmt` à parte e revise o diff |
+| Unit | `./dev unit` exibe a cobertura de ramos da API, propriedades e testes de componentes. Para isolar use `./dev test api` ou `./dev test web`. `./dev mutation` altera duas regras numa cópia temporária e exige que os testes as rejeitem |
+| Contract | `./dev contract-ci` valida o esquema, compara a base, reproduz o cliente, confere a tipagem e exercita B5 e T2 no navegador. Use `CONTRACT_BASE=<sha>` para repetir com a base exata do evento. Rode `./dev contract` só para uma mudança intencional e revise a diferença |
+| Integration | `./dev restore-test` recria o PostgreSQL, executa disputa, repetição, permissões e restauração com WAL. `./dev integration` isola a primeira parte |
+| UI | `./dev ui-check` roda Impeccable, Playwright, axe, teclado, movimento e comparação das imagens. Antes de renovar referências, confronte a divergência com a [revisão visual](interface.md) |
+| E2E | `./dev e2e` cobre as duas lojas, SSR, hidratação, concorrência e a resposta atrasada após logout. Para `ENOTFOUND`, confira os dois hosts locais em `compose.ci.yaml` e a rede compartilhada pelo navegador e pela web |
+| Build and smoke | `./dev smoke` exporta, remove a referência local, recarrega e inspeciona cada imagem. A migração abortada precisa deixar zero tabelas. A segunda partida deve criar a revisão esperada uma única vez. Confira o trabalhador, os dois hosts, HTTP 401 na rota privada, IDs, reinícios e sinais de saída |
+| CI required | Confira os sete resultados e as respectivas etapas executadas na mesma rodada. Um resultado ausente, cancelado, pulado ou falho bloqueia. Na main, a saída também precisa identificar o transporte e sua soma |
+
+Se as redes automáticas do Docker se esgotarem, escolha duas faixas privadas livres para `SMOKE_DATA_SUBNET` e `SMOKE_EDGE_SUBNET`, diferentes das [redes de desenvolvimento e teste](desenvolvimento.md). A aplicação recebe TERM antes do PostgreSQL. O Uvicorn pode finalizar com 143 após o encerramento gracioso. Uma falha causa a remoção apenas dos recursos da simulação. O build usa um estágio intermediário para excluir a suíte Python porque o BuildKit do runner rejeitou `COPY --exclude`.
+
+A primeira base não tem contrato ou revisão anterior. A comparação com o contrato passa a ocorrer a partir do segundo PR. Na restauração, o [PostgreSQL pode aceitar leituras durante a recuperação](https://www.postgresql.org/docs/current/hot-standby.html). Quando a inicialização passar e a conferência seguinte falhar, reproduza com `./dev restore-test` e confira a saída de `pg_is_in_recovery()`. O auxiliar tem até 50 tentativas para sair da recuperação antes da comparação das lojas, dos recibos e da revogação das sessões. O primeiro esquema é `0001_platform`. Ao introduzir a segunda revisão, acrescentar o ensaio com dados da primeira. Compras, lançamentos financeiros e sua recuperação começam com os módulos correspondentes.
+
+## Proteção da main
+
+Conferir o [ruleset versionado](../.github/ruleset-main.json) com a regra efetiva. A regra exige PR atualizado, os nove checks vindos do GitHub Actions, conversas resolvidas e squash. Não há exceção administrativa. A base vazia ainda não contém CODEOWNERS. Na fundação individual, a conferência de workflows, scripts e responsáveis é manual, com zero aprovações independentes. A mudança para equipe segue o [plano](plano.md).
+
+No PR há apenas leitura, runners descartáveis e dados fictícios. O título entra em uma variável de ambiente. Cada workflow tem seu próprio grupo por PR. Editar o título não cancela o E2E. `PR title` verifica a conclusão explícita da validação interna. `CI required` cobre somente a CI do código. Antes de integrar, confira o SHA atual, a base, as conversas e os checks mais recentes. O squash precisa corresponder ao SHA revisado.
+
+## Transporte e verificação
+
+1. Após o squash, o evento de push da main executa novamente os sete jobs. Use `./dev smoke` seguido de `./dev scan` para inspecionar os arquivos em `.local/images`. Syft gera os inventários e Grype examina os dois conjuntos. Um crítico interrompe o envio. Para cada achado, verificar o componente distribuído, impacto, correção publicada e revisão do inventário. O mantenedor de plataforma registra no PR qualquer risco residual, prazo e responsável. Não há exceção automática. O primeiro download da base do Grype usa um volume temporário.
+2. O job de publicação recebe o ID e a soma de integridade do transporte da própria execução. Verifica o selo, os hashes de cada arquivo, o contrato, a plataforma, o usuário, os IDs das imagens e a revisão de origem. A contraprova de `./dev smoke` substitui o arquivo da API por outra exportação da mesma imagem e testa as recusas por SHA e manifesto divergentes. Se a main avançou, interromper e acompanhar a nova CI.
+3. Apenas o publicador da main protegida no repositório oficial pode escrever pacotes e atestar digests. O [workflow reutilizável](../.github/workflows/cd.yml) publica no GHCR, conserva o manifesto e os relatórios por sete dias e o transporte por um dia. Nenhum job reconstrói a imagem recebida. Conservar no registro os digests necessários à recuperação.
+4. Outro runner confere o hash do manifesto, repositório, SHA, referência, assinante e arquitetura. Baixa pelos digests, confere o Alembic e compara os IDs dos processos com os do build. O ensaio rejeita registros divergentes antes da migração. O resumo do job registra o manifesto ensaiado. Quando existir uma segunda versão legítima, misturar API e web das duas versões em ambiente descartável e confirmar a recusa antes de mudar dados ou tráfego.
+
+O [Compose de execução](../compose.prod.yaml) complementa a base e recebe imagens por digest e configuração externa. Os dados de exemplo e a conta de preparação ficam no complemento de ensaio. Não há porta pública ou instalação em servidor. Um destino real exige provisionamento separado dos papéis, entrada HTTPS que preserve o host e direcione `/api/` à API, revisão operacional do manifesto, restauração validada e autorização própria. Em falha, preservar a versão atual. A primeira migração exige restauração ou correção pelo fluxo de PR. Nunca enviar credenciais, configuração expandida ou sessões para logs ou artefatos.
+
+## Registro de risco da fundação
+
+Em 22 de dezembro de 2026, as primeiras imagens incluíam achados críticos em pacotes Debian e dependências altas em ferramentas sem uso no servidor web. Após a troca das bases, a atualização dos pacotes Alpine e a retirada do npm, a varredura local registrou zero críticos e zero altos nas duas imagens. A API manteve seis médios, dois baixos e um desprezível no Python e na biblioteca SQLite. O projeto usa PostgreSQL. A web ficou sem achados nessa execução. Conferir o relatório do SHA publicado, pois a base do scanner evolui.
+
+O mantenedor de plataforma deve rever esses nove registros até 5 de janeiro de 2027 ou antes de expor qualquer serviço, o que ocorrer primeiro. Testar correções estáveis em PR e reabrir o risco se a aplicação passar a aceitar arquivos ou consultas SQLite. A varredura não concede autorização para produção.

@@ -1,0 +1,357 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url(../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2);
+  font-weight: 800;
+}
+@font-face {
+  font-family: "DM Sans Variable";
+  src: url(../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2);
+  font-weight: 100 1000;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font: 500 1rem/1.5 var(--text);
+  color: var(--ink);
+  background: var(--paper);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+header,
+nav,
+.brand,
+.rule,
+.title,
+.score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+header {
+  height: 82px;
+  padding: 0 5%;
+  border-bottom: 1px solid #b7bac0;
+  gap: 20px;
+}
+.brand {
+  font: 800 1.8rem/1 var(--display);
+  text-transform: uppercase;
+  gap: 10px;
+}
+.brand svg {
+  color: var(--blue);
+}
+nav {
+  gap: clamp(15px, 3vw, 48px);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 12px 0;
+  border-bottom: 3px solid transparent;
+}
+a:hover,
+body:has(#plataforma:target) a[href="#plataforma"],
+body:has(#fabrica:target) a[href="#fabrica"],
+body:not(:has(#fabrica:target, #plataforma:target)) a[href="#loja"] {
+  border-color: var(--blue);
+}
+.label,
+figcaption {
+  font: 750 0.74rem/1.4 var(--text);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.eyebrow {
+  font-weight: 750;
+  font-size: 1.05rem;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--blue);
+  margin: 0 0 1.2rem;
+}
+.eyebrow:before {
+  content: "";
+  width: 36px;
+  height: 10px;
+  background: repeating-linear-gradient(-65deg, var(--coral) 0 5px, transparent 6px 8px);
+}
+main {
+  max-width: 1720px;
+  margin: auto;
+}
+section {
+  display: none;
+}
+#loja {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  min-height: calc(100svh - 82px);
+}
+body:has(#fabrica:target, #plataforma:target) #loja {
+  display: none;
+}
+article {
+  align-self: center;
+  padding: 7% 10.4%;
+}
+h1,
+h2,
+h3 {
+  font: 800 clamp(3rem, 5.3vw, 6rem)/0.97 var(--display);
+  text-transform: uppercase;
+  margin: 0;
+  letter-spacing: -0.018em;
+}
+h2 {
+  font-size: clamp(2rem, 3.5vw, 4rem);
+  margin: 12px 0;
+}
+.title h2,
+h3 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+#loja h1 {
+  font-size: clamp(4rem, 9vw, 10.5rem);
+  line-height: 0.94;
+}
+em {
+  font-style: normal;
+  color: var(--blue);
+}
+article > p:not(.eyebrow) {
+  font-size: clamp(1rem, 1.32vw, 1.4rem);
+  max-width: 38ch;
+  margin: 1.6em 0;
+}
+.rule {
+  border-top: 1px solid;
+  padding-top: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rule b {
+  font-size: 1.3rem;
+}
+figure {
+  margin: 0;
+  position: relative;
+}
+figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+figcaption {
+  position: absolute;
+  bottom: 6%;
+  right: 9.6%;
+  background: var(--paper);
+  padding: 12px 20px 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+figcaption strong,
+li strong {
+  font: 800 2rem/1 var(--display);
+}
+#fabrica:target,
+#plataforma:target {
+  display: grid;
+  grid-template-columns: 2.2fr 1fr;
+  gap: 5%;
+  padding: 4% 5%;
+}
+aside {
+  align-self: start;
+  background: var(--blue);
+  color: white;
+}
+aside img {
+  width: 100%;
+  height: clamp(240px, 25vw, 400px);
+  object-fit: cover;
+  object-position: 50% 20%;
+  display: block;
+}
+aside > div {
+  padding: clamp(20px, 2.5vw, 44px);
+}
+aside p {
+  margin-bottom: 0;
+}
+.score {
+  background: var(--ink);
+  color: white;
+  margin-top: 32px;
+  padding: 22px 24px;
+  border-image: linear-gradient(to right, var(--coral) 87.5%, #d8d9d7 87.5%) 1;
+  border-bottom: 7px solid;
+}
+.score > :last-child {
+  text-align: right;
+  border-left: 1px dashed #8790aa;
+  padding-left: 16px;
+}
+.score b {
+  font: 800 5rem/0.95 var(--display);
+  color: var(--coral);
+}
+.score strong {
+  font: 800 2.2rem/1 var(--display);
+}
+.score span {
+  display: block;
+  font-size: 0.9rem;
+}
+.title {
+  margin: 36px 0 16px;
+}
+ul {
+  padding: 10px 0 0;
+  list-style: none;
+  margin: 0;
+  border-top: 2px solid;
+}
+li {
+  display: grid;
+  grid-template-columns: 12% 30% 25% 1fr;
+  align-items: center;
+  min-height: 68px;
+  border-bottom: 1px solid #b7bac0;
+  padding: 12px 16px;
+}
+li span:last-child {
+  text-align: right;
+}
+li strong {
+  color: var(--blue);
+}
+li b {
+  font-size: 1.15rem;
+}
+#plataforma li {
+  min-height: 95px;
+}
+.selected {
+  background: #e1e7f6;
+  box-shadow: inset 4px 0 var(--blue);
+}
+#plataforma aside {
+  background: var(--ink);
+  border-top: 7px solid var(--coral);
+}
+#plataforma h2 {
+  font-size: 4rem;
+}
+#plataforma aside b {
+  overflow-wrap: anywhere;
+}
+hr {
+  border: none;
+  border-bottom: 1px dashed #8b93a1;
+  margin: 32px 0;
+}
+@media (max-width: 900px) {
+  header > .label {
+    display: none;
+  }
+  #fabrica:target,
+  #plataforma:target {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-block: 32px;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #plataforma aside {
+    display: block;
+  }
+}
+@media (max-width: 680px) {
+  header {
+    height: auto;
+    display: block;
+    padding-top: 16px;
+  }
+  .brand {
+    justify-content: start;
+    font-size: 1.5rem;
+  }
+  .brand svg {
+    height: 32px;
+    width: 34px;
+  }
+  nav {
+    margin-top: 6px;
+  }
+  a {
+    font-size: 0.875rem;
+  }
+  #loja {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  article {
+    padding: 28px 5%;
+  }
+  #loja h1 {
+    font-size: clamp(3rem, 15vw, 6.5rem);
+  }
+  article > p:not(.eyebrow) {
+    margin: 1.2rem 0;
+  }
+  figure {
+    aspect-ratio: 1;
+  }
+  .score {
+    padding: 16px 12px;
+    margin-top: 22px;
+  }
+  .score span {
+    font-size: 0.8rem;
+  }
+  .score b {
+    font-size: 3rem;
+  }
+  .score strong {
+    font-size: 1.4rem;
+  }
+  li {
+    grid-template-columns: 16% 45% 1fr;
+    padding: 12px;
+    font-size: 0.875rem;
+  }
+  li strong {
+    grid-row: span 2;
+    font-size: 1.6rem;
+  }
+  li span {
+    text-align: right;
+  }
+  li span:last-child {
+    grid-column: 2/-1;
+    text-align: left;
+  }
+  li b {
+    font-size: 1rem;
+  }
+  aside {
+    display: block;
+  }
+  .title h2,
+  h3 {
+    font-size: 1.4rem;
+  }
+}

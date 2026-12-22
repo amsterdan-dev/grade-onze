@@ -1,0 +1,9 @@
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${SMOKE_EDGE_SUBNET:?}
+  data:
+    ipam:
+      config:
+        - subnet: ${SMOKE_DATA_SUBNET:?}

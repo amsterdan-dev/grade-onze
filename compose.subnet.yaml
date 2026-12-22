@@ -1,0 +1,5 @@
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DEV_SUBNET:?Informe uma faixa privada livre}

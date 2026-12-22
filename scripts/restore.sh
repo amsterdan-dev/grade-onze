@@ -1,0 +1,63 @@
+#!/bin/sh
+# Runs as postgres inside the isolated integration container, on local sockets only.
+set -eu
+test -n "$POSTGRES_DB"
+work="$(mktemp -d)"
+data="$work/base"
+source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
+restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
+
+test "$(source_sql 'SHOW archive_mode')" = on
+test "$(source_sql 'SELECT count(*) FROM stores')" = 3
+pg_basebackup -U setup -D "$data" -X stream -c fast
+pg_verifybackup "$data"
+
+# This transaction isn't in the base. Reaching it requires WAL from the archive.
+source_sql "UPDATE stores SET name='Litoral', revision=revision+1
+            WHERE store_id=(SELECT store_id FROM store_hosts WHERE host='aurora.localhost')"
+snapshot="SELECT string_agg(store_id::text || name || revision::text, ',' ORDER BY store_id)
+          FROM stores"
+expected="$(source_sql "$snapshot")"
+receipts="$(source_sql 'SELECT count(*) FROM rename_receipts')"
+test "$receipts" -ge 3
+source_sql "SELECT pg_create_restore_point('grade_recovery')" >/dev/null
+source_sql "UPDATE stores SET name='Depois do ponto',revision=revision+1"
+segment="$(source_sql 'SELECT pg_walfile_name(pg_switch_wal())')"
+attempt=0
+until test -f "$PGDATA/pg_wal/archive_status/$segment.done"; do
+  attempt=$((attempt+1))
+  test "$attempt" -lt 45 || { echo "WAL não arquivado a tempo" >&2; exit 1; }
+  sleep 1
+done
+
+start="$(date +%s)"
+cat >> "$data/postgresql.auto.conf" <<EOF
+listen_addresses = ''
+unix_socket_directories = '$work'
+port = 55432
+archive_mode = off
+restore_command = 'cp /tmp/archive/%f %p'
+recovery_target_name = 'grade_recovery'
+recovery_target_action = 'promote'
+EOF
+touch "$data/recovery.signal"
+pg_ctl -w -t 50 -D "$data" -l "$work/recovery.log" start
+trap 'pg_ctl -w -D "$data" -m fast stop' EXIT
+# A hot standby can accept connections before it has reached the recovery target.
+attempt=0
+while [ "$(restored 'SELECT pg_is_in_recovery()')" = t ]; do
+  attempt=$((attempt+1))
+  test "$attempt" -lt 50 || { echo "O auxiliar ainda está em recuperação" >&2; exit 1; }
+  sleep 1
+done
+test "$(restored 'SELECT pg_is_in_recovery()')" = f
+test "$(restored "$snapshot")" = "$expected" || { echo "Lojas divergentes" >&2; exit 1; }
+test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts" || {
+  echo "Quantidade de recibos divergente" >&2
+  exit 1
+}
+test "$(restored "SELECT count(*) FROM stores WHERE name='Litoral'")" = 1
+test "$(restored "SELECT count(*) FROM stores WHERE name='Depois do ponto'")" = 0
+restored 'DELETE FROM sessions'
+test "$(restored 'SELECT count(*) FROM sessions')" = 0
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 3 lojas e $receipts recibos. Sessões revogadas."

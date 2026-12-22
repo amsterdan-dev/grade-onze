@@ -1,0 +1,150 @@
+name: Verificação
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev quality
+  unit:
+    name: Unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev unit
+  contract:
+    name: Contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: test
+        env:
+          CONTRACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: ./dev contract-ci
+  integration:
+    name: Integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev restore-test
+  ui:
+    name: UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev ui-check
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev e2e
+  build:
+    name: Build and smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      proof: ${{ steps.test.outcome }}
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
+      checksum: ${{ steps.digest.outputs.hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: test
+        run: ./dev smoke
+      - name: Inventário e dependências
+        if: github.event_name == 'push'
+        run: ./dev scan
+      - id: digest
+        if: github.event_name == 'push'
+        run: |
+          echo "hash=$(sha256sum .local/images/seal | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          mv .local/images transport
+      - id: bundle
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images-${{ github.run_id }}-${{ github.run_attempt }}
+          path: transport/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+  required:
+    name: CI required
+    if: always()
+    needs: [quality, unit, contract, integration, ui, e2e, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Exigir cada execução e cada resultado
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e --arg event "$GITHUB_EVENT_NAME" '
+            (keys == ["build","contract","e2e","integration","quality","ui","unit"]) and
+            all(.[]; .result == "success" and .outputs.proof == "success") and
+            ($event != "push" or ((.build.outputs.artifact | test("^[0-9]+$")) and
+                                  (.build.outputs.checksum | test("^[a-f0-9]{64}$"))))
+          ' <<< "$RESULTS"
+  delivery:
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && github.repository == 'caranguejo-mg/grade-onze' &&
+      needs.required.result == 'success'
+    needs: [build, required]
+    uses: ./.github/workflows/cd.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      checksum: ${{ needs.build.outputs.checksum }}

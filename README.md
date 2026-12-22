@@ -1,0 +1,31 @@
+# Grade Onze
+
+Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
+
+**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. O produto ainda não recebe compras reais.
+
+## Por que uma grade importa
+
+Um time encomendou 15 camisas azuis e 9 brancas. A oferta exige 10 por cor e arte e a entrega é conjunta. Há 24 camisas pagas e o grupo branco ainda impede o corte. A chegada de mais uma branca exige conferir a grade, a arte, o material e a agenda novamente.
+
+O [glossário](docs/dominio.md) mostra como cada decisão é tomada.
+
+## Engenharia
+
+Monólito modular com Python, FastAPI e PostgreSQL. Cada contexto mantém suas camadas de domínio, aplicação e adaptadores próximas. O frontend organiza ações por funcionalidade com TypeScript, TanStack Start, React, Router e Query. A FastAPI publica o contrato OpenAPI que alimenta o cliente gerado pelo Orval.
+
+O ambiente de trabalho usa Git e Docker com Compose. O código entra na `main` por pull request.
+
+## Começar
+
+Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
+
+## Por que o painel também tem direção de arte
+
+Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, ao lado do número da peça e da revisão da arte. A equipe precisa reconhecer as duas. A numeração esportiva, a composição de uma súmula e a textura do tecido inspiram tanto a loja quanto os painéis. O movimento ajuda a entender o que mudou e deve respeitar quem prefere uma interface estática.
+
+[Produto](PRODUCT.md) · [Design e referências do CSS Design Awards](DESIGN.md) · [Confecção e administração no celular e no desktop](docs/interface.md)
+
+![Vitrine do Aurora com a camisa azul da coleção Orla](web/e2e/visual.spec.ts-snapshots/aurora-linux.png)
+
+[Créditos de componentes](THIRD_PARTY.md)

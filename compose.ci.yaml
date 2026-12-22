@@ -1,0 +1,83 @@
+x-runner: &runner
+  build:
+    context: .
+    dockerfile: api/Dockerfile
+    target: dev
+  environment: &app-env
+    DB_PASSWORD: ${TEST_APP:?}
+    DEMO_PASSWORD: ${TEST_DEMO:?}
+    ENVIRONMENT: test
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:19-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
+    environment:
+      POSTGRES_USER: setup
+      POSTGRES_DB: grade
+      POSTGRES_PASSWORD: ${TEST_DB:?}
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=mkdir -p /tmp/archive && cp %p /tmp/archive/%f
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U setup -d grade"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+    tmpfs:
+      - /var/lib/postgresql:size=512m
+  prepare:
+    <<: *runner
+    environment:
+      <<: *app-env
+      SETUP_PASSWORD: ${TEST_DB:?}
+      MIGRATION_PASSWORD: ${TEST_SCHEMA:?}
+    command: ["python", "scripts/provision.py"]
+  integration:
+    <<: *runner
+    command: ["pytest", "-q", "-m", "integration", "--tb=short"]
+
+  api:
+    <<: *runner
+    environment:
+      DB_PASSWORD: ${TEST_APP:?}
+      ENVIRONMENT: development
+    command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  web:
+    # Chromium and the Playwright Node client share this network namespace.
+    extra_hosts:
+      - "aurora.localhost=127.0.0.1"
+      - "mare.localhost=127.0.0.1"
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: dev
+    environment:
+      STORE_HOSTS: aurora.localhost,mare.localhost
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:5173/@vite/client').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+  browser:
+    init: true
+    network_mode: service:web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: browser
+    environment:
+      DEMO_PASSWORD: ${TEST_DEMO:?}
+    shm_size: 512mb
