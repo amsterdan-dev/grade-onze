@@ -1,3 +1,4 @@
+import { openCatalog, reviewOffer } from "./catalog-view.mjs";
 import { showConfirmation } from "./moderation-view.mjs";
 import { test, expect } from "@playwright/test";
 
@@ -185,4 +186,20 @@ test("a oferta da Maré e a revisão da compra exibem o preço da loja", async (
     animations: "disabled",
     maxDiffPixelRatio: 0.002,
   });
+});
+
+test("a oferta publicada e o rascunho ficam distintos até a revisão", async ({ page }) => {
+  await openCatalog(page);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Preço em reais")).toHaveValue("175,50");
+  await expect(dialog).toContainText(/R\$\s*149,90/);
+  await page.evaluate(() => document.fonts.ready);
+  const options = { animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("catalogo-aurora.png", options);
+  await reviewOffer(page);
+  await expect(dialog).toContainText("aurora.localhost");
+  await expect(dialog).toContainText(/R\$\s*149,90/);
+  await expect(dialog).toContainText(/R\$\s*175,50/);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("publicar-320.png", options);
 });

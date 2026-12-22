@@ -1,3 +1,4 @@
+import { openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
 import { showConfirmation } from "../e2e/moderation-view.mjs";
 import { chromium } from "playwright";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
@@ -24,8 +25,12 @@ try {
     ["compra", "/", ".purchase-summary", "mare"],
     ["gestao", "/painel", ".team-sheet form", "uniao-vale"],
     ["suspensao", "/moderacao", ".mod-dialog", "central"],
+    ["catalogo", "/painel", ".catalog-form", "aurora"],
+    ["publicacao", "/painel", ".catalog-review", "aurora"],
   ]) {
     if (name === "suspensao") await showConfirmation(page);
+    else if (name === "catalogo") await openCatalog(page);
+    else if (name === "publicacao") await reviewOffer(page);
     else await page.goto("http://" + store + ".localhost:5173" + path);
     if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();
     if (name === "nova-senha")
