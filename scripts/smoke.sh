@@ -14,6 +14,7 @@ cleanup() {
 }
 # Do not accept credentials inherited from a development or live environment.
 unset SETUP_PASSWORD APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD DISPATCH_PASSWORD WORKER_PASSWORD
+export MARKETPLACE_HOST=central.localhost
 export STORE_HOSTS=aurora.localhost,mare.localhost
 docker run --rm --network none "$API_IMAGE" python -c '
 import secrets
@@ -81,6 +82,18 @@ for host,name in [('aurora.localhost','Aurora'),('mare.localhost','Maré')]:
             assert name in data
         client.close()
         print(host,path,status)
+for service, path in [('api:8000','/api/seller-intake'), ('web:3000','/')]:
+    client = http.client.HTTPConnection(service, timeout=8)
+    client.request("GET", path, headers={"Host": "central.localhost"})
+    reply = client.getresponse()
+    data = reply.read().decode()
+    assert reply.status == 200, (service, path, reply.status)
+    if path == '/':
+        assert "Nome da confecção" in data
+    else:
+        assert json.loads(data) == {"suffix": "localhost"}
+    client.close()
+    print("central.localhost",path,reply.status)
 PY
 for service in api worker migrate web; do
   image=$API_IMAGE

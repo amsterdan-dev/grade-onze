@@ -40,3 +40,14 @@ test("o painel de leitura identifica a loja a 320 px", async ({ page }) => {
     maxDiffPixelRatio: 0.002,
   });
 });
+
+test("a confecção confere o cadastro no computador e no celular", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("http://central.localhost:5173/");
+  await expect(page.getByRole("button", { name: "Enviar para análise" })).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  const options = { fullPage: true, animations: "disabled", maxDiffPixelRatio: 0.002 } as const;
+  await expect(page).toHaveScreenshot("cadastro.png", options);
+  await page.setViewportSize({ width: 320, height: 840 });
+  await expect(page).toHaveScreenshot("cadastro-320.png", options);
+});

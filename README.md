@@ -2,7 +2,7 @@
 
 Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
 
-**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). O produto ainda não recebe compras reais.
+**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja com dados fictícios. O produto ainda não recebe compras reais.
 
 ## Por que uma grade importa
 
@@ -18,11 +18,11 @@ O ambiente de trabalho usa Git e Docker com Compose. O código entra na `main` p
 
 ## Começar
 
-Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
+Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Abra o [cadastro de vendedor](http://central.localhost:5173/), acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
 
 ## Por que o painel também tem direção de arte
 
-Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, ao lado do número da peça e da revisão da arte. A equipe precisa reconhecer as duas. A numeração esportiva, a composição de uma súmula e a textura do tecido inspiram tanto a loja quanto os painéis. O movimento ajuda a entender o que mudou e deve respeitar quem prefere uma interface estática.
+Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, ao lado do número da peça e da revisão da arte. A equipe precisa reconhecer as duas. A numeração esportiva, a composição de uma súmula e a textura do tecido inspiram tanto a loja quanto os painéis. Na central de vendedores, o desenho original de uma camisa mostra o molde com linhas de corte e costura, uma referência ao trabalho de quem abre a loja. O movimento ajuda a entender o que mudou e deve respeitar quem prefere uma interface estática.
 
 [Produto](PRODUCT.md) · [Design e referências do CSS Design Awards](DESIGN.md) · [Confecção e administração no celular e no desktop](docs/interface.md)
 

@@ -139,6 +139,7 @@ case "$cmd" in
     versions
     compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api worker web
     port="$(compose port web 5173)"
+    echo "Cadastro de vendedor http://central.localhost:${port##*:}/"
     for store in aurora mare; do
       echo "Vitrine http://$store.localhost:${port##*:}/ · Painel http://$store.localhost:${port##*:}/painel"
     done

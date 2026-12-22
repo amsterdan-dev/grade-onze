@@ -7,7 +7,7 @@ import {
   Link,
 } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
-import { storeHost } from "@/api/scope";
+import { storeHost, isCentral } from "@/api/scope";
 import "@fontsource/barlow-condensed/latin-800.css";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@/shared/design/app.css";
@@ -36,6 +36,7 @@ function Unavailable() {
 }
 
 function Layout() {
+  const { host } = Route.useRouteContext();
   return (
     <html lang="pt-BR">
       <head>
@@ -51,10 +52,16 @@ function Layout() {
               Grade Onze
             </Link>
             <nav aria-label="Principal">
-              <Link to="/" activeOptions={{ exact: true }}>
-                Vitrine
-              </Link>
-              <Link to="/painel">Painel da loja</Link>
+              {isCentral(host) ? (
+                <a href="#cadastro">Cadastro de vendedor</a>
+              ) : (
+                <>
+                  <Link to="/" activeOptions={{ exact: true }}>
+                    Vitrine
+                  </Link>
+                  <Link to="/painel">Painel da loja</Link>
+                </>
+              )}
             </nav>
           </header>
           <Outlet />

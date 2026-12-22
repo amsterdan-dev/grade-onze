@@ -5,9 +5,12 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
 from marketplace.modules.platform.infrastructure.postgres import Postgres
+from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.presentation.http import contract, install
+from marketplace.modules.platform.presentation.sellers import install_sellers
 
 from .database import database
 
@@ -19,8 +22,16 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.2.0")
-install(app, Stores(Postgres(engine).transaction), local=os.getenv("ENVIRONMENT") == "development")
+app = PlatformAPI(title="Grade Onze", version="0.3.0")
+environment = os.getenv("ENVIRONMENT")
+local = environment == "development"
+install(app, Stores(Postgres(engine).transaction), local=local)
+install_sellers(
+    app,
+    Sellers(os.getenv("MARKETPLACE_HOST", ""), SellerApplications(engine).transaction),
+    local=local,
+    testing=environment in {"development", "test"},
+)
 
 
 @app.middleware("http")

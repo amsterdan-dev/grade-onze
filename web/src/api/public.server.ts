@@ -4,8 +4,11 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 export function publicRequest(path: string, init: RequestInit): Promise<Response> {
   const host = getRequestHeader("host")?.split(":")[0]?.toLowerCase();
   const stores = (process.env.STORE_HOSTS ?? "").split(",");
-  if (!host || !stores.includes(host) || path !== "/api/storefront" || init.method !== "GET")
-    throw new Error("Loja indisponível");
+  const allowed =
+    host &&
+    ((stores.includes(host) && path === "/api/storefront") ||
+      (host === process.env.MARKETPLACE_HOST && path === "/api/seller-intake"));
+  if (!allowed || init.method !== "GET") throw new Error("Loja indisponível");
   return new Promise((resolve, reject) => {
     const call = request(
       {

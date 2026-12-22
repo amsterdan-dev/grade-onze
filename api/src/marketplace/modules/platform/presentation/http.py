@@ -8,6 +8,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
+from ..application.sellers import AddressUnavailable, IntakeLimited
 from ..application.stores import (
     AccessDenied,
     Edit,
@@ -16,6 +17,7 @@ from ..application.stores import (
     Stores,
     UnknownStore,
 )
+from ..domain.seller import InvalidLabel
 from ..domain.store import InvalidName, Outdated, Store
 
 
@@ -51,6 +53,10 @@ class Settings(Name):
     revision: int
 
 
+class InvalidContact(Exception):
+    pass
+
+
 class MissingTag(Exception):
     pass
 
@@ -68,6 +74,10 @@ ERRORS: dict[type[Exception], tuple[int, str, str]] = {
     UnknownStore: (404, "unknown_store", "Loja indisponível."),
     InvalidName: (422, "invalid_name", "Confira o nome da loja."),
     RequestValidationError: (422, "invalid_input", "Confira os campos enviados."),
+    InvalidLabel: (422, "invalid_label", "Escolha outro endereço para a loja."),
+    InvalidContact: (422, "invalid_contact", "Confira o e-mail de contato."),
+    AddressUnavailable: (409, "address_unavailable", "Escolha outro endereço para a loja."),
+    IntakeLimited: (429, "intake_limited", "Aguarde 15 minutos antes de tentar novamente."),
     KeyConflict: (409, "key_conflict", "A chave já identifica outra alteração."),
 }
 
@@ -105,6 +115,14 @@ def hostname(request: Request) -> str:
     return authority.partition(":")[0]
 
 
+def require_origin(request: Request, *, local: bool) -> str:
+    host = hostname(request)
+    scheme = "http" if local and host.endswith(".localhost") else "https"
+    if request.headers.getlist("origin") != [scheme + "://" + request.headers["host"].lower()]:
+        raise AccessDenied
+    return host
+
+
 def output(response: Response, store: Store) -> Settings:
     response.headers["ETag"] = store.tag
     return Settings(name=store.name, revision=store.revision)
@@ -114,13 +132,6 @@ def install(app: FastAPI, stores: Stores, *, local: bool) -> None:
     cookie = "grade_dev" if local else "__Host-grade"
     for exc in ERRORS:
         app.add_exception_handler(exc, problem)
-
-    def origin(request: Request) -> str:
-        host = hostname(request)
-        scheme = "http" if local and host.endswith(".localhost") else "https"
-        if request.headers.getlist("origin") != [scheme + "://" + request.headers["host"].lower()]:
-            raise AccessDenied
-        return host
 
     def token(request: Request) -> str:
         return request.cookies.get(cookie, "")
@@ -153,7 +164,7 @@ def install(app: FastAPI, stores: Stores, *, local: bool) -> None:
     @router.post("/session", operation_id="startSession", responses=errors)
     def login(request: Request, credentials: Credentials, response: Response) -> SessionInfo:
         sid, csrf = stores.login(
-            origin(request),
+            require_origin(request, local=local),
             credentials.email,
             credentials.password.get_secret_value(),
             token(request),
@@ -167,7 +178,7 @@ def install(app: FastAPI, stores: Stores, *, local: bool) -> None:
     def logout(
         request: Request, response: Response, x_csrf_token: Annotated[str, Header()]
     ) -> None:
-        stores.logout(origin(request), token(request), x_csrf_token)
+        stores.logout(require_origin(request, local=local), token(request), x_csrf_token)
         response.delete_cookie(cookie, path="/", secure=not local, httponly=True, samesite="lax")
 
     @router.get(
@@ -202,7 +213,7 @@ def install(app: FastAPI, stores: Stores, *, local: bool) -> None:
             ),
         ] = None,
     ) -> Settings:
-        host = origin(request)
+        host = require_origin(request, local=local)
         command = Edit(idempotency_key, tag_from(request, if_match), body.name)
         return output(response, stores.rename(host, command, token(request), x_csrf_token))
 

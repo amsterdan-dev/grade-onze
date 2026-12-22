@@ -8,6 +8,7 @@ x-runner: &runner
     DEMO_PASSWORD: ${TEST_DEMO:?}
     DISPATCH_PASSWORD: ${TEST_DISPATCH:?}
     WORKER_PASSWORD: ${TEST_WORKER:?}
+    MARKETPLACE_HOST: central.localhost
     ENVIRONMENT: test
   depends_on:
     db:
@@ -50,6 +51,7 @@ services:
     <<: *runner
     environment:
       DB_PASSWORD: ${TEST_APP:?}
+      MARKETPLACE_HOST: central.localhost
       ENVIRONMENT: development
     command: ["uvicorn","marketplace.bootstrap.api:app","--host","0.0.0.0","--no-access-log","--no-proxy-headers"]
     healthcheck:
@@ -74,11 +76,13 @@ services:
     extra_hosts:
       - "aurora.localhost=127.0.0.1"
       - "mare.localhost=127.0.0.1"
+      - "central.localhost=127.0.0.1"
     build:
       context: .
       dockerfile: web/Dockerfile
       target: dev
     environment:
+      MARKETPLACE_HOST: central.localhost
       STORE_HOSTS: aurora.localhost,mare.localhost
     depends_on:
       api:
