@@ -23,3 +23,13 @@ Aceita. Uma rota compõe funcionalidades pelas suas entradas públicas. A pasta 
 ## ADR 013 · A mesma identidade nas três áreas
 
 Aceita para os [estudos](interface.md). O enquadramento do tecido dá lugar à identificação precisa da peça no trabalho operacional. Tipografia, marca e hierarquia unem as telas. A frequência das ações orienta quanto movimento usar. O custo é verificar cada área também no celular, com teclado e movimento reduzido. Rever com dados de uso se a ornamentação competir com a leitura ou atrasar uma tarefa.
+
+## ADR 003 · Isolamento no PostgreSQL
+
+Aceita para os dados iniciais. Usar banco compartilhado, identificador da loja nas chaves compostas e [políticas de linha](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) para leitura e escrita. O cadastro de endereços tem uma visão restrita de lojas ativas. O papel de aplicação somente enxerga as linhas liberadas após definir o contexto local da transação e continua obrigado a autenticar e autorizar cada operação. A migração e o provisionamento usam identidades próprias. Testar a mesma conexão com Aurora, sem contexto, Maré e sem contexto novamente. A tentativa de inserir um registro fora da loja deve falhar com SQLSTATE 42501. Reabrir se houver requisito de banco dedicado por vendedor.
+
+## ADR 015 · Primeiro ensaio de recuperação
+
+Em validação. Criar a [cópia física](https://www.postgresql.org/docs/current/app-pgbasebackup.html), conferir o manifesto e usar o [arquivo de WAL](https://www.postgresql.org/docs/current/continuous-archiving.html) para reproduzir uma gravação que ocorreu depois da cópia. A consulta no auxiliar precisa incluir a mudança e excluir uma escrita posterior ao ponto de restauração. O processo auxiliar escuta somente em socket privado. Revogar sessões antes de qualquer hipótese de reabertura.
+
+O ensaio de fundação usa dados descartáveis, arquivo de WAL local e nenhuma conexão com a produção. O intervalo medido começa na inicialização do auxiliar. Não estima o tempo de recuperação de uma loja real. Reabrir com armazenamento de arquivos, cópia externa, perda de acesso, operação física e integrações financeiras.

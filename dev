@@ -8,6 +8,7 @@ esac
 
 help() {
   echo "Uso: ./dev help | doctor | up | down | versions | fmt | lint | arch | test [api|web] | check"
+  echo "Banco e contrato: migrate | integration | restore-test | contract | contract-check"
 }
 
 compose() {
@@ -29,6 +30,12 @@ init() {
        python -c 'import secrets; print("DEV_DB_PASSWORD=" + secrets.token_hex(32))' > "$tmp"
      ln "$tmp" .env)
   fi
+  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD; do
+    if ! grep -q "^$setting=" .env; then
+      docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
+        python -c 'import secrets,sys;print(sys.argv[1]+"="+secrets.token_hex(32))' "$setting" >> .env
+    fi
+  done
   compose config -q
 }
 
@@ -81,7 +88,8 @@ if [ "$#" -gt 2 ] || { [ "$cmd" != test ] && [ -n "${2:-}" ]; }; then
 fi
 case "$cmd" in
   help|--help|-h) help; exit 0 ;;
-  up|down|versions|doctor|fmt|lint|arch|check|test) init ;;
+  integration|restore-test) exec sh scripts/integration.sh "$cmd" ;;
+  up|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
 case "$cmd" in
@@ -93,12 +101,16 @@ case "$cmd" in
     compose ps --services --status running
     echo "Para testar DNS e porta após subir, abra http://aurora.localhost:5173/studies/"
     ;;
+  contract) build api; api python scripts/openapi.py ;;
+  contract-check) build api; api python scripts/openapi.py --check ;;
+  migrate) build prepare; compose up -d --wait db; compose run --rm --no-deps -T prepare ;;
   up)
-    build api web
+    build api web prepare
     compose up -d --wait db
+    compose run --rm --no-deps -T prepare
     versions
-    compose up -d --wait --no-deps --renew-anon-volumes --force-recreate web
-    compose port web 5173
+    compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api web
+    echo "Vitrine pública da API em /api/storefront na porta web"
     echo "Estudos em http://$(compose port web 5173)/studies/"
     ;;
   down) compose down ;;
@@ -114,5 +126,13 @@ case "$cmd" in
     esac
     tests "$area"
     ;;
-  check) build api web; quality; tests all; web sh scripts/check-toolchain.sh; web impeccable detect studies src/shared/design ;;
+  check)
+    build api web
+    quality
+    tests all
+    api python scripts/openapi.py --check
+    web sh scripts/check-toolchain.sh
+    web impeccable detect studies src/shared/design
+    sh scripts/integration.sh integration
+    ;;
 esac

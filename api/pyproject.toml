@@ -14,7 +14,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28,<1",
+    "httpx2>=2,<3",
     "ruff==0.17.8",
     "mypy==2.5.0",
     "pytest==9.2.0",
@@ -36,7 +36,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "RUF"]
 [tool.mypy]
 strict = true
 mypy_path = "src"
-files = ["src", "tests"]
+files = ["src", "tests", "scripts", "migrations"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"

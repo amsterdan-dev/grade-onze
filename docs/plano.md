@@ -17,7 +17,7 @@ Construir uma jornada por vez. Uma entrega começa quando suas dependências est
 
 - [x] 01.1 · [Vocabulário e responsabilidades](dominio.md), repositório público e proteção da base. A referência inicial é o commit vazio `60eb9d3`. A regra ativa está registrada em [ruleset-main.json](../.github/ruleset-main.json).
 - [x] 01.2 · PR em rascunho, Docker, scripts, dependências fixadas, fronteiras e estudos das três interfaces.
-- [ ] 01.3 · Plataforma, TDD, isolamento, edição concorrente, OpenAPI e primeiro ensaio de restauração.
+- [x] 01.3 · Plataforma, TDD, isolamento, edição concorrente, OpenAPI e primeiro ensaio de restauração.
 - [ ] 01.4 · Cliente Orval, vitrine SSR, edição e demonstração do contrato nos dois lados.
 - [ ] 01.5 · CI obrigatória, squash e verificação do SHA integrado em ambiente isolado.
 - [ ] 01.6 · Repetir o fluxo protegido em toda alteração posterior.
@@ -37,4 +37,6 @@ A referência do planejamento é v017. Cada revisão do software fica no histór
 | 01.1 | Verificado. Base sem arquivos em `60eb9d3`, regra ativa, PR obrigatório. [Mapa de contextos](dominio.md) em `06a4bc2` |
 | 01.2 | Verificado em Linux x86-64 com `./dev up`, `./dev check` e `./dev down`. [Ensaio T10](desenvolvimento.md) com `./dev up` em duas branches de ensaio. Ruff 0.17.8 → 0.17.7 → 0.17.8, clsx 2.1.1 → 2.1.0 → 2.1.1 e um registro idêntico no PostgreSQL nas três passagens |
 | 01.2 | `./dev arch` cobre 7 contratos Python, exemplos válidos e inválidos nas duas linguagens e seis erros de importação simultâneos no TypeScript. `./dev check` acrescenta as três contraprovas do Vite+. [Estudos da vitrine e dos painéis](interface.md) |
-| 01.3 a 01.6 | Pendentes |
+| 01.3 | Verificado. [Edição da loja](lojas.md) após o ambiente de `5035362`. `./dev up` e `./dev check` conferiram duas lojas ativas e a suspensão, 17 testes rápidos Python, dois no frontend e sete de integração. A disputa retornou 200 e 412, a repetição divergente retornou 409. Contrato exportado duas vezes, sem diferença |
+| 01.3 | `./dev restore-test` conferiu a cópia física, o WAL até o ponto escolhido, três lojas, três recibos e a revogação de sessões. Inicialização e conferência do auxiliar em 1 s neste ensaio local. A imagem da API importou o contrato sem root ou pytest |
+| 01.4 a 01.6 | Pendentes |

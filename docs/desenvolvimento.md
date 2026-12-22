@@ -50,3 +50,17 @@ docker compose -f compose.yaml -f compose.dev.yaml exec -T db psql -U setup -d g
 ```
 
 Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int primary key)` e `INSERT INTO probe VALUES (7)`. A consulta retornou 7 em todas as trocas. Na etapa de cliente gerado, repetir com uma loja e comparar contrato e cliente com cada revisão.
+
+## API e dados de exemplo
+
+`./dev up` também provisiona os papéis locais, aplica o Alembic e preserva as lojas existentes na carga de demonstração. Confira [Aurora](http://aurora.localhost:5173/api/storefront) e [Maré](http://mare.localhost:5173/api/storefront). Para a conta fictícia `lia@example.test`, a senha é gerada no primeiro uso em `DEMO_PASSWORD` no arquivo local ignorado pelo Git. Não copie esse arquivo para o repositório, para relatórios ou para produção. [Fluxo de edição](lojas.md).
+
+| Ação | Efeito |
+| --- | --- |
+| `./dev migrate` | Aplica as migrações e a carga local idempotente |
+| `./dev contract` | Exporta `contracts/openapi.json` a partir da API |
+| `./dev contract-check` | Compara a geração em memória com o arquivo versionado |
+| `./dev integration` | Cria um projeto Compose único, migra, carrega dados próprios e testa API e banco |
+| `./dev restore-test` | Executa a integração, verifica a cópia-base e repete WAL até o ponto escolhido no auxiliar |
+
+`./dev check` passou a incluir a conferência de contrato e a integração. O banco de teste usa memória e nenhuma porta da máquina. Em estações com faixas automáticas esgotadas, use `TEST_SUBNET` com uma faixa livre diferente de `DEV_SUBNET`. O script encerra somente os recursos com o nome aleatório da execução.

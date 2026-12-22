@@ -1,6 +1,7 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  server: { strictPort: true, proxy: { "/api": { target: "http://api:8000" } } },
   resolve: { tsconfigPaths: true },
   fmt: {
     printWidth: 100,

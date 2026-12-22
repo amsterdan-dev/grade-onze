@@ -1,0 +1,42 @@
+x-runner: &runner
+  build:
+    context: .
+    dockerfile: api/Dockerfile
+    target: dev
+  environment: &app-env
+    DB_PASSWORD: ${TEST_APP:?}
+    DEMO_PASSWORD: ${TEST_DEMO:?}
+    ENVIRONMENT: test
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:19-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
+    environment:
+      POSTGRES_USER: setup
+      POSTGRES_DB: grade
+      POSTGRES_PASSWORD: ${TEST_DB:?}
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=mkdir -p /tmp/archive && cp %p /tmp/archive/%f
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U setup -d grade"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+    tmpfs:
+      - /var/lib/postgresql:size=512m
+  prepare:
+    <<: *runner
+    environment:
+      <<: *app-env
+      SETUP_PASSWORD: ${TEST_DB:?}
+      MIGRATION_PASSWORD: ${TEST_SCHEMA:?}
+    command: ["python", "scripts/provision.py"]
+  integration:
+    <<: *runner
+    command: ["pytest", "-q", "-m", "integration", "--tb=short"]
