@@ -1,6 +1,6 @@
 import { KeyRound, PencilLine, ShieldCheck, UserRoundMinus } from "lucide-react";
 import { useEffect, useRef, useState, type Ref } from "react";
-import type { RosterMember, TeamChangeReceipt, TeamIntent } from "@/api/generated/models";
+import type { Roster, DecisionReceipt, TeamDecision } from "../api/team";
 import { Button } from "@/shared/ui/button";
 
 const actions = {
@@ -29,8 +29,8 @@ const actions = {
 
 type ListProps = {
   host: string;
-  members: RosterMember[];
-  review: (intent: TeamIntent) => void;
+  members: Roster;
+  review: (intent: TeamDecision) => void;
 };
 
 export function RosterList({ host, members, review }: ListProps) {
@@ -44,7 +44,7 @@ export function RosterList({ host, members, review }: ListProps) {
       <ol className="team-roster">
         {members.map(({ email, role, preview }, index) => {
           const access = role === "editor" ? "consultar" : "editar";
-          const select = (action: TeamIntent["action"]) =>
+          const select = (action: TeamDecision["action"]) =>
             review({ host, recipient: email, preview, action });
           return (
             <li key={email}>
@@ -76,7 +76,7 @@ export function RosterList({ host, members, review }: ListProps) {
 }
 
 type ReviewProps = {
-  intent: TeamIntent;
+  intent: TeamDecision;
   busy: boolean;
   password: Ref<HTMLInputElement>;
   cancel: () => void;
@@ -153,7 +153,7 @@ const outcomes = {
   owner: "Sua sessão foi encerrada. Entre novamente para consultar a loja.",
 };
 
-export function Receipt({ access, reference }: TeamChangeReceipt) {
+export function Receipt({ access, reference }: DecisionReceipt) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();

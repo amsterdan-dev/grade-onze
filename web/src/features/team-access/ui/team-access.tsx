@@ -2,16 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { KeyRound, ShieldCheck, UsersRound, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { TeamChangeReceipt, TeamIntent } from "@/api/generated/models";
 import { ApiError } from "@/api/transport";
 import { motionPolicy } from "@/shared/design/motion";
 import { Button } from "@/shared/ui/button";
-import { changeTeam, checkIdentity, supportsPasskeys, teamAccess } from "../api/team";
+import {
+  changeTeam,
+  checkIdentity,
+  supportsPasskeys,
+  teamAccess,
+  type Roster,
+  type TeamDecision,
+  type DecisionReceipt,
+} from "../api/team";
 import { Receipt, Review, RosterList } from "./team-change";
 import "./team-access.css";
 
 type Props = { host: string; csrf: string; onSessionEnded: (notice: ReactNode) => void };
-type Roster = NonNullable<Awaited<ReturnType<typeof checkIdentity>>>;
 
 export function TeamAccess(props: Props) {
   const owner = useQuery(teamAccess(props.host));
@@ -35,8 +41,8 @@ function TeamSheet({ host, csrf, onSessionEnded }: Props) {
   const [open, setOpen] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [members, setMembers] = useState<Roster>();
-  const [intent, setIntent] = useState<TeamIntent>();
-  const [result, setResult] = useState<TeamChangeReceipt | "uncertain">();
+  const [intent, setIntent] = useState<TeamDecision>();
+  const [result, setResult] = useState<DecisionReceipt | "uncertain">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const active = useRef<AbortController | null>(null);

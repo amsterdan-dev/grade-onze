@@ -10,6 +10,10 @@ import {
 } from "@/api/generated/platform";
 import { scoped } from "@/api/scope";
 
+export type Roster = NonNullable<Awaited<ReturnType<typeof checkIdentity>>>;
+export type TeamDecision = Parameters<typeof changeTeam>[0];
+export type DecisionReceipt = Awaited<ReturnType<typeof changeTeam>>;
+
 export function teamAccess(host: string) {
   return queryOptions({
     queryKey: scoped(host, "private", getReadTeamAccessQueryKey()),
