@@ -36,3 +36,9 @@ Na versão anterior, a pessoa autenticada sem permissão de edição voltava ao 
 O outro cenário atrasa a resposta de uma alteração até depois da saída e de uma nova entrada em outra aba. O resultado antigo não deve substituir a mensagem ou o rascunho da nova sessão. A revisão da administração da plataforma e a prova de homônimas seguem pendentes. Esta verificação não substitui testes com leitor de tela real.
 
 Revisão de 22/12/2026. No recorte de 320 px, conferimos a separação entre o endereço, o nível de acesso, a ação de navegar e a ação de sair. O Impeccable analisou as três páginas. Cada uma carrega a mesma folha de estilos e recebeu o mesmo aviso sobre as listras da vitrine. O detalhe de costura não ocupa a área de leitura. Mantivemos a decisão visual da fundação.
+
+## Entrega 02 · cadastro de vendedor
+
+Na [central a 1360 px](../web/e2e/visual.spec.ts-snapshots/cadastro-linux.png), o [molde original em SVG](../web/src/features/seller-intake/ui/jersey.tsx) ocupa a coluna escura e o formulário fica ao lado. A linha externa da camisa é traçada por Motion. A transição respeita a preferência de movimento reduzido e o desenho é decorativo. [A 320 px](../web/e2e/visual.spec.ts-snapshots/cadastro-320-linux.png), a camisa divide espaço com o título e deixa os campos ocuparem a largura disponível. Na primeira captura, o sufixo `.localhost` quebrava no meio da palavra. A revisão de 22/12/2026 reservou a largura natural do sufixo e conferiu as duas imagens novas.
+
+A [jornada](../web/e2e/sellers.spec.ts) confere foco após endereço ocupado, edição do campo, envio com Enter e recuperação do protocolo. A confirmação recebe o foco sem repetir o e-mail. A verificação a 320 px inclui teclado, refluxo e axe. O Impeccable examina o formulário renderizado sem preenchimento. As verificações automáticas não cobrem leitura humana com tecnologia assistiva.

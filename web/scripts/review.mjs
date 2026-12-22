@@ -9,6 +9,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   for (const [name, path, selector, store] of [
+    ["cadastro", "/", ".intake form", "central"],
     ["vitrine", "/", "figure", "aurora"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],

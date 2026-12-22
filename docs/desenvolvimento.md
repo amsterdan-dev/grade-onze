@@ -66,3 +66,7 @@ Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int p
 | `./dev restore-test` | Executa a integração, verifica a cópia-base e repete WAL até o ponto escolhido no auxiliar |
 
 `./dev check` passou a incluir a conferência de contrato e a integração. O banco de teste usa memória e nenhuma porta da máquina. Em estações com faixas automáticas esgotadas, use `TEST_SUBNET` com uma faixa livre diferente de `DEV_SUBNET`. O script encerra somente os recursos com o nome aleatório da execução.
+
+## Central de vendedores
+
+`./dev up` também mostra o endereço do [cadastro de vendedor](http://central.localhost:5173/). Se a porta for diferente, use a que o comando indicar. No Compose de desenvolvimento, API e web usam `MARKETPLACE_HOST=central.localhost`. O [roteiro da central](vendedores.md) usa e-mail fictício e mostra como repetir uma tentativa cujo retorno foi interrompido. A base de teste é descartada a cada execução.

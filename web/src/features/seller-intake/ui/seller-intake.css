@@ -1,0 +1,131 @@
+.intake {
+  display: grid;
+  grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+  min-height: calc(100svh - 82px);
+}
+.intake .pattern-board {
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(2rem, 4vh, 5rem) 10.4%;
+  display: grid;
+  align-content: center;
+}
+.intake .pattern-board p {
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.intake .pattern-board p::before {
+  content: "";
+  width: 2rem;
+  height: 0.6rem;
+  background: var(--coral);
+  transform: skew(-19deg);
+}
+.intake h1 {
+  font-size: clamp(4rem, min(8.2vw, 14vh), 9.3rem);
+  line-height: 0.92;
+  margin: 1.1rem 0 2rem;
+}
+.intake h1 span {
+  color: var(--coral);
+}
+.intake .jersey-plan {
+  width: 100%;
+  max-height: 41vh;
+}
+.intake section {
+  align-self: center;
+  width: min(80%, 31rem);
+  margin: 2.5rem auto;
+  overflow-wrap: anywhere;
+}
+.intake h2 {
+  margin: 0 0 0.85rem;
+}
+.intake section svg + h2 {
+  margin-top: 1.25rem;
+}
+.intake section p {
+  color: var(--muted);
+}
+.intake label,
+.intake dt {
+  display: block;
+  margin: 1.35rem 0 0.35rem;
+  font-weight: 750;
+}
+.intake input {
+  border: 1px solid var(--muted);
+  background: white;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  min-height: 48px;
+  border-radius: 0;
+}
+.intake .requested-address {
+  display: flex;
+  align-items: center;
+}
+.intake .requested-address input {
+  min-width: 0;
+}
+.intake .requested-address span {
+  flex: none;
+  max-width: 50%;
+  padding-left: 0.65rem;
+  color: var(--blue);
+  font-weight: 700;
+}
+.intake #label-help,
+.intake #contact-help {
+  font-size: 0.88rem;
+  margin-top: 0.4rem;
+}
+.intake [role="alert"] {
+  margin-top: 1.25rem;
+  font-weight: 700;
+  color: #992711;
+}
+.intake input[aria-invalid="true"] {
+  border-color: #992711;
+}
+.intake .action {
+  margin-top: 1.6rem;
+  gap: 1.5rem;
+}
+.intake dd {
+  font-size: 1.1rem;
+  color: var(--blue);
+}
+@media (max-width: 750px) {
+  .intake {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .intake .pattern-board {
+    padding: 1.5rem 5%;
+    grid-template-columns: 54% 46%;
+    align-items: center;
+  }
+  .intake .pattern-board p {
+    grid-column: 1/-1;
+    font-size: 0.9rem;
+  }
+  .intake h1 {
+    font-size: 10.8vw;
+    margin: 1rem 0 0.25rem;
+  }
+  .intake .jersey-plan {
+    margin-top: 1rem;
+  }
+  .intake section {
+    width: min(90%, 31rem);
+    margin: 1.75rem auto 2.5rem;
+  }
+  .intake .action {
+    width: 100%;
+  }
+}

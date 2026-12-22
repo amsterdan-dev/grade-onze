@@ -75,3 +75,9 @@ A [política B4 e D2](suspensao.md) separa as obrigações anteriores da abertur
 Aceita para o perfil da loja. Uma mesma pessoa pode consultar a vitrine de uma confecção e editar a de outra. O [contexto privado](lojas.md) informa a capacidade local e permite encerrar a sessão sem precisar ler o formulário restrito. A consulta não enumera vínculos em outros hosts. O navegador só envia o cookie na origem de destino.
 
 A permissão atual, sozinha, não distingue a devolução de um privilégio da continuidade da delegação. Uma revisão de acesso por vínculo invalida autorizações antigas, mesmo se a função atual tiver o mesmo nome. A sessão é encerrada na mudança e renovada com uma entrada autenticada. A decisão segue a [gestão de sessões](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) e a [autorização por requisição](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html). Reavaliar o modelo ao introduzir convites, transferência de titularidade e autenticação reforçada. Não unificar contas a partir de e-mails coincidentes.
+
+## ADR 018 · Solicitação e ativação de loja
+
+Aceita para a entrega 02. Uma confecção pode solicitar um endereço antes de comprovar a titularidade. Reservá-lo nessa etapa permitiria impedir a entrada de outra confecção com uma proposta anônima. O [cadastro](vendedores.md) grava uma solicitação pendente em área da plataforma. A aprovação futura terá de validar a titularidade, conferir novamente a disponibilidade e criar o vínculo com a loja em uma transação.
+
+Uma tentativa identificada pela mesma chave recupera o protocolo quando o retorno se perde. Outra chave inicia outra análise, até o limite por contato. O e-mail fica na tabela de solicitações, fora da vitrine, das URLs e do recibo. O custo é precisar de uma política de retenção, controle de volume e uma forma segura de recuperar solicitações após sair da página. Rever antes de abrir a central a dados reais.

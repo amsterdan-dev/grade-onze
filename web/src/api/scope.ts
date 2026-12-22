@@ -8,3 +8,7 @@ export const storeHost = createIsomorphicFn()
 export function scoped(host: string, scope: "public" | "private", resource: readonly unknown[]) {
   return ["store", host, scope, ...resource] as const;
 }
+
+export function isCentral(host: string) {
+  return host.startsWith("central.");
+}
