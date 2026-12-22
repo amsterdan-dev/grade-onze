@@ -51,6 +51,9 @@ services:
   worker:
     <<: *backend
     networks: [data]
+    environment:
+      DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
     command: ["python", "-m", "marketplace.bootstrap.worker"]
     healthcheck:
       test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.stat('/tmp/heartbeat').st_mtime>120)"]

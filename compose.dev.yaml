@@ -11,6 +11,8 @@ services:
       target: dev
     environment:
       ENVIRONMENT: development
+      DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
       SETUP_PASSWORD: ${DEV_DB_PASSWORD:?}
       DB_PASSWORD: ${APP_PASSWORD:?}
       MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}
@@ -33,6 +35,18 @@ services:
       - ./api:/app/api
       - ./contracts:/app/contracts
       - /opt/venv
+  worker:
+    build: *api-build
+    init: true
+    environment:
+      DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
+    command: ["python", "-m", "marketplace.bootstrap.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.stat('/tmp/heartbeat').st_mtime>120)"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
   web:
     build:
       context: .

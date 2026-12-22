@@ -18,7 +18,12 @@ def prepare_roles() -> None:
     with psycopg.connect(
         host="db", dbname="grade", user="setup", password=os.environ["SETUP_PASSWORD"]
     ) as db:
-        for role, env in (("grade_schema", "MIGRATION_PASSWORD"), ("grade_app", "DB_PASSWORD")):
+        for role, env in (
+            ("grade_schema", "MIGRATION_PASSWORD"),
+            ("grade_app", "DB_PASSWORD"),
+            ("grade_dispatch", "DISPATCH_PASSWORD"),
+            ("grade_worker", "WORKER_PASSWORD"),
+        ):
             if db.execute("SELECT 1 FROM pg_roles WHERE rolname=%s", (role,)).fetchone() is None:
                 db.execute(
                     sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
@@ -27,7 +32,7 @@ def prepare_roles() -> None:
                 )
         db.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
         db.execute("GRANT CREATE, USAGE ON SCHEMA public TO grade_schema")
-        db.execute("GRANT USAGE ON SCHEMA public TO grade_app")
+        db.execute("GRANT USAGE ON SCHEMA public TO grade_app,grade_dispatch,grade_worker")
 
 
 def seed() -> None:
@@ -72,6 +77,10 @@ if __name__ == "__main__":
         case []:
             prepare_roles()
             command.upgrade(Config("alembic.ini"), "head")
+            seed()
+        case ["previous"] if os.environ["ENVIRONMENT"] == "test":
+            prepare_roles()
+            command.upgrade(Config("alembic.ini"), "0001_platform")
             seed()
         case ["roles"]:
             prepare_roles()

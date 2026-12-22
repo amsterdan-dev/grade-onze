@@ -31,7 +31,7 @@ init() {
        python -c 'import secrets; print("DEV_DB_PASSWORD=" + secrets.token_hex(32))' > "$tmp"
      ln "$tmp" .env)
   fi
-  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD; do
+  for setting in APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD DISPATCH_PASSWORD WORKER_PASSWORD; do
     if ! grep -q "^$setting=" .env; then
       docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
         python -c 'import secrets,sys;print(sys.argv[1]+"="+secrets.token_hex(32))' "$setting" >> .env
@@ -133,11 +133,11 @@ case "$cmd" in
   contract-check) build api web; api python scripts/openapi.py --check; web sh scripts/check-contract.sh ;;
   migrate) build prepare; compose up -d --wait db; compose run --rm --no-deps -T prepare ;;
   up)
-    build api web prepare
+    build api web prepare worker
     compose up -d --wait db
     compose run --rm --no-deps -T prepare
     versions
-    compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api web
+    compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api worker web
     port="$(compose port web 5173)"
     for store in aurora mare; do
       echo "Vitrine http://$store.localhost:${port##*:}/ · Painel http://$store.localhost:${port##*:}/painel"

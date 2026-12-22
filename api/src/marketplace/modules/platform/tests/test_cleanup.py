@@ -1,10 +1,12 @@
+from datetime import UTC, datetime
 from threading import Event
 from uuid import UUID
 
 from hypothesis import given
 from hypothesis import strategies as st
 
-from marketplace.modules.platform.application.cleanup import clean_sessions
+from marketplace.modules.platform.application.cleanup import drain
+from marketplace.modules.platform.application.tasks import Lease
 from marketplace.modules.platform.domain.store import Store
 
 
@@ -18,11 +20,16 @@ def test_rename_preserves_identity_and_advances_once(revision: int, name: str) -
 
 def test_stop_before_claiming_another_store() -> None:
     stop = Event()
-    seen: list[UUID] = []
+    claimed: list[Lease] = []
 
-    def delete_expired(store: UUID) -> None:
-        seen.append(store)
+    def claim() -> Lease:
+        lease = Lease(UUID(int=1), UUID(int=2), UUID(int=3), 1, datetime.now(UTC))
+        claimed.append(lease)
+        return lease
+
+    def execute(lease: Lease) -> None:
+        assert lease == claimed[0]
         stop.set()
 
-    clean_sessions([UUID(int=1), UUID(int=2)], delete_expired, stop.is_set)
-    assert seen == [UUID(int=1)]
+    drain(claim, execute, stop.is_set)
+    assert len(claimed) == 1

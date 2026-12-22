@@ -3,8 +3,8 @@ from pathlib import Path
 from threading import Event
 from types import FrameType
 
-from marketplace.modules.platform.application.cleanup import clean_sessions
-from marketplace.modules.platform.infrastructure.cleanup import SessionCleanup
+from marketplace.modules.platform.application.cleanup import drain
+from marketplace.modules.platform.infrastructure.cleanup import Dispatcher, Executor
 
 from .database import database
 
@@ -12,20 +12,24 @@ from .database import database
 def main() -> None:
     stopping = Event()
 
-    def drain(_signal: int, _frame: FrameType | None) -> None:
+    def stop(_signal: int, _frame: FrameType | None) -> None:
         stopping.set()
 
-    signal.signal(signal.SIGTERM, drain)
-    signal.signal(signal.SIGINT, drain)
-    engine = database("grade_app", "DB_PASSWORD")
-    cleanup = SessionCleanup(engine)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    dispatch = database("grade_dispatch", "DISPATCH_PASSWORD")
+    worker = database("grade_worker", "WORKER_PASSWORD")
+    queue = Dispatcher(dispatch)
+    executor = Executor(worker)
     try:
         while not stopping.is_set():
-            clean_sessions(cleanup.stores(), cleanup.delete_expired, stopping.is_set)
+            queue.schedule()
+            drain(queue.claim, executor.run, stopping.is_set)
             Path("/tmp/heartbeat").touch()
-            stopping.wait(60)
+            stopping.wait(10)
     finally:
-        engine.dispose()
+        dispatch.dispose()
+        worker.dispose()
 
 
 if __name__ == "__main__":

@@ -13,11 +13,11 @@ cleanup() {
   rm -f "$temp"
 }
 # Do not accept credentials inherited from a development or live environment.
-unset SETUP_PASSWORD APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD
+unset SETUP_PASSWORD APP_PASSWORD MIGRATION_PASSWORD DEMO_PASSWORD DISPATCH_PASSWORD WORKER_PASSWORD
 export STORE_HOSTS=aurora.localhost,mare.localhost
 docker run --rm --network none "$API_IMAGE" python -c '
 import secrets
-for k in ("SETUP_PASSWORD","MIGRATION_PASSWORD","APP_PASSWORD","DEMO_PASSWORD"):
+for k in ("SETUP_PASSWORD","MIGRATION_PASSWORD","APP_PASSWORD","DEMO_PASSWORD","DISPATCH_PASSWORD","WORKER_PASSWORD"):
     print(k+"="+secrets.token_hex(32))' > "$temp"
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -62,6 +62,9 @@ test "$(smoke ps -aq migrate)" = "$migration"
 test "$(sql -c "SELECT count(*) FROM sessions WHERE token='fresh'")" = 3
 test "$(sql -c "SELECT count(*) FROM sessions JOIN active_hosts USING(store_id)")" = 2
 test "$(sql -c "SELECT count(*) FROM sessions")" = 5
+test "$(sql -c "SELECT count(*) FROM platform_tasks JOIN active_hosts USING(store_id)
+    WHERE kind='cleanup' AND generation>0 AND state='pending' AND holder IS NULL")" = 2
+echo 'Duas lojas com limpeza concluída e nova execução agendada.'
 smoke exec -T api python - <<'PY'
 import http.client, json
 for host,name in [('aurora.localhost','Aurora'),('mare.localhost','Maré')]:

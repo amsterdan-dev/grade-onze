@@ -6,6 +6,8 @@ x-runner: &runner
   environment: &app-env
     DB_PASSWORD: ${TEST_APP:?}
     DEMO_PASSWORD: ${TEST_DEMO:?}
+    DISPATCH_PASSWORD: ${TEST_DISPATCH:?}
+    WORKER_PASSWORD: ${TEST_WORKER:?}
     ENVIRONMENT: test
   depends_on:
     db:
@@ -39,6 +41,9 @@ services:
     command: ["python", "scripts/provision.py"]
   integration:
     <<: *runner
+    environment:
+      <<: *app-env
+      MIGRATION_PASSWORD: ${TEST_SCHEMA:?}
     command: ["pytest", "-q", "-m", "integration", "--tb=short"]
 
   api:

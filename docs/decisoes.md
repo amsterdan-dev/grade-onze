@@ -58,8 +58,8 @@ Mantemos os ambientes de ferramentas existentes. Nos runtimes, as bases Alpine, 
 
 Aceita. A cada ciclo, selecionar as lojas ativas e excluir até 250 sessões por loja com oito horas de duração ou trinta minutos de inatividade. A consulta de autenticação aplica esses limites mesmo se o processo parar. Cada lote usa a política de linha do PostgreSQL, um limite de tempo e bloqueio com `SKIP LOCKED`. Uma sessão em uso volta a ser candidata no próximo ciclo. Ao receber TERM, terminar o lote e parar antes da próxima loja. O sinal de vida é atualizado depois do ciclo. Reavaliar intervalos, capacidade, índices e papel de execução antes das filas de pedidos.
 
-### Antes da primeira tarefa delegada
+### Execução com delegação na entrega 02
 
-O vínculo da loja virá da gravação feita pelo produtor autorizado. O despachante poderá assumir tarefas por uma operação restrita, recebendo apenas loja, tarefa, geração e validade da posse. O executor precisará de outra transação com contexto local à loja e políticas de linha antes da leitura de dados privados. Deverá revalidar a posse e a permissão vigente em toda ação delegada. Obrigações da plataforma usarão autorização própria. Uma origem incerta exigirá retenção para investigação.
+Aceita. O [procedimento B3](tarefas.md) separa os papéis e as transações de despacho e execução. A loja vem da gravação autorizada. Cada tarefa exige uma posse vigente e um contexto local de transação. A autorização delegada é conferida novamente antes do efeito. Uma obrigação própria da plataforma usa autorização específica. Origens incertas ficam retidas.
 
-A limpeza periódica ainda não processa uma fila de delegações. A entrega 02 deve provar B3 em PostgreSQL antes de ativar esse consumidor. Reabrir esta decisão se a estratégia de distribuição exigir outro armazenamento.
+O PostgreSQL permite confirmar o efeito local e o resultado da tarefa em uma transação. As rotinas privilegiadas têm acesso limitado por função e os testes exercitam os papéis reais. Uma integração externa exigirá idempotência e conciliação próprias. Reavaliar a fronteira do processo quando houver outro executor ou armazenamento.
