@@ -1,0 +1,265 @@
+.pitch.with-offer[data-coast="true"] {
+  --blue: #075968;
+  background: #edf5f4;
+}
+
+.with-offer article {
+  align-self: end;
+  padding-block: clamp(24px, 4vh, 52px) 0;
+}
+
+.with-offer figure {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+.pitch.with-offer h1 {
+  font-size: clamp(3.4rem, min(7.6vw, 11vh), 8rem);
+}
+
+.with-offer .club {
+  margin-bottom: 14px;
+}
+
+.with-offer .copy {
+  font-size: clamp(1rem, 1.22vw, 1.2rem);
+  margin-block: 16px 22px;
+  max-width: 42ch;
+}
+
+.offer-price,
+.purchase-fields,
+.purchase-summary p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.offer-price {
+  border-top: 2px solid var(--ink);
+  padding-top: 14px;
+}
+
+.offer-price h2,
+.offer-price strong {
+  font: 800 clamp(1.6rem, 2.15vw, 2.45rem)/1.1 var(--display);
+  margin: 0;
+}
+
+.offer-price strong {
+  color: var(--blue);
+  white-space: nowrap;
+}
+
+.purchase {
+  align-self: start;
+  padding: 20px 10.4% clamp(24px, 4vh, 52px);
+}
+
+.purchase svg {
+  flex: none;
+}
+
+.purchase-fields {
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.purchase legend,
+.purchase label {
+  font-weight: 700;
+}
+
+.purchase label {
+  display: grid;
+  gap: 8px;
+}
+
+.purchase input:not([type="radio"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--muted);
+  background: white;
+}
+
+.purchase-fields > label {
+  width: 7rem;
+}
+
+.purchase-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.purchase-sizes label {
+  position: relative;
+}
+
+.purchase-sizes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.purchase-sizes span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--muted);
+}
+
+.purchase-sizes input:checked + span {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 -4px var(--coral);
+}
+
+.purchase-sizes input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.purchase > form p {
+  margin-block: 16px 10px;
+  color: var(--muted);
+}
+
+.purchase > form .action {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.purchase > .action {
+  padding-inline: 0;
+  border-color: transparent;
+  margin-top: 4px;
+}
+
+.purchase > .action:hover:enabled {
+  color: var(--ink);
+  background: transparent;
+  text-decoration: underline;
+}
+
+.purchase-review {
+  width: min(32rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-block: 18px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.purchase-review::backdrop {
+  background: rgb(5 16 38 / 72%);
+}
+
+.purchase-head,
+.purchase-body {
+  padding: clamp(18px, 4vw, 32px);
+}
+
+.purchase-head {
+  background: var(--ink);
+  color: white;
+  border-top: 6px solid var(--coral);
+}
+
+.purchase-head h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.purchase-head p:first-child {
+  font-weight: 750;
+}
+
+.purchase-body,
+.purchase-body form,
+.purchase-summary {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.purchase-body {
+  background: white;
+}
+
+.purchase-body [role="alert"] {
+  border-left: 5px solid var(--coral);
+  padding-left: 12px;
+}
+
+.purchase-summary {
+  gap: 6px;
+}
+
+.purchase-summary p:last-child {
+  border-top: 1px dashed var(--muted);
+  margin-top: 8px;
+  padding-top: 12px;
+  font-weight: 750;
+}
+
+.purchase-summary strong {
+  color: var(--blue);
+  font: 800 2rem/1 var(--display);
+}
+
+.purchase-record {
+  border-bottom: 1px solid #bac6d7;
+  padding-bottom: 18px;
+}
+
+.purchase-review li + li {
+  padding-top: 24px;
+}
+
+.purchase-record time {
+  display: block;
+  color: var(--muted);
+  margin-block: 4px 18px;
+}
+
+@media (max-width: 750px) {
+  .with-offer article {
+    padding-bottom: 20px;
+  }
+
+  .pitch.with-offer h1 {
+    font-size: clamp(3rem, 14vw, 6rem);
+  }
+
+  .with-offer figure {
+    grid-column: auto;
+    grid-row: auto;
+    aspect-ratio: 6 / 5;
+  }
+
+  .purchase {
+    padding-inline: 5%;
+  }
+}
+
+@media (max-width: 440px) {
+  .purchase .action {
+    padding-inline: 10px;
+    width: 100%;
+  }
+
+  .purchase-fields > label {
+    width: 100%;
+  }
+}

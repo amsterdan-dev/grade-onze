@@ -6,6 +6,7 @@ test.use({ reducedMotion: "reduce" });
 test("a vitrine e a entrada preservam a hierarquia visual", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Aurora", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Minhas compras de teste" })).toBeEnabled();
   await page.getByRole("img").evaluate(async (element) => {
     if (element instanceof HTMLImageElement) await element.decode();
   });
@@ -152,4 +153,36 @@ test("a moderação distingue as homônimas no diálogo a 320 px", async ({ page
   } finally {
     delayed.resolve();
   }
+});
+
+test("a oferta da Maré e a revisão da compra exibem o preço da loja", async ({ page }) => {
+  const host = "mare.localhost";
+  const store = "http://" + host + ":5173";
+  await page.route(store + "/api/session", (route) =>
+    route.fulfill({ json: { host, role: "viewer", csrf: "visual" } }),
+  );
+  await page.route(store + "/api/demo-purchases", (route) => route.abort());
+  await page.goto(store + "/");
+  await page.getByRole("radio", { name: "G", exact: true }).check();
+  await page.getByRole("spinbutton", { name: "Quantidade" }).fill("2");
+  await expect(page.getByText(/Total R\$\s*319,80/)).toBeVisible();
+  await page.getByRole("img").evaluate(async (element) => {
+    if (element instanceof HTMLImageElement) await element.decode();
+  });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("oferta-mare.png", {
+    animations: "disabled",
+    fullPage: true,
+    maxDiffPixelRatio: 0.002,
+  });
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.getByRole("button", { name: "Revisar compra de teste" }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Confira sua compra" })).toBeFocused();
+  await expect(dialog).toContainText(/R\$\s*319,80/);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("compra-revisao-320.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
 });
