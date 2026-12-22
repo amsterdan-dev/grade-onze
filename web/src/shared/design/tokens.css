@@ -1,0 +1,14 @@
+:root {
+  --paper: #f3f6fa;
+  --ink: #0c1b34;
+  --blue: #153caa;
+  --coral: #ff694d;
+  --muted: #4c586e;
+  --display: "Barlow Condensed", Impact, sans-serif;
+  --text: "DM Sans Variable", system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}

@@ -1,0 +1,35 @@
+services:
+  db:
+    environment:
+      POSTGRES_USER: setup
+      POSTGRES_DB: grade
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Use ./dev}
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: dev
+    user: "${LOCAL_USER:-1000:1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - ./api:/app/api
+      - /opt/venv
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: dev
+    user: "${LOCAL_USER:-1000:1000}"
+    environment:
+      HOME: /tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/studies/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 3s
+      timeout: 4s
+      retries: 12
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./web:/app/web
+      - /app/web/node_modules

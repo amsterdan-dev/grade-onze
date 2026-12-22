@@ -1,0 +1,16 @@
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
+WORKDIR /app/web
+ENV PATH="/app/web/node_modules/.bin:$PATH"
+RUN chown node:node /app/web
+USER node
+
+FROM base AS deps
+COPY --chown=node:node web/package.json web/package-lock.json ./
+# Bootstrap the local CLI from the same lock. Run outside the tree replaced by npm ci.
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+    npm ci --ignore-scripts --no-audit --no-fund && mv node_modules /tmp/node_modules && \
+    /tmp/node_modules/.bin/vp install --frozen-lockfile && rm -rf /tmp/node_modules
+
+FROM deps AS dev
+COPY --chown=node:node web/ ./
+CMD ["vp","dev","--host","0.0.0.0"]

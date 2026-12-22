@@ -16,7 +16,7 @@ Construir uma jornada por vez. Uma entrega começa quando suas dependências est
 ## Fundação
 
 - [x] 01.1 · [Vocabulário e responsabilidades](dominio.md), repositório público e proteção da base. A referência inicial é o commit vazio `60eb9d3`. A regra ativa está registrada em [ruleset-main.json](../.github/ruleset-main.json).
-- [ ] 01.2 · PR em rascunho, Docker, scripts, dependências fixadas, fronteiras e estudos das três interfaces.
+- [x] 01.2 · PR em rascunho, Docker, scripts, dependências fixadas, fronteiras e estudos das três interfaces.
 - [ ] 01.3 · Plataforma, TDD, isolamento, edição concorrente, OpenAPI e primeiro ensaio de restauração.
 - [ ] 01.4 · Cliente Orval, vitrine SSR, edição e demonstração do contrato nos dois lados.
 - [ ] 01.5 · CI obrigatória, squash e verificação do SHA integrado em ambiente isolado.
@@ -27,3 +27,14 @@ Construir uma jornada por vez. Uma entrega começa quando suas dependências est
 Modo individual com um mantenedor disponível, zero aprovações humanas exigidas e nenhuma exceção ao fluxo por PR. A primeira referência foi criada sem arquivos. Antes do primeiro squash, exigir os checks reais com a origem correta, a branch atualizada e as conversas resolvidas. Os resultados precisam ser conferidos no servidor.
 
 Em equipe, exigir uma aprovação independente, descartar aprovações antigas e exigir a revisão especializada aplicável. O primeiro PR tem revisão manual porque o arquivo de responsáveis ainda não está na base. No próximo elegível, conferir solicitação e bloqueio até aprovação. Se houver um terceiro participante, testar que uma aprovação comum não substitui a especializada. As tentativas deliberadas de falha usam repositório descartável autorizado.
+
+## Diário de execução
+
+A referência do planejamento é v017. Cada revisão do software fica no histórico do [PR de fundação](https://github.com/caranguejo-mg/grade-onze/pull/2).
+
+| Item | Situação e prova |
+| --- | --- |
+| 01.1 | Verificado. Base sem arquivos em `60eb9d3`, regra ativa, PR obrigatório. [Mapa de contextos](dominio.md) em `06a4bc2` |
+| 01.2 | Verificado em Linux x86-64 com `./dev up`, `./dev check` e `./dev down`. [Ensaio T10](desenvolvimento.md) com `./dev up` em duas branches de ensaio. Ruff 0.17.8 → 0.17.7 → 0.17.8, clsx 2.1.1 → 2.1.0 → 2.1.1 e um registro idêntico no PostgreSQL nas três passagens |
+| 01.2 | `./dev arch` cobre 7 contratos Python, exemplos válidos e inválidos nas duas linguagens e seis erros de importação simultâneos no TypeScript. `./dev check` acrescenta as três contraprovas do Vite+. [Estudos da vitrine e dos painéis](interface.md) |
+| 01.3 a 01.6 | Pendentes |

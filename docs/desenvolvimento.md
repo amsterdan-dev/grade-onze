@@ -1,0 +1,52 @@
+# Ambiente de desenvolvimento
+
+O primeiro clone precisa de Git, Docker para contêineres Linux, BuildKit e `docker compose`. O lançador Windows usa o shell do Git for Windows. Na primeira execução é preciso baixar as imagens, os pacotes Python e os pacotes npm. A referência verificada é Linux x86-64, Engine 29.10.2 e Compose 5.8.1.
+
+```sh
+git clone -b codex/fundacao https://github.com/caranguejo-mg/grade-onze.git
+cd grade-onze
+./dev doctor
+./dev up
+./dev check
+./dev down
+```
+
+No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de ensaio nativo. O sistema não depende de runtimes do projeto na máquina. Depois da integração da fundação, use o clone normal da branch principal.
+
+| Ação | Efeito |
+| --- | --- |
+| `./dev doctor` | Verifica acesso ao Engine e Compose, arquivo de configuração, arquitetura, espaço e serviços ativos |
+| `./dev up` | Prepara `.env` privado no primeiro uso, constrói dependências, aguarda o banco e o servidor local e imprime o endereço |
+| `./dev versions` | Mostra as versões efetivas de Python, FastAPI, Ruff, Node, Vite+ e clsx |
+| `./dev fmt` | Formata fontes com Ruff e Vite+. Revise o diff |
+| `./dev lint` | Verifica formato, lint, tipos e imports |
+| `./dev arch` | Executa as regras sobre as fontes e tenta violá-las em pacotes descartáveis |
+| `./dev test` | Roda pytest e Vitest. Selecione `api` ou `web` para uma área |
+| `./dev check` | Executa a qualidade, os testes rápidos, as três contraprovas do Vite+ e o detector visual da fundação |
+| `./dev down` | Para a composição sem apagar o banco |
+
+## Diagnóstico
+
+Abra [os estudos](http://localhost:5173/studies/). Se a porta estiver ocupada, defina `WEB_PORT=5174` no `.env` local. Se o navegador não resolver `aurora.localhost` e `mare.localhost`, associe ambos a `127.0.0.1` no resolvedor local. O PostgreSQL fica na rede Docker.
+
+Se o Docker informar `all predefined address pools have been fully subnetted`, verifique as redes locais e da VPN. Defina `DEV_SUBNET` no shell com uma faixa privada livre, por exemplo `export DEV_SUBNET=10.253.114.0/28` se disponível. Mantenha essa mesma configuração ao subir e parar o projeto. A composição opcional usa a faixa indicada. Preservar as redes de outros projetos.
+
+Com um clone persistente, guarde o `.env` local junto do ambiente. Regenerar a senha não muda um banco inicializado. Evite compartilhar a saída expandida de Compose ou dados de sessão. Dados de demonstração ficam fora de produção.
+
+## Ensaio T10
+
+Em um clone descartável com espaço no caminho, criar duas branches de ensaio a partir da mesma base. Na segunda, variar Ruff de 0.17.8 para 0.17.7 e clsx de 2.1.1 para 2.1.0. Para reproduzir, editar a versão de Ruff no manifesto e gerar os dois lockfiles usando as imagens de desenvolvimento já construídas na primeira branch.
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml run --rm --no-deps api uv lock
+docker compose -f compose.yaml -f compose.dev.yaml run --rm --no-deps web npm install --package-lock-only --ignore-scripts --save-exact clsx@2.1.0
+```
+
+Registrar os manifestos e lockfiles apenas na branch de ensaio. Alternar A → B → A com `git switch` e `./dev up`. Conferir a saída das versões e consultar também o pacote no servidor em execução. Usar uma tabela de prova somente no banco descartável.
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml exec -T web node -p 'require("./node_modules/clsx/package.json").version'
+docker compose -f compose.yaml -f compose.dev.yaml exec -T db psql -U setup -d grade -c 'SELECT n FROM probe'
+```
+
+Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int primary key)` e `INSERT INTO probe VALUES (7)`. A consulta retornou 7 em todas as trocas. Na etapa de cliente gerado, repetir com uma loja e comparar contrato e cliente com cada revisão.
