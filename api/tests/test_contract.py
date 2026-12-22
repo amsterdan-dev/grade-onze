@@ -202,3 +202,37 @@ def test_demo_purchase_contract_distinguishes_public_and_private_data() -> None:
         "operation",
         "placed_at",
     }
+
+
+def test_catalog_prevents_private_data_from_leaking_into_public_offers() -> None:
+    spec = app.openapi()
+    routes = spec["paths"]["/api/catalog"]
+    for verb, operation in (("get", "readCatalog"), ("post", "changeCatalog")):
+        endpoint = routes[verb]
+        assert endpoint["operationId"] == operation
+        assert endpoint["security"] == [{"StoreSession": []}]
+        required = {p["name"].lower() for p in endpoint["parameters"] if p["required"]}
+        assert required == {"x-csrf-token"} | ({"idempotency-key"} if verb == "post" else set())
+        responses = endpoint["responses"]
+        for code in ("401", "403", "404", "422"):
+            assert "application/problem+json" in responses[code]["content"]
+        result = responses["200"]["content"]["application/json"]["schema"]
+        assert result["$ref"].endswith("/CatalogState")
+    assert "application/problem+json" in routes["post"]["responses"]["409"]["content"]
+    models = spec["components"]["schemas"]
+    assert set(models["CatalogState"]["required"]) == {
+        "sku",
+        "host",
+        "revision",
+        "published",
+        "draft",
+    }
+    command = models["CatalogChange"]
+    assert command["additionalProperties"] is False
+    assert set(command["required"]) == {"action", "revision", "entry"}
+    assert command["properties"]["action"]["enum"] == ["save", "publish", "withdraw"]
+    entry = models["CatalogEntry"]
+    assert entry["additionalProperties"] is False
+    assert set(entry["required"]) == {"name", "unit_cents"}
+    assert entry["properties"]["unit_cents"]["maximum"] == 9_999_999
+    assert "draft" not in models["PublicOffer"]["properties"]

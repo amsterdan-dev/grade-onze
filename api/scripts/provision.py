@@ -113,6 +113,60 @@ def seed_purchases(db: Connection) -> None:
     )
 
 
+def seed_catalog(db: Connection, hasher: PasswordHasher) -> None:
+    if (
+        os.getenv("ENVIRONMENT") not in {"development", "test"}
+        or not os.getenv("REVIEW_PASSWORD")
+        or not db.scalar(text("SELECT to_regclass('public.catalog_items') IS NOT NULL"))
+    ):
+        return
+    for index, host, email in (
+        (1, "aurora.localhost", "lia@example.test"),
+        (2, "mare.localhost", "rita@example.test"),
+    ):
+        shop = UUID(int=index)
+        actor = UUID(int=100 + index)
+        db.execute(text("SELECT set_config('app.store_id',:id,true)"), {"id": str(shop)})
+        # Only a newly provisioned item creates a grant. Neither deletion nor a
+        # revoked binding may turn into a fresh authorization on the next boot.
+        created = db.scalar(
+            text("""
+                INSERT INTO catalog_items(store_id,offer_id)
+                SELECT o.store_id,o.id FROM demo_offers o JOIN store_hosts h USING(store_id)
+                WHERE o.store_id=:shop AND h.host=:host AND h.active AND o.id=:offer
+                    AND o.sku='ORLA-27'
+                ON CONFLICT DO NOTHING RETURNING store_id
+            """),
+            {"shop": shop, "host": host, "offer": UUID(int=300 + index)},
+        )
+        if created is None:
+            continue
+        identity = {"shop": shop, "actor": actor, "email": email}
+        if index == 2:
+            db.execute(
+                text("""
+                    INSERT INTO members(store_id,actor,email,password_hash,can_edit)
+                    VALUES (:shop,:actor,:email,:hash,true) ON CONFLICT DO NOTHING
+                """),
+                identity | {"hash": hasher.hash(os.environ["DEMO_PASSWORD"])},
+            )
+        db.execute(
+            text("""
+                INSERT INTO catalog_publishers(store_id,actor)
+                SELECT store_id,actor FROM members WHERE store_id=:shop AND actor=:actor
+                    AND email=:email AND active AND can_edit
+                ON CONFLICT DO NOTHING
+            """),
+            identity,
+        )
+    db.execute(
+        text("""
+            GRANT EXECUTE ON FUNCTION lock_catalog(uuid,uuid),catalog_receipt(uuid,uuid,uuid),
+                change_catalog(uuid,uuid,uuid,text,bigint,text,integer) TO grade_app
+        """)
+    )
+
+
 def seed() -> None:
     hasher = PasswordHasher()
     with database("grade_schema", "MIGRATION_PASSWORD").begin() as db:
@@ -188,6 +242,7 @@ def seed() -> None:
                 """)
             )
         seed_purchases(db)
+        seed_catalog(db, hasher)
 
 
 if __name__ == "__main__":

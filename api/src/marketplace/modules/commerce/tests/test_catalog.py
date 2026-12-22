@@ -1,0 +1,110 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from uuid import UUID, uuid4
+
+import pytest
+
+from marketplace.modules.commerce.application.catalog import CatalogDesk, CatalogService
+from marketplace.modules.commerce.application.purchases import Identity
+from marketplace.modules.commerce.domain.catalog import (
+    Catalog,
+    CatalogConflict,
+    Change,
+    Entry,
+    InvalidCatalog,
+    Record,
+)
+
+shirt = Entry("Camisa da torcida", 14990)
+next_shirt = Entry("Maré de verão", 17850)
+initial = Catalog("ORLA-27", 3, shirt, None)
+
+
+def test_only_publication_changes_the_offer_and_withdrawal_preserves_newer_work() -> None:
+    draft = initial.apply(Change("save", 3, next_shirt))
+    assert draft == Catalog("ORLA-27", 4, shirt, next_shirt)
+    withdrawn = draft.apply(Change("withdraw", 4, None))
+    assert withdrawn == Catalog("ORLA-27", 5, None, next_shirt)
+    live = withdrawn.apply(Change("publish", 5, None))
+    assert live == Catalog("ORLA-27", 6, next_shirt, None)
+    assert live.apply(Change("withdraw", 6, None)).draft == next_shirt
+    assert initial == Catalog("ORLA-27", 3, shirt, None)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [Change("save", 2, next_shirt), Change("withdraw", 4, None), Change("publish", 3, None)],
+)
+def test_reject_stale_commands_and_missing_draft(command: Change) -> None:
+    with pytest.raises(CatalogConflict):
+        initial.apply(command)
+
+
+def test_cannot_publish_a_duplicate_or_withdraw_twice() -> None:
+    duplicate = initial.apply(Change("save", 3, shirt))
+    with pytest.raises(CatalogConflict):
+        duplicate.apply(Change("publish", 4, None))
+    with pytest.raises(CatalogConflict):
+        initial.apply(Change("withdraw", 3, None)).apply(Change("withdraw", 4, None))
+
+
+@pytest.mark.parametrize("price", [True, 0, -1, 10_000_000, 1.2])
+def test_only_whole_centavos_in_range(price: int) -> None:
+    with pytest.raises(InvalidCatalog):
+        Entry("Camisa", price)
+
+
+@pytest.mark.parametrize("name", ["   ", "Oi", "a" * 81, "abc\u202edef", "camisa\nfoo"])
+def test_only_printable_unambiguous_names(name: str) -> None:
+    with pytest.raises(InvalidCatalog):
+        Entry(name, 1)
+
+
+def test_canonical_request_is_the_same_after_composition_and_trimming() -> None:
+    assert Entry("  Mare\u0301   de verão  ", 17850) == next_shirt
+    with pytest.raises(InvalidCatalog):
+        Change("publish", 3, shirt)
+    with pytest.raises(InvalidCatalog):
+        Change("withdraw", 3, shirt)
+    with pytest.raises(InvalidCatalog):
+        Change("save", 3, None)
+
+
+class Journal:
+    def __init__(self) -> None:
+        self.actor = uuid4()
+        self.current = initial
+        self.log: dict[tuple[UUID, UUID], Record] = {}
+        self.locks = 0
+
+    @contextmanager
+    def transaction(self, host: str, identity: Identity) -> Iterator[CatalogDesk]:
+        yield CatalogDesk(self, self.actor)
+
+    def lock(self, actor: UUID) -> Catalog:
+        self.locks += 1
+        return self.current
+
+    def find(self, actor: UUID, operation: UUID) -> Record | None:
+        return self.log.get((actor, operation))
+
+    def save(self, actor: UUID, operation: UUID, record: Record) -> None:
+        self.log[actor, operation] = record
+        self.current = record.result
+
+
+def test_replay_checks_permission_and_exact_intent_before_the_current_revision() -> None:
+    repo = Journal()
+    service = CatalogService(repo.transaction)
+    host = "aurora.localhost"
+    identity = Identity("local", "test")
+    key = uuid4()
+    request = Change("save", 3, next_shirt)
+    saved = service.change(host, identity, key, request)
+    published = service.change(host, identity, uuid4(), Change("publish", 4, None))
+    assert service.change(host, identity, key, request) == saved
+    with pytest.raises(CatalogConflict):
+        service.change(host, identity, key, Change("save", 3, shirt))
+    assert repo.locks == 4
+    assert service.read(host, identity) == published
+    assert len(repo.log) == 2

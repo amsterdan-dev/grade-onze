@@ -5,14 +5,19 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.integrations.catalog import StoreCatalog
 from marketplace.integrations.purchases import StorePurchases
+from marketplace.modules.commerce.application.catalog import CatalogDenied, CatalogService
 from marketplace.modules.commerce.application.purchases import (
     BuyerDenied,
     Purchases,
     ReusedOperation,
 )
+from marketplace.modules.commerce.domain.catalog import CatalogConflict, InvalidCatalog
 from marketplace.modules.commerce.domain.purchase import InvalidSelection, OfferChanged
+from marketplace.modules.commerce.infrastructure.catalog import CatalogRepository
 from marketplace.modules.commerce.infrastructure.postgres import PurchaseRepository
+from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.moderation import Moderation
@@ -53,13 +58,17 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.11.0")
+app = PlatformAPI(title="Grade Onze", version="0.12.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
 ERRORS.update(
     {
+        CatalogDenied: (403, "catalog_denied", "Sem acesso ao catálogo desta loja."),
+        CatalogConflict: (409, "catalog_conflict", "Confira a revisão atual do catálogo."),
+        InvalidCatalog: (422, "invalid_catalog", "Confira os dados da oferta e a ação escolhida."),
+        CatalogClosed: (404, "catalog_closed", "Catálogo indisponível."),
         BuyerDenied: (403, "buyer_denied", "Sem acesso a compras nesta loja."),
         ReusedOperation: (409, "purchase_conflict", "Esta referência já identifica outra compra."),
         OfferChanged: (409, "offer_changed", "A oferta mudou. Revise a camisa e o preço."),
@@ -76,7 +85,18 @@ install_enrollment(
 )
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
-purchase_store = StorePurchases(engine, StoreAccess(postgres), PurchaseRepository)
+access = StoreAccess(postgres)
+catalog_store = StoreCatalog(engine, access, CatalogRepository)
+install_catalog(
+    app,
+    CatalogService(catalog_store.transaction),
+    enabled=testing and central == "central.localhost",
+    cookie="grade_dev" if local else "__Host-grade",
+    host=hostname,
+    mutation_host=lambda request: require_origin(request, local=local),
+    problem=Problem,
+)
+purchase_store = StorePurchases(engine, access, PurchaseRepository)
 install_purchases(
     app,
     Purchases(purchase_store.transaction),

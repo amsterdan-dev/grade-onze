@@ -60,8 +60,8 @@ test "$(source_sql "$changes")" = 7
 test "$(source_sql "$removed")" = 2
 # One operation was deliberately reused in two shops. The eleven additional
 # purchases exceed the ten receipts visible in the buyer's recent history.
-purchases="SELECT count(*)=13 AND count(DISTINCT p.id)=13 AND count(DISTINCT p.offer_id)=2
-    AND count(DISTINCT p.operation)=12
+purchases="SELECT count(*)=14 AND count(DISTINCT p.id)=14 AND count(DISTINCT p.offer_id)=2
+    AND count(DISTINCT p.operation)=13
     AND count(DISTINCT p.operation) FILTER (WHERE p.size IN ('M','G'))=1
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.size='M'
         AND p.quantity=2 AND p.unit_cents=14990)=1
@@ -69,25 +69,56 @@ purchases="SELECT count(*)=13 AND count(DISTINCT p.id)=13 AND count(DISTINCT p.o
         AND p.quantity=1 AND p.unit_cents=15990)=1
     AND count(*) FILTER (WHERE h.host='mare.localhost' AND p.size='P'
         AND p.quantity=3 AND p.unit_cents=15990)=11
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND p.size='GG'
+        AND p.quantity=4 AND p.unit_cents=15990 AND p.name='Camisa titular Orla 2027')=1
     AND bool_and(p.sku='ORLA-27' AND p.currency='BRL' AND m.email='lia@example.test' AND b.active)
     FROM demo_purchases p JOIN store_hosts h USING(store_id)
     JOIN members m USING(store_id,actor) JOIN demo_buyers b USING(store_id,actor)"
 purchase_rows="SELECT jsonb_agg(p ORDER BY p.store_id,p.id) FROM demo_purchases p"
-purchase_access="WITH clients(role_name) AS (
+# The published offer in each shop has returned to the original price. Only
+# Aurora still has a private draft. Maintenance can advance its revision again.
+catalog="SELECT count(*)=2 AND bool_and(o.active AND o.sku='ORLA-27'
+        AND o.name='Camisa titular Orla 2027' AND p.active AND m.active AND m.can_edit)
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND m.email='lia@example.test'
+        AND o.unit_cents=14990 AND (i.draft_name,i.draft_cents) IN
+        (('Camisa do litoral',15001),('Camisa das ondas',15002)))=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND m.email='rita@example.test'
+        AND o.unit_cents=15990 AND i.draft_name IS NULL AND i.draft_cents IS NULL)=1
+    FROM catalog_items i JOIN store_hosts h USING(store_id)
+    JOIN catalog_publishers p USING(store_id) JOIN members m USING(store_id,actor)
+    JOIN demo_offers o ON (o.store_id,o.id)=(i.store_id,i.offer_id)"
+publications="SELECT count(*)=8
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND c.action='save')=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND c.action='publish'
+        AND c.published_cents=18990 AND c.draft_name IS NULL)=2
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND c.action='withdraw'
+        AND c.published_name IS NULL AND c.draft_cents=15990)=1
+    FROM catalog_changes c JOIN store_hosts h USING(store_id)"
+catalog_rows="SELECT jsonb_build_object(
+    'publishers',(SELECT jsonb_agg(p ORDER BY store_id,actor) FROM catalog_publishers p),
+    'drafts',(SELECT jsonb_agg(i ORDER BY store_id) FROM catalog_items i),
+    'offers',(SELECT jsonb_agg(o ORDER BY store_id,id) FROM demo_offers o),
+    'changes',(SELECT jsonb_agg(c ORDER BY store_id,revision) FROM catalog_changes c))"
+storefront_access="WITH clients(role_name) AS (
         VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
     )
-    SELECT (SELECT count(DISTINCT c.oid)=3 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+    SELECT (SELECT count(DISTINCT c.oid)=6 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
         AND NOT has_table_privilege(role_name,c.oid,
             'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
         FROM clients CROSS JOIN pg_class c WHERE c.oid IN
-        ('demo_offers'::regclass,'demo_buyers'::regclass,'demo_purchases'::regclass))
-    AND (SELECT count(DISTINCT p.oid)=4 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
+        ('demo_offers'::regclass,'demo_buyers'::regclass,'demo_purchases'::regclass,
+         'catalog_items'::regclass,'catalog_publishers'::regclass,'catalog_changes'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=7 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
         = (role_name='grade_app'))
         FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
-        AND p.proname IN ('demo_offer','authorize_demo_buyer','demo_receipts','save_demo_purchase'))"
+        AND p.proname IN ('demo_offer','authorize_demo_buyer','demo_receipts','save_demo_purchase',
+                          'lock_catalog','catalog_receipt','change_catalog'))"
 test "$(source_sql "$purchases")" = t || { echo "Compras de teste inesperadas" >&2; exit 1; }
-test "$(source_sql "$purchase_access")" = t || { echo "Acesso indevido às compras" >&2; exit 1; }
+test "$(source_sql "$catalog")" = t || { echo "Catálogo de teste inesperado" >&2; exit 1; }
+test "$(source_sql "$publications")" = t || { echo "Histórico de publicação inválido" >&2; exit 1; }
+test "$(source_sql "$storefront_access")" = t || { echo "Acesso indevido à vitrine" >&2; exit 1; }
 expected_purchases="$(source_sql "$purchase_rows")"
+expected_catalog="$(source_sql "$catalog_rows")"
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -192,12 +223,17 @@ test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
 test "$(restored "$purchases")" = t || { echo "Compras recuperadas inválidas" >&2; exit 1; }
-test "$(restored "$purchase_access")" = t || { echo "Permissões de compra inválidas" >&2; exit 1; }
+test "$(restored "$storefront_access")" = t || { echo "Permissões da vitrine inválidas" >&2; exit 1; }
 test "$(restored "$purchase_rows")" = "$expected_purchases" || {
   echo "Compras divergentes após a recuperação" >&2
   exit 1
 }
-echo "Treze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
+echo "Quatorze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
+test "$(restored "$catalog_rows")" = "$expected_catalog" || {
+  echo "Catálogo divergente após a recuperação" >&2
+  exit 1
+}
+echo "Catálogo recuperado com o rascunho privado, as duas ofertas e as oito decisões."
 test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
 test "$(restored "$original_key")" = 1
 test "$(restored "$panel_key")" = 1
