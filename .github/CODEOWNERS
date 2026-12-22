@@ -1,0 +1,9 @@
+# Responsável inicial. Em equipe, atribuir responsáveis elegíveis além da autoria.
+* @caranguejo-mg
+/.github/ @caranguejo-mg
+/scripts/ @caranguejo-mg
+/contracts/ @caranguejo-mg
+/api/src/marketplace/modules/platform/ @caranguejo-mg
+/api/src/marketplace/modules/payments/ @caranguejo-mg
+/web/public/ @caranguejo-mg
+/.github/CODEOWNERS @caranguejo-mg
