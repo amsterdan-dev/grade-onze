@@ -15,6 +15,8 @@ O proxy local conserva o host original. A função `resolve_active_host` resolve
 | `GET /api/team-access` | Sessão da loja. Devolve somente se a pessoa é a titular. Editar a vitrine e gerir a equipe são permissões independentes |
 | `POST /api/team-challenges` | Sessão, origem exata, CSRF e senha da titular. Inicia o cadastro ou a prova de chave. Um novo desafio substitui o anterior da mesma sessão. Prazo de 120 segundos |
 | `POST /api/team-roster` | Mesma sessão, origem, CSRF, identificador e resposta do autenticador. O cadastro devolve `registered` e lista vazia. Só `verified` permite [consultar a equipe](equipe.md#consultar-a-equipe) |
+| `POST /api/team-change-challenges` | Senha atual e intenção explícita com a prévia da integrante, ação, destinatária e host. Exige vínculo da titular, sessão, origem e CSRF. Emite desafio exclusivo desta decisão |
+| `POST /api/team-changes` | Mesma intenção, desafio e resposta do autenticador. Sucesso devolve a referência e a permissão aplicada. A sessão revogada recebe 401. Uma prova trocada, vencida ou repetida em sessão válida recebe 403 |
 | `POST /api/password-recovery-requests` | [Pedido local](recuperacao.md) com origem exata na loja ativa. Responde 202 para pedidos válidos, inclusive quando não há conta |
 | `POST /api/password-resets` | Origem exata, código de recuperação e nova senha. Revoga as sessões dessa pessoa na loja e responde 204 sem iniciar sessão |
 | `POST /api/session` | Origem exata, credenciais, rotação do identificador opaco e token CSRF |
