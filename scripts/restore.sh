@@ -60,8 +60,8 @@ test "$(source_sql "$changes")" = 7
 test "$(source_sql "$removed")" = 2
 # One operation was deliberately reused in two shops. The eleven additional
 # purchases exceed the ten receipts visible in the buyer's recent history.
-purchases="SELECT count(*)=15 AND count(DISTINCT p.id)=15 AND count(DISTINCT p.offer_id)=3
-    AND count(DISTINCT p.operation)=14
+purchases="SELECT count(*)=16 AND count(DISTINCT p.id)=16 AND count(DISTINCT p.offer_id)=4
+    AND count(DISTINCT p.operation)=15
     AND count(DISTINCT p.operation) FILTER (WHERE p.size IN ('M','G'))=1
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.size='M'
         AND p.quantity=2 AND p.unit_cents=14990)=1
@@ -74,6 +74,8 @@ purchases="SELECT count(*)=15 AND count(DISTINCT p.id)=15 AND count(DISTINCT p.o
     AND count(*) FILTER (WHERE p.sku='ORLA-27')=14
     AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.sku='TRAMA-27'
         AND p.size='P' AND p.quantity=1 AND p.unit_cents=17990)=1
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.sku='MANTO-27'
+        AND p.size='GG' AND p.quantity=2 AND p.unit_cents=14300 AND p.name='Camisa de viagem')=1
     AND bool_and(p.currency='BRL' AND m.email='lia@example.test' AND b.active)
     FROM demo_purchases p JOIN store_hosts h USING(store_id)
     JOIN members m USING(store_id,actor) JOIN demo_buyers b USING(store_id,actor)"
@@ -110,12 +112,49 @@ products="SELECT count(*)=18 AND count(DISTINCT o.id)=18
     FROM catalog_items i JOIN store_hosts h USING(store_id)
     JOIN demo_offers o ON (o.store_id,o.id)=(i.store_id,i.offer_id)
     JOIN catalog_changes c ON (c.store_id,c.sku,c.revision)=(i.store_id,o.sku,i.revision)
-    WHERE o.sku<>'ORLA-27'"
+    WHERE o.sku NOT IN ('ORLA-27','MANTO-27')"
 product_changes="SELECT count(*)=38 AND count(*) FILTER (WHERE action='create')=18
     AND count(*) FILTER (WHERE action='publish')=18
     AND count(*) FILTER (WHERE action='save')=1
     AND count(*) FILTER (WHERE action='withdraw')=1
-    FROM catalog_changes WHERE sku<>'ORLA-27'"
+    FROM catalog_changes WHERE sku NOT IN ('ORLA-27','MANTO-27')"
+# Both shops published the same model. A release keeps the private draft in Aurora.
+# Maré still has a hold and a pending release which recovery must invalidate.
+listings="SELECT count(*)=2 AND bool_and(NOT o.active AND o.sizes=ARRAY['M','GG'])
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND NOT o.held
+        AND o.unit_cents=14300 AND i.draft_name='Rascunho reservado ao vendedor'
+        AND i.draft_cents=12345 AND i.revision=7)=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND o.held
+        AND o.unit_cents=13500 AND o.hold_reason='identity' AND o.hold_receipt=r.id
+        AND i.draft_name=o.name AND i.draft_cents=o.unit_cents AND i.revision=3)=1
+    AND (SELECT count(*)=7 FROM catalog_changes WHERE sku='MANTO-27')
+    FROM demo_offers o JOIN store_hosts h USING(store_id)
+    JOIN catalog_items i ON (i.store_id,i.offer_id)=(o.store_id,o.id)
+    LEFT JOIN listing_receipts r ON (r.store_id,r.offer_id,r.id)=(o.store_id,o.id,o.hold_receipt)
+    WHERE o.sku='MANTO-27'"
+listing_history="SELECT count(*)=3
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND r.action='hold'
+        AND r.reason='description' AND r.revision=o.revision-2)=1
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND r.action='release'
+        AND r.reason='resolved' AND r.revision=o.revision-1)=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND r.action='hold'
+        AND r.reason='identity' AND r.revision=o.revision-1)=1
+    AND bool_and(m.email='catalogo@example.test' AND m.credential IS NOT NULL
+        AND r.target->>'sku'='MANTO-27' AND r.target->>'name'='Camisa de viagem'
+        AND r.target->>'id'=o.id::text AND r.target#>>'{store,host}'=h.host)
+    FROM listing_receipts r JOIN store_hosts h USING(store_id)
+    JOIN moderators m USING(actor) JOIN listing_scope a USING(actor,store_id)
+    JOIN demo_offers o ON (r.store_id,r.offer_id)=(o.store_id,o.id)"
+pending_listing="SELECT count(*) FROM listing_trials t
+    JOIN moderation_sessions s USING(token)
+    JOIN moderators m USING(actor)
+    WHERE m.email='catalogo@example.test' AND t.challenge IS NOT NULL
+        AND t.intent#>>'{decision,action}'='release'
+        AND t.intent#>>'{decision,target,sku}'='MANTO-27'
+        AND t.intent#>>'{decision,target,store,host}'='mare.localhost'"
+listing_rows="SELECT jsonb_build_object(
+    'scope',(SELECT jsonb_agg(a ORDER BY actor,store_id) FROM listing_scope a),
+    'receipts',(SELECT jsonb_agg(r ORDER BY id) FROM listing_receipts r))"
 catalog_rows="SELECT jsonb_build_object(
     'publishers',(SELECT jsonb_agg(p ORDER BY store_id,actor) FROM catalog_publishers p),
     'drafts',(SELECT jsonb_agg(i ORDER BY store_id,offer_id) FROM catalog_items i),
@@ -124,24 +163,34 @@ catalog_rows="SELECT jsonb_build_object(
 storefront_access="WITH clients(role_name) AS (
         VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
     )
-    SELECT (SELECT count(DISTINCT c.oid)=6 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+    SELECT (SELECT count(DISTINCT c.oid)=9 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
         AND NOT has_table_privilege(role_name,c.oid,
             'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
         FROM clients CROSS JOIN pg_class c WHERE c.oid IN
         ('demo_offers'::regclass,'demo_buyers'::regclass,'demo_purchases'::regclass,
-         'catalog_items'::regclass,'catalog_publishers'::regclass,'catalog_changes'::regclass))
-    AND (SELECT count(DISTINCT p.oid)=13 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
+         'catalog_items'::regclass,'catalog_publishers'::regclass,'catalog_changes'::regclass,
+         'listing_scope'::regclass,'listing_receipts'::regclass,'listing_trials'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=18 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
         = (role_name='grade_app'))
         FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
         AND p.proname IN ('demo_offer','authorize_demo_buyer','demo_receipts','save_demo_purchase',
                           'lock_catalog','catalog_receipt','change_catalog',
                           'demo_product','demo_products','catalog_products',
-                          'lock_product','product_receipt','change_product'))"
+                          'lock_product','product_receipt','change_product','product_held',
+                          'catalog_listing_page','issue_listing','take_listing','finish_listing'))
+    AND (SELECT count(DISTINCT p.oid)=3 AND bool_and(NOT has_function_privilege(
+            role_name,p.oid,'EXECUTE'))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('listing_page','listing_target','listing_document'))"
 test "$(source_sql "$purchases")" = t || { echo "Compras de teste inesperadas" >&2; exit 1; }
 test "$(source_sql "$catalog")" = t || { echo "Catálogo de teste inesperado" >&2; exit 1; }
 test "$(source_sql "$publications")" = t || { echo "Histórico de publicação inválido" >&2; exit 1; }
 test "$(source_sql "$products")" = t || { echo "Modelos ou tamanhos inválidos" >&2; exit 1; }
 test "$(source_sql "$product_changes")" = t || { echo "Decisões por SKU inválidas" >&2; exit 1; }
+test "$(source_sql "$listings")" = t || { echo "Retenções do catálogo inválidas" >&2; exit 1; }
+test "$(source_sql "$listing_history")" = t || { echo "Recibos de retenção inválidos" >&2; exit 1; }
+test "$(source_sql "$pending_listing")" = 1
+expected_listings="$(source_sql "$listing_rows")"
 test "$(source_sql "$storefront_access")" = t || { echo "Acesso indevido à vitrine" >&2; exit 1; }
 expected_purchases="$(source_sql "$purchase_rows")"
 expected_catalog="$(source_sql "$catalog_rows")"
@@ -217,6 +266,7 @@ pending_recovery="SELECT count(*) FROM password_recoveries WHERE proof IS NOT NU
 test "$(restored "$pending_recovery")" = 1
 test "$(restored "$decision")" = 1
 test "$(restored "$pending_review")" = 1
+test "$(restored "$pending_listing")" = 1
 restored "BEGIN;
     DELETE FROM moderation_sessions;
     UPDATE password_recoveries SET proof=NULL,closed_at=clock_timestamp(),reason='restored'
@@ -230,6 +280,14 @@ restored "BEGIN;
     COMMIT"
 test "$(restored 'SELECT count(*) FROM moderation_sessions')" = 0
 test "$(restored 'SELECT count(*) FROM moderation_trials')" = 0
+test "$(restored 'SELECT count(*) FROM listing_trials')" = 0
+test "$(restored "$listings")" = t
+test "$(restored "$listing_history")" = t
+test "$(restored "$listing_rows")" = "$expected_listings" || {
+  echo "Escopo ou recibos de moderação do catálogo divergentes" >&2
+  exit 1
+}
+echo "Três decisões de moderação recuperadas. A liberação pendente foi invalidada."
 test "$(restored "$decision")" = 1
 test "$(restored "SELECT count(*) FROM store_hosts WHERE host='campo-sul.localhost' AND active")" = 1
 echo "Suspensão e recibo preservados. Sessões e confirmações da central invalidadas."
@@ -254,12 +312,12 @@ test "$(restored "$purchase_rows")" = "$expected_purchases" || {
   echo "Compras divergentes após a recuperação" >&2
   exit 1
 }
-echo "Quinze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
+echo "Dezesseis compras fictícias recuperadas. As duas lojas preservaram preços e referências."
 test "$(restored "$catalog_rows")" = "$expected_catalog" || {
   echo "Catálogo divergente após a recuperação" >&2
   exit 1
 }
-echo "Catálogo recuperado com duas titulares, 18 modelos adicionais e 46 decisões."
+echo "Catálogo recuperado com duas titulares, 20 modelos adicionais e 53 decisões comerciais."
 test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
 test "$(restored "$original_key")" = 1
 test "$(restored "$panel_key")" = 1

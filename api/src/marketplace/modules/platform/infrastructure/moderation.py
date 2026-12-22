@@ -7,10 +7,10 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from sqlalchemy import Connection, Engine, text
 
-from ..application.moderation import Desk
 from ..application.stores import AccessDenied, LoginRequired
 from ..application.team_keys import Key, Owner, Trial
 from ..domain.moderation import Suspension, Target
+from .listings import ListingOperations, trial_scope
 from .postgres import digest
 
 
@@ -21,19 +21,10 @@ class ModerationJournal:
         self.fallback = self.hasher.hash(secrets.token_urlsafe(32))
 
     @contextmanager
-    def transaction(self) -> Iterator[Desk]:
+    def transaction(self) -> Iterator[_Desk]:
         with self.engine.begin() as db:
             db.execute(text("SET LOCAL statement_timeout='5s'"))
             yield _Desk(db, self)
-
-
-def _scope(token: str, owner: Owner, trial_id: UUID) -> dict[str, object]:
-    return {
-        "sid": digest(token),
-        "actor": owner.actor,
-        "generation": owner.generation,
-        "trial": trial_id,
-    }
 
 
 def _decision(intent: Suspension | None) -> dict[str, object]:
@@ -46,9 +37,9 @@ def _decision(intent: Suspension | None) -> dict[str, object]:
     }
 
 
-class _Desk:
+class _Desk(ListingOperations):
     def __init__(self, db: Connection, journal: ModerationJournal) -> None:
-        self.db = db
+        super().__init__(db)
         self.journal = journal
         self.pending: Trial | None = None
 
@@ -88,7 +79,7 @@ class _Desk:
         return Owner(row.actor, row.email, row.generation, key), row.csrf
 
     def issue(self, token: str, owner: Owner, trial: Trial, intent: Suspension | None) -> None:
-        params = _scope(token, owner, trial.id) | _decision(intent)
+        params = trial_scope(token, owner, trial.id) | _decision(intent)
         params.update(nonce=trial.challenge, enroll=trial.register)
         if not self.db.scalar(
             text("""
@@ -102,7 +93,7 @@ class _Desk:
     def take(self, token: str, owner: Owner, trial_id: UUID) -> Trial | None:
         row = self.db.execute(
             text("SELECT * FROM take_moderation(:sid,:actor,:generation,:trial)"),
-            _scope(token, owner, trial_id),
+            trial_scope(token, owner, trial_id),
         ).one_or_none()
         self.pending = Trial(trial_id, row.challenge, row.register) if row else None
         return self.pending
@@ -126,7 +117,7 @@ class _Desk:
         if self.pending != trial:
             return None
         self.pending = None
-        params = _scope(token, owner, trial.id) | _decision(intent)
+        params = trial_scope(token, owner, trial.id) | _decision(intent)
         params.update(
             identifier=key.credential,
             material=key.public_key if trial.register else None,
