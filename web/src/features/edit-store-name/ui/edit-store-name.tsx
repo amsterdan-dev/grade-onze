@@ -9,7 +9,13 @@ import { ApiError } from "@/api/transport";
 import { scoped } from "@/api/scope";
 import { settings, startSession, endSession, useEditStoreName } from "../api/settings";
 
-export function EditStoreName({ host }: { host: string }) {
+export function EditStoreName({
+  host,
+  team,
+}: {
+  host: string;
+  team?: (csrf: string) => React.ReactNode;
+}) {
   const panel = useRef<HTMLElement>(null);
   const cache = useQueryClient();
   const state = useQuery(settings(host));
@@ -292,6 +298,7 @@ export function EditStoreName({ host }: { host: string }) {
         <p role="status" aria-live="polite">
           {notice}
         </p>
+        {state.isSuccess && access && team?.(access.csrf)}
       </motion.section>
     </main>
   );

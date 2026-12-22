@@ -40,7 +40,10 @@ test("a recuperação encerra a sessão em outra aba e exige nova entrada", asyn
   await tab.goto(store + "/painel");
   await tab.getByLabel("E-mail").fill(email);
   await tab.getByLabel("Senha").fill(old);
+  const access = tab.waitForResponse(store + "/api/team-access");
   await tab.getByRole("button", { name: "Entrar na loja" }).click();
+  expect(await (await access).json()).toEqual({ owner: false });
+  await expect(tab.getByRole("button", { name: "Gerenciar equipe" })).toHaveCount(0);
   await expect(tab.getByRole("heading", { name: "Somente leitura" })).toBeVisible();
   await page.bringToFront();
 
