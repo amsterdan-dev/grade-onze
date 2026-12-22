@@ -4,7 +4,9 @@ Marketplace de uniformes de futebol para confecções independentes. Uma loja ve
 
 **Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja e confirma o contato com uma [caixa de teste local](docs/desenvolvimento.md#caixa-de-e-mail-local). A [análise local](docs/ativacao.md) permite abrir a vitrine de uma loja fictícia. Após a aprovação, a titular pode [aceitar o convite e entrar para consulta](docs/ativacao.md#primeiro-acesso). Uma loja com titular ativa já pode receber [integrantes da equipe para consulta](docs/ativacao.md#convite-de-equipe) pelo simulador. A titular pode [consultar a equipe](docs/equipe.md#consultar-a-equipe) e [gerir o acesso pelo painel](docs/equipe.md#decidir-pelo-painel). Cada mudança exige a senha atual e uma nova confirmação com a chave de acesso. O [simulador](docs/equipe.md#mudar-o-acesso) permite conferir os recibos e reproduzir as decisões. Quem já aceitou um convite pode [recuperar o acesso à loja](docs/recuperacao.md) pela caixa de teste. A [moderação da plataforma](docs/suspensao.md#moderação-na-central) distingue lojas de mesmo nome e exige confirmação com uma chave própria. A operadora também pode [reter uma única camisa](docs/catalogo.md#como-conferir-a-retenção) sem fechar a loja. A liberação devolve à editora o controle da publicação. O produto ainda não recebe compras reais.
 
-**[Experimente uma compra em duas lojas](docs/compra.md).** A mesma camisa custa R$ 149,90 na Aurora e R$ 159,90 na Maré. Confirme um pedido em cada vitrine e volte para conferir os dois recibos. A simulação grava os pedidos no banco de desenvolvimento sem gerar cobranças ou envios.
+**[Personalize e pague uma camisa no simulador](docs/pedidos.md).** Na [Aurora](http://aurora.localhost:5173/loja), escolha cor, tamanho e estampa. Experimente o cupom `TORCIDA10`, confira a entrega e acompanhe o recibo. Na [Maré](http://mare.localhost:5173/loja), compare as regras e o histórico. A confecção consulta as vendas e pode ajustar uma peça específica. O [fechamento diário](docs/financeiro.md#fechamento-do-dia) usa somente movimentos fictícios.
+
+**[Confira a compra simplificada em duas lojas](docs/compra.md).** A mesma camisa custa R$ 149,90 na Aurora e R$ 159,90 na Maré. Confirme um pedido em cada vitrine e volte para conferir os dois recibos. A simulação grava os pedidos no banco de desenvolvimento sem gerar cobranças ou envios.
 
 **[Edite a oferta pelo painel](docs/catalogo.md).** Salve um rascunho de nome e preço, compare com o que a torcida vê e decida quando publicar. O recibo de quem já comprou conserva os termos aceitos. Para [cadastrar a visitante](docs/catalogo.md#cadastrar-outra-camisa), escolha o código e a grade de tamanhos. As duas camisas podem ficar à venda juntas.
 
@@ -43,3 +45,11 @@ Na [fila de moderação](docs/interface.md#retenção-de-uma-camisa), o endereç
 No [painel da Maré a 320 px](web/e2e/visual.spec.ts-snapshots/leitura-linux.png), a mesma tipografia distingue o endereço da loja e a permissão de leitura. A pessoa pode voltar à vitrine ou encerrar a sessão pelo teclado. A área de edição só aparece depois da confirmação do acesso pela API.
 
 [Créditos de componentes](THIRD_PARTY.md)
+
+### Da estampa ao comprovante
+
+A cor do uniforme identifica a escolha enquanto a legenda confirma código, tamanho e estampa. A prévia mostra o nome e o número nas costas da camisa. O extrato usa a mesma tipografia da arquibancada e alinha os valores para a confecção conferir cada centavo. A [revisão de interface](docs/interface.md#entrega-03--venda-direta) reúne as versões estreitas e amplas, o uso do teclado e o comportamento com movimento reduzido.
+
+![Camisa azul da Aurora com a estampa ANA 10 e a grade de tamanhos](web/e2e/visual.spec.ts-snapshots/venda-direta-1440-linux.png)
+
+[Ver a estampa no celular](web/e2e/visual.spec.ts-snapshots/venda-direta-320-linux.png) · [Conferir o extrato da confecção](web/e2e/visual.spec.ts-snapshots/extrato-1440-linux.png)
