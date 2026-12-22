@@ -22,6 +22,7 @@ class Offer:
     name: str
     revision: int
     unit_cents: int
+    sizes: tuple[str, ...] = SIZES
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,4 +64,6 @@ def accept(
         or selection.revision != offer.revision
     ):
         raise OfferChanged
+    if selection.size not in offer.sizes:
+        raise InvalidSelection
     return Receipt(order_id, operation, selection, offer.name, offer.unit_cents, now)

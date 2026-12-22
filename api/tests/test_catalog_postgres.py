@@ -45,7 +45,8 @@ def read(client: TestClient, headers: Headers) -> Document:
     assert response.status_code == 200
     assert "no-store" in response.headers["cache-control"]
     state: Document = response.json()
-    assert set(state) == {"host", "sku", "revision", "published", "draft"}
+    assert set(state) == {"host", "sku", "revision", "published", "draft", "sizes"}
+    assert state["sizes"] == ["P", "M", "G", "GG"]
     assert state["host"] == client.base_url.host
     assert state["sku"] == "ORLA-27"
     return state

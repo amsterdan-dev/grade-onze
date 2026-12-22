@@ -18,6 +18,8 @@ def contract(app: FastAPI) -> dict[str, Any]:
                 "/api/store",
                 "/api/demo-purchases",
                 "/api/catalog",
+                "/api/catalog/items",
+                "/api/catalog/items/{sku}",
                 "/api/team-access",
                 "/api/team-roster",
                 "/api/team-challenges",

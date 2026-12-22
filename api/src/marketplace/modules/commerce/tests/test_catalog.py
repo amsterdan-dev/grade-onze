@@ -10,6 +10,7 @@ from marketplace.modules.commerce.domain.catalog import (
     Catalog,
     CatalogConflict,
     Change,
+    Create,
     Entry,
     InvalidCatalog,
     Record,
@@ -81,7 +82,13 @@ class Journal:
     def transaction(self, host: str, identity: Identity) -> Iterator[CatalogDesk]:
         yield CatalogDesk(self, self.actor)
 
-    def lock(self, actor: UUID) -> Catalog:
+    def page(self, actor: UUID, after: str | None, limit: int) -> list[Catalog]:
+        return [self.current]
+
+    def create(self, actor: UUID, operation: UUID, command: Create) -> Catalog:
+        return command.draft()
+
+    def lock(self, actor: UUID, sku: str | None = None) -> Catalog:
         self.locks += 1
         return self.current
 
@@ -108,3 +115,36 @@ def test_replay_checks_permission_and_exact_intent_before_the_current_revision()
     assert repo.locks == 4
     assert service.read(host, identity) == published
     assert len(repo.log) == 2
+
+
+def test_creation_starts_as_a_private_draft_and_keeps_the_size_run() -> None:
+    creation = Create("BRISA-27", shirt, ("GG", "P"))
+    assert creation.sizes == ("P", "GG")
+    draft = creation.draft()
+    assert draft == Catalog("BRISA-27", 1, None, shirt, ("P", "GG"))
+    live = draft.apply(Change("publish", 1, None))
+    assert live.sizes == live.apply(Change("withdraw", 2, None)).sizes == creation.sizes
+
+
+@pytest.mark.parametrize("sku", ["01", "B" * 49, "brisa", "-M-A", "AA-", "AB--CD", "ABC\n", "A/B"])
+def test_invalid_stock_codes(sku: str) -> None:
+    with pytest.raises(InvalidCatalog):
+        Create(sku, shirt, ("M",))
+
+
+@pytest.mark.parametrize("sizes", [(), ("M", "M"), ("P", "X")])
+def test_reject_ambiguous_or_unavailable_variants(sizes: tuple[str, ...]) -> None:
+    with pytest.raises(InvalidCatalog):
+        Create("BRISA-27", shirt, sizes)
+
+
+def test_same_revision_and_command_on_a_different_item_is_not_a_replay() -> None:
+    repo = Journal()
+    service = CatalogService(repo.transaction)
+    identity = Identity("local", "test")
+    key = uuid4()
+    command = Change("save", 3, next_shirt)
+    service.change("aurora.localhost", identity, key, command)
+    repo.current = Catalog("BRISA-27", 3, shirt, None)
+    with pytest.raises(CatalogConflict):
+        service.change("aurora.localhost", identity, key, command, sku="BRISA-27")

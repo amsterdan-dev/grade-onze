@@ -128,3 +128,13 @@ def test_racing_confirmation_wins_over_unpublishing_after_the_first_lookup() -> 
     db.offer.return_value = None
     assert service.place(host, identity, operation, selection) == winner
     db.save.assert_not_called()
+
+
+def test_a_valid_size_may_not_be_made_for_this_shirt() -> None:
+    offer = replace(item, sizes=("P", "G"))
+    with pytest.raises(InvalidSelection):
+        accept(offer, selection, operation, uuid4(), placed_at)
+    assert (
+        accept(offer, replace(selection, size="G"), operation, uuid4(), placed_at).selection.size
+        == "G"
+    )

@@ -25,6 +25,17 @@ def _buyer_errors() -> Iterator[None]:
         raise
 
 
+def _offer(row: RowMapping) -> Offer:
+    return Offer(
+        row["id"],
+        row["sku"],
+        row["name"],
+        row["revision"],
+        row["unit_cents"],
+        tuple(row["sizes"]),
+    )
+
+
 def _receipt(row: RowMapping) -> Receipt:
     selection = Selection(
         row["offer_id"], row["sku"], row["revision"], row["size"], row["quantity"]
@@ -39,13 +50,25 @@ class PurchaseRepository:
         self.db = db
         self.store_id = store_id
 
-    def offer(self) -> Offer | None:
-        row = self.db.execute(
-            text("SELECT * FROM demo_offer(:store)"), {"store": self.store_id}
-        ).one_or_none()
-        if row is None:
-            return None
-        return Offer(row.id, row.sku, row.name, row.revision, row.unit_cents)
+    def offer(self, offer_id: UUID | None = None) -> Offer | None:
+        if offer_id is None:
+            result = self.db.execute(
+                text("SELECT * FROM demo_offer(:store)"), {"store": self.store_id}
+            )
+        else:
+            result = self.db.execute(
+                text("SELECT * FROM demo_product(:store,:product)"),
+                {"store": self.store_id, "product": offer_id},
+            )
+        row = result.mappings().one_or_none()
+        return None if row is None else _offer(row)
+
+    def page(self, after: str | None, limit: int) -> list[Offer]:
+        result = self.db.execute(
+            text("SELECT * FROM demo_products(:store,:after,:limit)"),
+            {"store": self.store_id, "after": after, "limit": limit},
+        )
+        return [_offer(row) for row in result.mappings()]
 
     def authorize(self, actor: UUID) -> bool:
         allowed = self.db.scalar(

@@ -6,6 +6,7 @@ from typing import Protocol
 from uuid import UUID, uuid4
 
 from ..domain.purchase import Offer, OfferChanged, Receipt, Selection, accept
+from .page import PAGE_SIZE, Page, page
 
 
 class BuyerDenied(Exception):
@@ -23,7 +24,8 @@ class Identity:
 
 
 class Journal(Protocol):
-    def offer(self) -> Offer | None: ...
+    def offer(self, offer_id: UUID | None = None) -> Offer | None: ...
+    def page(self, after: str | None, limit: int) -> list[Offer]: ...
     def authorize(self, actor: UUID) -> bool: ...
     def find(self, actor: UUID, operation: UUID) -> Receipt | None: ...
     def save(self, actor: UUID, receipt: Receipt) -> Receipt: ...
@@ -52,6 +54,10 @@ class Purchases:
         with self.transaction(host, None) as checkout:
             return checkout.journal.offer() if enabled else None
 
+    def collection(self, host: str, after: str | None, *, enabled: bool) -> Page[Offer]:
+        with self.transaction(host, None) as checkout:
+            return page(checkout.journal.page(after, PAGE_SIZE + 1) if enabled else [])
+
     def history(self, host: str, identity: Identity) -> list[Receipt]:
         with self.transaction(host, identity) as checkout:
             return checkout.journal.history(checkout.buyer())
@@ -67,7 +73,11 @@ class Purchases:
             if receipt is None:
                 try:
                     order = accept(
-                        journal.offer(), selection, operation, uuid4(), datetime.now(UTC)
+                        journal.offer(selection.offer_id),
+                        selection,
+                        operation,
+                        uuid4(),
+                        datetime.now(UTC),
                     )
                 except OfferChanged:
                     # A parallel confirmation may have committed just before withdrawal.

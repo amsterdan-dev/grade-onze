@@ -7,7 +7,8 @@ from fastapi import APIRouter, FastAPI, Header, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..application.purchases import BuyerDenied, Identity, Purchases
-from ..domain.purchase import MAX_QUANTITY, SIZES, Receipt, Selection
+from ..domain.purchase import MAX_QUANTITY, Offer, Receipt, Selection
+from .catalog import StockCode
 
 
 class PurchasesClosed(Exception):
@@ -21,6 +22,22 @@ class PublicOffer(BaseModel):
     revision: int
     unit_cents: int
     sizes: list[str]
+
+    @classmethod
+    def from_offer(cls, offer: Offer) -> PublicOffer:
+        return cls(
+            id=offer.id,
+            sku=offer.sku,
+            name=offer.name,
+            revision=offer.revision,
+            unit_cents=offer.unit_cents,
+            sizes=list(offer.sizes),
+        )
+
+
+class CollectionPage(BaseModel):
+    items: list[PublicOffer]
+    next_after: str | None
 
 
 class DisplayOffer(BaseModel):
@@ -101,14 +118,19 @@ def install_purchases(
             return DisplayOffer(offer=None, purchases_enabled=enabled)
         return DisplayOffer(
             purchases_enabled=enabled,
-            offer=PublicOffer(
-                id=offer.id,
-                sku=offer.sku,
-                name=offer.name,
-                revision=offer.revision,
-                unit_cents=offer.unit_cents,
-                sizes=list(SIZES),
-            ),
+            offer=PublicOffer.from_offer(offer),
+        )
+
+    @router.get(
+        "/collection",
+        operation_id="readCollection",
+        responses={404: {"model": problem}, 422: {"model": problem}},
+    )
+    def collection(request: Request, after: StockCode | None = None) -> CollectionPage:
+        result = service.collection(host(request), after, enabled=enabled)
+        return CollectionPage(
+            items=[PublicOffer.from_offer(item) for item in result.items],
+            next_after=result.next_after,
         )
 
     @router.get("/demo-purchases", operation_id="readDemoPurchases", responses=errors)

@@ -165,6 +165,16 @@ def seed_catalog(db: Connection, hasher: PasswordHasher) -> None:
                 change_catalog(uuid,uuid,uuid,text,bigint,text,integer) TO grade_app
         """)
     )
+    if db.scalar(text("SELECT to_regprocedure('public.demo_product(uuid,uuid)') IS NOT NULL")):
+        db.execute(
+            text("""
+                GRANT EXECUTE ON FUNCTION demo_product(uuid,uuid),demo_products(uuid,text,integer),
+                    catalog_products(uuid,uuid,text,integer),lock_product(uuid,uuid,text),
+                    product_receipt(uuid,uuid,uuid),
+                    change_product(uuid,uuid,uuid,text,text,bigint,text,integer,text[])
+                TO grade_app
+            """)
+        )
 
 
 def seed() -> None:

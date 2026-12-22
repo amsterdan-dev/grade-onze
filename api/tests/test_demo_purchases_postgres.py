@@ -123,7 +123,9 @@ def test_parallel_retry_survives_loss_and_an_identical_key_in_another_store() ->
 
         # Unpublishing the offer cannot erase a committed purchase or change its price.
         with shop(first) as db:
-            db.execute(text("UPDATE demo_offers SET active=false,unit_cents=19990"))
+            db.execute(
+                text("UPDATE demo_offers SET active=false,unit_cents=19990 WHERE sku='ORLA-27'")
+            )
         try:
             assert one.get(display).json() == {"offer": None, "purchases_enabled": True}
             assert left in one.get(purchases, headers=a).json()["purchases"]
@@ -132,7 +134,9 @@ def test_parallel_retry_survives_loss_and_an_identical_key_in_another_store() ->
             assert one.post(purchases, json=item, headers=fresh).status_code == 409
         finally:
             with shop(first) as db:
-                db.execute(text("UPDATE demo_offers SET active=true,unit_cents=14990"))
+                db.execute(
+                    text("UPDATE demo_offers SET active=true,unit_cents=14990 WHERE sku='ORLA-27'")
+                )
         assert selection(one)["revision"] != item["revision"]
         assert one.post(purchases, json=item, headers=fresh).status_code == 409
 
