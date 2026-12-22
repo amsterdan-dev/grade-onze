@@ -245,3 +245,27 @@ def test_expired_last_attempt_cannot_block_another_store() -> None:
             db.scalar(text("SELECT state FROM platform_tasks WHERE id=:id"), {"id": first})
             == "held"
         )
+
+
+def test_role_return_does_not_authorize_an_old_export() -> None:
+    key = request_export()
+    lease = queue.claim()
+    assert lease is not None
+    assert lease.task == key
+    with schema.begin() as db:
+        context(db, aurora)
+        for can_edit in (False, True):
+            db.execute(
+                text("UPDATE members SET can_edit=:flag WHERE actor=:id"),
+                {"flag": can_edit, "id": actor},
+            )
+    Executor(worker).run(lease)
+    with schema.begin() as db:
+        context(db, aurora)
+        assert (
+            db.scalar(text("SELECT state FROM platform_tasks WHERE id=:id"), {"id": key})
+            == "revoked"
+        )
+        assert not db.scalar(
+            text("SELECT EXISTS(SELECT FROM store_exports WHERE task_id=:id)"), {"id": key}
+        )

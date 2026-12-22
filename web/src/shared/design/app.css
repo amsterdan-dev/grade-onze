@@ -190,6 +190,32 @@ li strong {
 .panel section {
   padding-top: 12px;
 }
+.panel[hidden] {
+  display: none;
+}
+.viewer-access {
+  max-width: 46ch;
+}
+.viewer-access h2,
+.viewer-access a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.viewer-access svg {
+  flex-shrink: 0;
+  color: var(--blue);
+}
+.viewer-access .actions {
+  margin-top: 28px;
+  gap: 24px;
+  align-items: center;
+}
+.viewer-access a {
+  gap: 6px;
+  color: var(--blue);
+  border-color: currentColor;
+}
 .panel label {
   display: grid;
   gap: 8px;

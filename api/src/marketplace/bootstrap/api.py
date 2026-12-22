@@ -19,7 +19,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.1.0")
+app = PlatformAPI(title="Grade Onze", version="0.2.0")
 install(app, Stores(Postgres(engine).transaction), local=os.getenv("ENVIRONMENT") == "development")
 
 

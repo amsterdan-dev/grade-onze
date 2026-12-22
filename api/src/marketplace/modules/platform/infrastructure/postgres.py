@@ -63,9 +63,9 @@ class StoreRepository:
     def verify(self, email: str, password: str) -> UUID:
         member = self.db.execute(
             text("""
-            SELECT actor,password_hash FROM members WHERE store_id=:id AND email=:email
+            SELECT actor,password_hash FROM login_candidate(:email)
         """),
-            {"id": self.id, "email": email},
+            {"email": email},
         ).one_or_none()
         try:
             self.pg.hasher.verify(member.password_hash if member else self.pg.fallback, password)
@@ -90,7 +90,7 @@ class StoreRepository:
         row = self.db.execute(
             text("""
             UPDATE sessions s SET last_seen=now() FROM members m
-            WHERE s.store_id=:id AND m.store_id=s.store_id AND s.actor=m.actor
+            WHERE s.store_id=:id AND m.store_id=s.store_id AND s.actor=m.actor AND m.active
               AND s.token=:token AND s.started>now()-interval '8 hours'
               AND s.last_seen>now()-interval '30 minutes'
             RETURNING s.actor,s.csrf,m.can_edit

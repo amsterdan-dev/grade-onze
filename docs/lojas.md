@@ -4,11 +4,12 @@ Um nome é público. O direito de mudá-lo pertence a quem tem vínculo ativo co
 
 ## Fluxo de edição
 
-O proxy local conserva o host original. A consulta a `active_hosts` resolve o endereço cadastrado antes de qualquer leitura privada. O host desconhecido ou suspenso retorna 404. O cliente não escolhe a loja no corpo. Os modelos de entrada recusam campos extras.
+O proxy local conserva o host original. A função `resolve_active_host` resolve o endereço cadastrado antes de qualquer leitura privada. O host desconhecido ou suspenso retorna 404. O cliente não escolhe a loja no corpo. Os modelos de entrada recusam campos extras.
 
 | Operação no [contrato](../contracts/openapi.json) | Resultado |
 | --- | --- |
 | `GET /api/storefront` | Nome público da loja ativa |
+| `GET /api/session` | Exige sessão vigente. Informa host, papel sobre o perfil e CSRF para sair ou editar |
 | `POST /api/session` | Origem exata, credenciais, rotação do identificador opaco e token CSRF |
 | `GET /api/store` | Exige permissão. Retorna nome, revisão, `ETag` e `X-CSRF-Token` |
 | `PATCH /api/store` | Origem, sessão, CSRF, `Idempotency-Key` UUID, `If-Match` e nome. Devolve nova revisão e etiqueta |
@@ -49,3 +50,31 @@ O [teste do contrato](../api/tests/test_contract.py) encontrou `If-Match` opcion
 ## Limites desta entrega
 
 Este é o primeiro fluxo da plataforma. Conferir antes do piloto a revogação em mudanças de privilégio, recuperação de conta, limites contra abuso, política de retenção dos recibos, registros de auditoria e falhas de conexão durante o commit. O ensaio atual simula a perda de uma resposta já confirmada. A integração com o cliente TypeScript exercita as seis precondições, repetição, divergência de chave e conflito de revisão em [Playwright](../web/e2e/storefront.spec.ts).
+
+## O mesmo cadastro em duas lojas
+
+O cenário usa Lia, editora da Aurora e leitora da Maré. Para repetir localmente, use `./dev up` e siga o [guia de desenvolvimento](desenvolvimento.md) para entrar. Mantenha as credenciais no ambiente local.
+
+1. Entre em [Aurora](http://aurora.localhost:5173/painel) e comece a editar o nome, sem salvar.
+2. Acesse [Maré](http://mare.localhost:5173/painel) pelo navegador. O novo host exige autenticação quando ainda não existe sessão nele. Nenhuma credencial acompanha a URL.
+3. Entre com a mesma pessoa. A tela **Somente leitura** permite ir à vitrine e sair. O painel dispensa a requisição de configurações de edição. Uma chamada direta à operação restrita recebe 403.
+4. Saia da Maré e volte pelo navegador. A sessão de Aurora permanece válida e a tela consulta outra vez o nome publicado. O rascunho e a permissão da outra loja não são reaproveitados.
+
+O contrato 0.2.0 acrescenta uma leitura privada, sem identificador de conta, e-mail, lista de empresas ou credencial de autenticação. O cliente Orval recebe a consulta pelo OpenAPI. A tela privada aguarda a sessão da própria origem e exige o mesmo CSRF ao ler as configurações. Em caso de divergência, interrompe a apresentação. Os papéis `viewer` e `editor` descrevem somente o perfil da loja, sem conceder permissão de gestão de equipe ou moderação.
+
+### Revogação
+
+- A sessão pertence ao par loja e pessoa. Uma mudança efetiva de papel, estado, e-mail ou credencial incrementa a revisão de acesso e revoga as sessões daquele vínculo na mesma transação. Exigir nova autenticação mesmo quando uma permissão retorna. Edições do nome público têm uma revisão independente.
+- A autenticação bloqueia o vínculo para leitura até a abertura da sessão. A política de linha exclui os vínculos inativos do papel da aplicação. O banco proíbe um vínculo inativo com permissão de edição.
+- A [exportação](tarefas.md) guarda a revisão de acesso na solicitação. A emissão confere o vínculo durante a transação que grava o documento. Retirar e conceder a mesma função não recupera uma autorização antiga.
+- Uma troca de sessão em outra aba cancela as consultas privadas, descarta o formulário e desvincula o retorno de edições antigas. Ao restaurar um documento congelado pelo navegador, o painel fica oculto até a nova carga. O servidor sempre confere o acesso. Nenhuma sessão vai para o HTML público.
+
+### Migração e retorno
+
+`0004_membership` começa com os vínculos existentes ativos e a revisão 1. A migração retém exportações inacabadas sem prova da revisão de origem. Antes de atualizar, drenar os trabalhadores e manter as mudanças de vínculo fechadas até a nova versão atender. Conferir as tarefas retidas sem liberar documentos automaticamente.
+
+A API anterior não usa a nova consulta de sessão. Para voltar, retirar a web nova junto com a API e conservar as políticas, os vínculos e as revogações no banco. Manter alterações de acesso e exportações sob contenção até validar a combinação de versões. Não reativar sessões antigas. A recuperação do banco continua revogando as sessões restauradas.
+
+### Como reproduzir
+
+`./dev integration` cobre a promoção, a retirada, a reativação, a expiração absoluta e por inatividade, a sessão de outra loja, o CSRF incorreto e a exportação antiga. `./dev contract-ci` compara o OpenAPI com a base, gera o cliente em pasta temporária e tipa as chamadas. `./dev ui-check` exercita a navegação entre os dois subdomínios e o retorno atrasado de uma edição em outra sessão.

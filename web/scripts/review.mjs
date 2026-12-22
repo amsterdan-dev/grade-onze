@@ -8,11 +8,19 @@ const folder = await mkdtemp(join(tmpdir(), "grade-review-"));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  for (const [name, path, selector] of [
-    ["vitrine", "/", "figure"],
-    ["entrada", "/painel", "form"],
+  for (const [name, path, selector, store] of [
+    ["vitrine", "/", "figure", "aurora"],
+    ["entrada", "/painel", "form", "aurora"],
+    ["leitura", "/painel", ".viewer-access", "mare"],
   ]) {
-    await page.goto("http://aurora.localhost:5173" + path);
+    await page.goto("http://" + store + ".localhost:5173" + path);
+    if (store === "mare") {
+      const password = process.env.DEMO_PASSWORD;
+      if (!password) throw new Error("Falta a senha descartável do teste");
+      await page.getByLabel("E-mail").fill("lia@example.test");
+      await page.getByLabel("Senha").fill(password);
+      await page.getByRole("button", { name: "Entrar na loja" }).click();
+    }
     await page.locator(selector).waitFor({ timeout: 10000 });
     const html = await page.evaluate(() => {
       const css = Array.from(document.styleSheets, (s) =>

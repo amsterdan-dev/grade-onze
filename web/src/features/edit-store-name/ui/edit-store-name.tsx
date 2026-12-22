@@ -1,12 +1,14 @@
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { ViewerAccess } from "./viewer-access";
 import { Button } from "@/shared/ui/button";
 import { ApiError } from "@/api/transport";
 import { scoped } from "@/api/scope";
 import { settings, startSession, endSession, useEditStoreName } from "../api/settings";
 
 export function EditStoreName({ host }: { host: string }) {
+  const panel = useRef<HTMLElement>(null);
   const cache = useQueryClient();
   const state = useQuery(settings(host));
   const update = useEditStoreName<Error>();
@@ -17,9 +19,13 @@ export function EditStoreName({ host }: { host: string }) {
   const pending = useRef<{ name: string; key: string; tag: string } | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
-  const current = state.data;
+  const access = state.data;
+  const current = access?.role === "editor" ? access : undefined;
+  const generation = useRef(0);
 
   async function clearPrivate() {
+    generation.current += 1;
+    setBusy(false);
     const queryKey = scoped(host, "private", []);
     await cache.cancelQueries({ queryKey });
     update.reset();
@@ -40,14 +46,29 @@ export function EditStoreName({ host }: { host: string }) {
     const session = new BroadcastChannel("grade-store-session");
     channel.current = session;
     session.onmessage = () => void onSessionChanged();
+    function leave() {
+      // A browser may freeze the entire document for Back/Forward navigation.
+      if (panel.current) panel.current.hidden = true;
+      generation.current += 1;
+      void cache.cancelQueries({ queryKey: scoped(host, "private", []) });
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", restore);
     return () => {
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", restore);
+      generation.current += 1;
       session.close();
       channel.current = null;
     };
-  }, []);
+  }, [cache, host]);
 
   async function login(form: HTMLFormElement) {
     if (busy) return;
+    const turn = generation.current;
     setBusy(true);
     const data = new FormData(form);
     try {
@@ -56,34 +77,39 @@ export function EditStoreName({ host }: { host: string }) {
       if (typeof email !== "string" || typeof password !== "string")
         throw new Error("Informe e-mail e senha");
       await startSession({ email, password });
+      if (turn !== generation.current) return;
       channel.current?.postMessage("changed");
       form.reset();
       setNotice("");
       await state.refetch();
     } catch (error) {
+      if (turn !== generation.current) return;
       setNotice(
         error instanceof ApiError && error.status === 401
           ? "Confira seu e-mail e sua senha."
           : "Não foi possível entrar. Tente novamente.",
       );
     } finally {
-      setBusy(false);
+      if (turn === generation.current) setBusy(false);
     }
   }
 
   async function logout() {
-    if (!current || busy) return;
+    if (!access || busy) return;
+    const turn = generation.current;
     setBusy(true);
     try {
-      await endSession({ "x-csrf-token": current.csrf });
+      await endSession({ "x-csrf-token": access.csrf });
+      if (turn !== generation.current) return;
       channel.current?.postMessage("changed");
       setNotice("Sessão encerrada.");
       await clearPrivate();
     } catch (error) {
+      if (turn !== generation.current) return;
       if (error instanceof ApiError && error.status === 401) await clearPrivate();
       setNotice("Confira a sessão antes de sair.");
     } finally {
-      setBusy(false);
+      if (turn === generation.current) setBusy(false);
     }
   }
 
@@ -91,6 +117,7 @@ export function EditStoreName({ host }: { host: string }) {
     if (!current || busy || draft === undefined || conflict) return;
     const intent = pending.current ?? { key: crypto.randomUUID(), name: draft, tag: current.tag };
     pending.current = intent;
+    const turn = generation.current;
     setBusy(true);
     try {
       await update.mutateAsync({
@@ -101,16 +128,20 @@ export function EditStoreName({ host }: { host: string }) {
           "idempotency-key": intent.key,
         },
       });
+      if (turn !== generation.current) return;
       pending.current = undefined;
       setDraft(undefined);
       const fresh = await state.refetch();
+      if (turn !== generation.current) return;
       await cache.invalidateQueries({ queryKey: scoped(host, "public", []) });
+      if (turn !== generation.current) return;
       setNotice(
         fresh.isSuccess
           ? "Alteração confirmada."
           : "Alteração confirmada. Recarregue para ver a versão atual.",
       );
     } catch (error) {
+      if (turn !== generation.current) return;
       if (error instanceof ApiError && error.status < 500) {
         pending.current = undefined;
         if (error.status === 412 || error.status === 409) {
@@ -133,14 +164,14 @@ export function EditStoreName({ host }: { host: string }) {
         );
       }
     } finally {
-      setBusy(false);
+      if (turn === generation.current) setBusy(false);
     }
   }
 
   const forbidden = state.error instanceof ApiError && state.error.status === 403;
   const needsLogin = forbidden || (state.error instanceof ApiError && state.error.status === 401);
   return (
-    <main className="panel">
+    <main className="panel" ref={panel}>
       <aside>
         <p>{host}</p>
         <h1>
@@ -176,6 +207,8 @@ export function EditStoreName({ host }: { host: string }) {
               {busy ? "Entrando…" : "Entrar na loja"}
             </Button>
           </form>
+        ) : state.isSuccess && access?.role === "viewer" ? (
+          <ViewerAccess busy={busy} logout={() => void logout()} />
         ) : state.isError || !current ? (
           <div>
             <h2>Painel indisponível</h2>
