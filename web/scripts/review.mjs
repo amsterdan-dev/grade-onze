@@ -1,3 +1,5 @@
+import { showStatement } from "../e2e/order-view.mjs";
+import { showShop } from "../e2e/shop-view.mjs";
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
 import { showConfirmation, showListingQueue, showHold } from "../e2e/moderation-view.mjs";
 import { chromium } from "playwright";
@@ -32,6 +34,10 @@ try {
     ["retencao", "/moderacao", ".listing-dialog", "central"],
     ["retida", "/painel", ".catalog-held", "aurora"],
     ["visitante", "/", ".visitor", "aurora"],
+    ["venda", "/loja", ".shop-selection", "aurora"],
+    ["estampa", "/loja", ".shop-selection", "mare"],
+    ["pedido", "/loja", ".sale-ticket", "aurora"],
+    ["extrato", "/loja", ".sale-ticket", "aurora"],
   ]) {
     if (name === "suspensao") await showConfirmation(page);
     else if (name === "catalogo") await openCatalog(page);
@@ -39,6 +45,10 @@ try {
     else if (name === "retencao") await showHold(page);
     else if (name === "retida") await openCatalog(page, true);
     else if (name === "visitante") await showVisitor(page, "ENSAIO-27");
+    else if (name === "venda") await showShop(page, "aurora.localhost", 1440);
+    else if (name === "estampa") await showShop(page, "mare.localhost", 320);
+    else if (name === "pedido") await showStatement(page, 320);
+    else if (name === "extrato") await showStatement(page, 1440);
     else if (name === "nova-camisa") await createShirt(page);
     else if (name === "publicacao") await reviewOffer(page);
     else await page.goto("http://" + store + ".localhost:5173" + path);

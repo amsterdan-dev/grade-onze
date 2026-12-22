@@ -1,3 +1,5 @@
+import { showStatement } from "./order-view.mjs";
+import { showShop } from "./shop-view.mjs";
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "./catalog-view.mjs";
 import { showConfirmation, showListingQueue, showHold } from "./moderation-view.mjs";
 import { test, expect } from "@playwright/test";
@@ -277,5 +279,30 @@ for (const preference of ["no-preference", "reduce"] as const) {
     await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
     await expect(dialog.locator("form")).toHaveCSS("transform", "none");
     expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+}
+
+for (const width of [320, 1440]) {
+  test("venda direta e estampa em " + width + " px", async ({ page }) => {
+    await showShop(page, width === 320 ? "mare.localhost" : "aurora.localhost", width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page).toHaveScreenshot("venda-direta-" + width + ".png", {
+      fullPage: true,
+      animations: "disabled",
+      maxDiffPixelRatio: 0.002,
+    });
+  });
+  test("extrato da venda direta em " + width + " px", async ({ page }) => {
+    await showStatement(page, width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page).toHaveScreenshot("extrato-" + width + ".png", {
+      fullPage: true,
+      animations: "disabled",
+      maxDiffPixelRatio: 0.002,
+    });
   });
 }

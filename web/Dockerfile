@@ -17,7 +17,9 @@ CMD ["vp","dev","--host","0.0.0.0"]
 
 FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS browser
 WORKDIR /app/web
-COPY --from=dev --chown=pwuser:pwuser /app/web ./
+# Source changes should not copy the entire Playwright dependency tree again.
+COPY --from=deps --chown=pwuser:pwuser /app/web/node_modules ./node_modules
+COPY --chown=pwuser:pwuser web/ ./
 USER pwuser
 ENV PATH="/app/web/node_modules/.bin:$PATH"
 CMD ["playwright","test"]
