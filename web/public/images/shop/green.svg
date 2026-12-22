@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 640" width="620" height="640">
+  <defs>
+    <path id="cut" d="M233 37Q309 60 387 37L496 82Q519 90 530 115L601 261 504 316 473 266 481 581Q310 621 139 581L147 266 116 316 19 261 90 115Q101 90 124 82Z"/>
+    <clipPath id="panel"><use href="#cut"/></clipPath>
+    <linearGradient id="fabric">
+      <stop stop-color="#045346"/>
+      <stop offset=".18" stop-color="#056955"/>
+      <stop offset=".24" stop-color="#042e30"/>
+      <stop offset=".33" stop-color="#045346"/>
+      <stop offset=".54" stop-color="#056955"/>
+      <stop offset=".72" stop-color="#045346"/>
+      <stop offset=".76" stop-color="#042e30"/>
+      <stop offset=".825" stop-color="#045346"/>
+      <stop offset=".95" stop-color="#056955"/>
+      <stop offset="1" stop-color="#042e30"/>
+    </linearGradient>
+    <linearGradient id="sleeve" x2=".65" y2="1">
+      <stop stop-color="#056955"/>
+      <stop offset=".48" stop-color="#045346"/>
+      <stop offset="1" stop-color="#042e30"/>
+    </linearGradient>
+    <pattern id="orla" width="127" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+      <path fill="none" stroke="#a9e3c8" stroke-width="3" d="M-6 29Q23 9 61 28T130 26M-6 43Q23 23 61 42T130 40M-6 48Q23 28 61 47T130 45"/>
+    </pattern>
+    <pattern id="knit" width="5" height="4" patternUnits="userSpaceOnUse">
+      <path stroke="#a9e3c8" stroke-width=".85" fill="none" d="m0 0 2.5 2.25L5 0"/>
+      <circle cx="2.5" cy="2.4" r=".72" fill="#042e30"/>
+    </pattern>
+    <g id="arm">
+      <path d="M126 80Q172 162 146 267L111 325 7 262 84 106Z" fill="url(#sleeve)"/>
+      <path d="M123 82Q176 160 146 266L165 300Q183 277 210 250Q155 258 158 222Q168 125 128 83Z" fill="#042e30" opacity=".32"/>
+      <path d="M125 80Q173 170 146 267" fill="none" stroke="#042e30" stroke-width="3"/>
+      <path d="M131 80Q178 169 151 270" stroke-dasharray="3 2" fill="none" stroke="#a9e3c8" opacity=".38"/>
+      <path d="M116 319 15 261 25 241 127 301Z" fill="#fff1d5"/>
+      <path d="m28 235 103 60" stroke="#fff1d5" stroke-width="4"/>
+      <path d="M140 587 147 266 Q166 461 182 594" fill="#042e30" opacity=".45"/>
+      <path d="M145 586Q166 437 148 275" fill="none" stroke="#a9e3c8" opacity=".23"/>
+    </g>
+  </defs>
+  <use href="#cut" fill="url(#fabric)"/>
+  <g clip-path="url(#panel)">
+    <path d="M105 76 235 28H385L515 76Q306 211 105 76" fill="#042e30" opacity=".15"/>
+    <rect width="620" height="640" fill="url(#orla)" opacity=".115"/>
+    <use href="#arm"/>
+    <use href="#arm" transform="translate(620) scale(-1 1)"/>
+    <path d="M90 93 231 33M530 93 389 33" fill="none" stroke="#fff1d5" stroke-width="17"/>
+    <path d="M90 111 231 51M530 111 389 51" fill="none" stroke="#fff1d5" stroke-width="4"/>
+    <path d="M126 561Q310 605 494 561M126 568Q310 612 494 568" stroke="#042e30" stroke-width="2.5" opacity=".68" fill="none"/>
+    <path d="M126 570Q310 614 494 570" stroke="#a9e3c8" stroke-dasharray="3 2" opacity=".40" fill="none"/>
+    <path d="M196 35Q310 142 424 35L390 5H230Z" fill="#042e30" opacity=".55"/>
+    <path d="M202 30Q310 141 418 30L389 1H231Z" fill="#fff1d5"/>
+    <path d="M211 27Q310 117 409 27" fill="none" stroke="#042e30" stroke-width="13"/>
+    <rect width="620" height="640" fill="url(#knit)" opacity=".18"/>
+    <g transform="translate(286 102)">
+      <path d="M2 0H46V27Q43 35 24 42Q5 35 2 27Z" stroke="#fff1d5" stroke-width="3" fill="#0d2350"/>
+      <path fill="#ff815b" d="M13 21a11 11 0 0 1 22 0Z"/>
+      <path d="M24 4V8M13 7 16 11M35 7 32 11M7 14 11 16M41 14 37 16" stroke="#ff815b" stroke-width="2"/>
+      <path d="M6 25q4-4 9 0t9 0 9 0 9 0M9 30q3-3 7 0t8 0 8 0 8 0" fill="none" stroke="#fff1d5" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(396 536) rotate(-7)">
+      <rect width="44" height="26" fill="#0c1b34" stroke="#fff1d5" stroke-width="1.5"/>
+      <path d="M17 4H23L16 22H10ZM26 4H32L25 22H19Z" fill="#ff815b"/>
+    </g>
+    <path fill="#fff1d5" opacity=".17" d="M176 486Q215 531 348 535Q205 544 176 486M471 360Q437 422 365 461Q436 431 471 360"/>
+  </g>
+</svg>
