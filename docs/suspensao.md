@@ -13,7 +13,7 @@ O cadastro de hosts decide se uma loja pode atender. A suspensão de Aurora fech
 
 **O que já é executável.** A API resolve o host ativo sob bloqueio compartilhado até o fim da transação. Uma suspensão concluída antes da consulta resulta em 404 para a vitrine, o login, a edição e a leitura privada. A resposta mantém `private, no-store`. Uma operação que já detém o bloqueio conclui antes da suspensão. A alteração para inativa exige uma causa válida e revoga as sessões da loja no mesmo commit. Se a alteração falhar, a revogação também é desfeita. Um cadastro que ainda não foi ativado pode existir sem causa de suspensão.
 
-`grade_app` não acessa diretamente a tabela de hosts ou o motivo. O teste aplica a mudança com a credencial isolada da montagem da base. A interface de moderação terá autorização própria e exigirá confirmação do identificador, nome, subdomínio e revisão. Nunca entregar essa credencial à API. A função de resolução de host devolve somente o identificador ativo.
+`grade_app` não acessa diretamente a tabela de hosts ou o motivo. A central usa autorização própria e confirma o identificador, o nome, o subdomínio, a revisão e o motivo. O ensaio de baixo nível usa a credencial da montagem da base para simular a reabertura. Essa credencial fica fora da API. A função de resolução de host devolve somente o identificador ativo.
 
 **Entregas seguintes.** A retirada de listagens e prévias acompanha o catálogo na 02. A recusa de pedidos e a conciliação entram na 03. Na 06, o canal central terá sessão do próprio host, autorização por loja, pedido e titular, e registro de acesso por caso. A prova usa o pedido 42 em duas lojas da mesma titular e uma conta sem relação com a compra. Só a ocorrência da loja suspensa pode ser alterada.
 
@@ -39,3 +39,19 @@ Retomar uma venda interrompida por incidente exige liberação do responsável e
 - `./dev restore-test` adiciona a [prova de migração sob disputa](entrega.md#i7--migração-sob-disputa) e a recuperação da cópia com WAL.
 
 A decisão segue os controles de [autorização por requisição](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) e [contexto de cada loja](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html).
+
+## Moderação na central
+
+Use uma cópia de desenvolvimento com dados descartáveis. O ensaio altera de fato uma loja local. Quem quiser repetir o exercício sem mudar a própria base pode executar `./dev ui-check`. O banco desse comando é isolado e temporário.
+
+1. Execute `./dev up` e abra [a área da operadora](http://central.localhost:5173/moderacao). O endereço é exclusivo da central. Use `operadora@example.test` e a senha local `MODERATOR_PASSWORD` do `.env`. Não compartilhe o arquivo nem registre os valores em capturas.
+2. Use a chave de acesso num navegador compatível com WebAuthn. No primeiro acesso, cadastre uma chave de teste. O cadastro termina sem abrir a lista. Use a chave novamente para consultar as lojas autorizadas.
+3. Encontre **Campo FC** em `campo.localhost` e `campo-sul.localhost`. Antes de agir, confira o endereço e a revisão. Abra o diálogo pelo teclado, confira as consequências e cancele. O foco volta ao comando da mesma loja. As duas vitrines devem continuar disponíveis.
+4. Confira o endereço outra vez, escolha o motivo e confirme com a chave. A vitrine indicada deve sair do ar. As sessões daquela loja ficam inválidas. A outra Campo FC continua aberta com suas sessões. Se perder a resposta, consulte a fila antes de tomar outra decisão. A interface não repete a suspensão.
+5. Saia da central. A sessão dura no máximo 15 minutos. Subir o ambiente novamente preserva a chave e a suspensão. Não há botão de reabertura nem recuperação da chave neste laboratório.
+
+### O que resiste à disputa
+
+O [teste com PostgreSQL](../api/src/marketplace/modules/platform/tests/test_moderation_postgres.py) muda a revisão, suspende e reabre a loja e retira o escopo da operadora durante a decisão. Também testa o intervalo entre a consulta e a emissão do desafio. Em cada caso a confirmação antiga deve falhar. Duas confirmações válidas concorrentes só podem produzir um recibo. A recuperação pela cópia base e pelo WAL mantém esse recibo, a suspensão e a loja vizinha ativa. O ensaio apaga as sessões da central e o desafio que ainda aguardava resposta.
+
+A conta é fictícia e exclusiva da instalação local. A [decisão 030](decisoes.md#adr-030--moderação-por-loja-e-por-decisão) descreve os requisitos que ainda impedem o uso por pessoas reais.

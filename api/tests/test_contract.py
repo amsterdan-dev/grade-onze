@@ -131,3 +131,29 @@ def test_each_team_decision_needs_its_own_proof_and_explicit_target() -> None:
     assert set(schemas["TeamChangeRequest"]["required"]) == {"password", "intent"}
     assert schemas["TeamChangeRequest"]["properties"]["password"]["writeOnly"]
     assert set(schemas["TeamChangeReceipt"]["properties"]) == {"reference", "access"}
+
+
+def test_moderation_requires_a_separate_session_and_an_unambiguous_target() -> None:
+    spec = app.openapi()
+    session = spec["paths"]["/api/moderation-session"]
+    assert "security" not in session["post"]
+    assert session["post"]["operationId"] == "startModerationSession"
+    scheme = spec["components"]["securitySchemes"]["ModeratorSession"]
+    assert scheme == {"name": "__Host-grade-moderation", "type": "apiKey", "in": "cookie"}
+    for op, name in [
+        (session["delete"], "endModerationSession"),
+        (spec["paths"]["/api/moderation-challenges"]["post"], "beginModerationCheck"),
+        (spec["paths"]["/api/moderation-reviews"]["post"], "completeModerationCheck"),
+    ]:
+        assert op["operationId"] == name
+        assert op["security"] == [{"ModeratorSession": []}]
+        assert any(h["name"].lower() == "x-csrf-token" and h["required"] for h in op["parameters"])
+        for status in ("401", "403", "404", "422"):
+            assert "application/problem+json" in op["responses"][status]["content"]
+    models = spec["components"]["schemas"]
+    assert set(models["ReviewTarget"]["required"]) == {"id", "name", "host", "revision"}
+    assert set(models["SuspensionRequest"]["required"]) == {"target", "reason"}
+    assert models["ModerationAnswer"]["properties"]["credential"]["writeOnly"]
+    for name in ("SuspensionRequest", "ReviewTarget", "ModerationAnswer", "ModerationCheck"):
+        assert models[name]["additionalProperties"] is False
+    assert set(models["ModerationReview"]["properties"]) == {"stores", "status", "receipt"}

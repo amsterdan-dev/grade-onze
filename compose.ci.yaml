@@ -6,10 +6,11 @@ x-runner: &runner
   environment: &app-env
     DB_PASSWORD: ${TEST_APP:?}
     DEMO_PASSWORD: ${TEST_DEMO:?}
+    MODERATOR_PASSWORD: ${TEST_MODERATOR:?}
     DISPATCH_PASSWORD: ${TEST_DISPATCH:?}
     WORKER_PASSWORD: ${TEST_WORKER:?}
     REVIEW_PASSWORD: ${TEST_REVIEW:?}
-    STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campeiras.localhost
+    STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campeiras.localhost,campo.localhost,campo-sul.localhost
     MARKETPLACE_HOST: central.localhost
     ENVIRONMENT: test
   depends_on:
@@ -96,6 +97,8 @@ services:
     # Chromium and the Playwright Node client share this network namespace.
     extra_hosts:
       - "aurora.localhost=127.0.0.1"
+      - "campo.localhost=127.0.0.1"
+      - "campo-sul.localhost=127.0.0.1"
       - "aurora-norte.localhost=127.0.0.1"
       - "uniao-vale.localhost=127.0.0.1"
       - "campeiras.localhost=127.0.0.1"
@@ -108,7 +111,7 @@ services:
       target: dev
     environment:
       MARKETPLACE_HOST: central.localhost
-      STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campeiras.localhost
+      STORE_HOSTS: aurora.localhost,mare.localhost,aurora-norte.localhost,uniao-vale.localhost,campeiras.localhost,campo.localhost,campo-sul.localhost
     depends_on:
       mailpit:
         condition: service_healthy
@@ -128,4 +131,5 @@ services:
       target: browser
     environment:
       DEMO_PASSWORD: ${TEST_DEMO:?}
+      MODERATOR_PASSWORD: ${TEST_MODERATOR:?}
     shm_size: 512mb

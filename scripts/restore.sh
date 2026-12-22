@@ -8,7 +8,20 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 11
+test "$(source_sql 'SELECT count(*) FROM stores')" = 13
+decision="SELECT count(*) FROM moderation_receipts r
+    JOIN store_hosts h USING (store_id)
+    JOIN moderators m ON m.actor=r.actor
+    JOIN stores s ON s.store_id=r.store_id
+    WHERE h.host='campo.localhost' AND NOT h.active AND r.host=h.host
+        AND r.name=s.name AND r.revision=s.revision AND r.reason='commercial'
+        AND h.suspension_reason=r.reason AND m.credential IS NOT NULL"
+pending_review="SELECT count(*) FROM moderation_trials t
+    JOIN store_hosts h USING (store_id)
+    WHERE h.host='campo-sul.localhost' AND h.active AND t.reason='security'
+        AND t.challenge IS NOT NULL"
+test "$(source_sql "$decision")" = 1
+test "$(source_sql "$pending_review")" = 1
 panel="SELECT count(*) FROM team_changes c
     JOIN store_hosts h USING(store_id)
     JOIN members m ON m.store_id=c.store_id AND m.actor=c.member_id
@@ -115,7 +128,10 @@ test "$(restored "$trial")" = 2
 test "$(restored "$transfer")" = 1
 pending_recovery="SELECT count(*) FROM password_recoveries WHERE proof IS NOT NULL"
 test "$(restored "$pending_recovery")" = 1
+test "$(restored "$decision")" = 1
+test "$(restored "$pending_review")" = 1
 restored "BEGIN;
+    DELETE FROM moderation_sessions;
     UPDATE password_recoveries SET proof=NULL,closed_at=clock_timestamp(),reason='restored'
         WHERE proof IS NOT NULL;
     UPDATE team_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
@@ -125,6 +141,11 @@ restored "BEGIN;
     UPDATE owner_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
     COMMIT"
+test "$(restored 'SELECT count(*) FROM moderation_sessions')" = 0
+test "$(restored 'SELECT count(*) FROM moderation_trials')" = 0
+test "$(restored "$decision")" = 1
+test "$(restored "SELECT count(*) FROM store_hosts WHERE host='campo-sul.localhost' AND active")" = 1
+echo "Suspensão e recibo preservados. Sessões e confirmações da central invalidadas."
 test "$(restored "$pending_recovery")" = 0
 test "$(restored "SELECT count(*) FROM password_recoveries WHERE reason='consumed'")" = 1
 test "$(restored "SELECT count(*) FROM password_recoveries WHERE reason='restored'")" = 1
@@ -147,4 +168,4 @@ test "$(restored "$panel")" = 1
 test "$(restored 'SELECT count(*) FROM team_previews')" = 0
 echo "Decisão do painel preservada e transferência pendente descartada."
 echo "Desafio invalidado com a sessão e contador da chave preservado."
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 11 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 13 lojas e $receipts recibos. Sessões revogadas."

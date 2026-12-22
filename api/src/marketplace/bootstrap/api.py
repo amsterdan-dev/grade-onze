@@ -6,12 +6,14 @@ from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
 from marketplace.modules.platform.application.enrollment import Enrollment
+from marketplace.modules.platform.application.moderation import Moderation
 from marketplace.modules.platform.application.recovery import Recoveries
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
 from marketplace.modules.platform.application.team_keys import TeamKeys
 from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
+from marketplace.modules.platform.infrastructure.moderation import ModerationJournal
 from marketplace.modules.platform.infrastructure.passkeys import Passkeys
 from marketplace.modules.platform.infrastructure.postgres import Postgres
 from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
@@ -19,6 +21,7 @@ from marketplace.modules.platform.infrastructure.sellers import SellerApplicatio
 from marketplace.modules.platform.infrastructure.team_keys import TeamKeyJournal
 from marketplace.modules.platform.presentation.enrollment import install_enrollment
 from marketplace.modules.platform.presentation.http import contract, install
+from marketplace.modules.platform.presentation.moderation import install_moderation
 from marketplace.modules.platform.presentation.recovery import install_recovery
 from marketplace.modules.platform.presentation.sellers import install_sellers
 from marketplace.modules.platform.presentation.team_keys import install_team_keys
@@ -33,7 +36,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.9.0")
+app = PlatformAPI(title="Grade Onze", version="0.10.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
@@ -47,6 +50,12 @@ install_enrollment(
 )
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
+install_moderation(
+    app,
+    Moderation(ModerationJournal(engine).transaction, Passkeys("Moderação")),
+    local=local,
+    enabled=testing and central == "central.localhost",
+)
 team_journal = TeamKeyJournal(postgres)
 install_team_keys(
     app,

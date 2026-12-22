@@ -1,3 +1,4 @@
+import { showConfirmation } from "./moderation-view.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
@@ -120,4 +121,35 @@ test("a titular confirma a identidade na loja certa", async ({ page }) => {
     animations: "disabled",
     maxDiffPixelRatio: 0.002,
   });
+});
+
+test("a moderação distingue as homônimas no diálogo a 320 px", async ({ page }) => {
+  const dialog = await showConfirmation(page);
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("moderacao-suspensao-320.png", {
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+
+  // A delayed reply may have committed. Escape must not imply a rollback.
+  const delayed = Promise.withResolvers<void>();
+  await page.route("**/api/moderation-reviews", async (route) => {
+    await delayed.promise;
+    await route.abort();
+  });
+  await dialog.getByRole("radio", { name: "Segurança" }).check();
+  try {
+    await Promise.all([
+      page.waitForRequest("**/api/moderation-reviews"),
+      dialog.getByRole("button", { name: "Confirmar suspensão" }).click(),
+    ]);
+    await expect(dialog.getByRole("button", { name: "Interromper espera" })).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("Consulte a fila");
+    await expect(page.getByRole("heading", { name: "Confirme sua identidade" })).toBeFocused();
+  } finally {
+    delayed.resolve();
+  }
 });

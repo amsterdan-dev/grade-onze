@@ -53,7 +53,7 @@ function Layout() {
             </Link>
             <nav aria-label="Principal">
               {isCentral(host) ? (
-                <a href="#cadastro">Cadastro de vendedor</a>
+                <a href="/#cadastro">Cadastro de vendedor</a>
               ) : (
                 <>
                   <Link to="/" activeOptions={{ exact: true }}>

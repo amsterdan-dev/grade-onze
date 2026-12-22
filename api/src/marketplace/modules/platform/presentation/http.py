@@ -254,7 +254,8 @@ def contract(app: FastAPI) -> dict[str, Any]:
         return app.openapi_schema
     schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
     schema["components"]["securitySchemes"] = {
-        "StoreSession": {"type": "apiKey", "in": "cookie", "name": "__Host-grade"}
+        "StoreSession": {"type": "apiKey", "in": "cookie", "name": "__Host-grade"},
+        "ModeratorSession": {"type": "apiKey", "in": "cookie", "name": "__Host-grade-moderation"},
     }
     for path, operations in schema["paths"].items():
         for verb, operation in operations.items():
@@ -267,6 +268,10 @@ def contract(app: FastAPI) -> dict[str, Any]:
                 "/api/team-changes",
             } or (path == "/api/session" and verb in {"get", "delete"}):
                 operation["security"] = [{"StoreSession": []}]
+            if path in {"/api/moderation-challenges", "/api/moderation-reviews"} or (
+                path == "/api/moderation-session" and verb == "delete"
+            ):
+                operation["security"] = [{"ModeratorSession": []}]
             for response in operation["responses"].values():
                 content = response.get("content", {})
                 model = content.get("application/json", {}).get("schema", {})

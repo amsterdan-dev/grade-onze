@@ -1,0 +1,253 @@
+.moderation {
+  max-width: 1480px;
+  padding: clamp(24px, 4vw, 64px) 5% 64px;
+  overflow-wrap: anywhere;
+}
+
+.moderation svg,
+.mod-session .club::before {
+  flex: none;
+}
+
+.moderation h1 {
+  margin-bottom: clamp(24px, 3vw, 48px);
+  font-size: clamp(2.5rem, 5.3vw, 5rem);
+  scroll-margin-block: 96px;
+}
+
+.moderation [role="alert"] {
+  padding-left: 16px;
+  margin-bottom: 20px;
+  border-left: 4px solid var(--coral);
+}
+
+.mod-session,
+.mod-toolbar,
+.mod-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mod-session {
+  margin-bottom: 24px;
+}
+
+.mod-session .club {
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.mod-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  align-items: start;
+  gap: clamp(32px, 5vw, 80px);
+}
+
+.mod-login,
+.mod-proof {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  max-width: 32rem;
+}
+
+.mod-login label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+  width: 100%;
+}
+
+.mod-login input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--muted);
+  background: white;
+}
+
+.mod-board,
+.mod-target {
+  background: var(--ink);
+  color: white;
+  padding: clamp(20px, 2.3vw, 36px);
+  border-top: 7px solid var(--coral);
+}
+
+.mod-board h2 {
+  margin: 24px 0 18px;
+}
+
+.mod-rule {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  margin-top: 28px;
+  border-top: 1px dashed #8895ac;
+  padding-top: 24px;
+}
+
+.mod-rule svg {
+  color: var(--coral);
+}
+
+.mod-toolbar {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 12px;
+  font-weight: 750;
+}
+
+.mod-toolbar .action {
+  border-color: transparent;
+  padding-inline: 8px;
+}
+
+.mod-list li {
+  padding: 18px 12px;
+  border-left: 4px solid transparent;
+  border-bottom: 1px solid #b7bac0;
+  scroll-margin-block: 20px;
+}
+
+.mod-list li:focus-within,
+.mod-list [data-selected="true"] {
+  border-left-color: var(--blue);
+  background: #e0e8fc;
+}
+
+.mod-list bdi {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.mod-list strong,
+.mod-proof strong {
+  color: var(--blue);
+}
+
+.mod-list li p,
+.mod-target p:last-child {
+  margin-top: 8px;
+  font-size: 0.925rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-list li p {
+  color: var(--muted);
+}
+
+.mod-dialog {
+  width: min(35rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+  color: var(--ink);
+  background: transparent;
+}
+
+.mod-dialog::backdrop {
+  background: rgb(5 16 38 / 72%);
+}
+
+.mod-target h2 {
+  margin: 10px 0 4px;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.mod-target strong {
+  font-size: 1.1rem;
+}
+
+.mod-target p:last-child {
+  color: #d4ddf0;
+}
+
+.mod-review {
+  background: white;
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 2.3vw, 36px);
+}
+
+.mod-review > p:first-child {
+  color: var(--muted);
+  font-size: 0.925rem;
+}
+
+.mod-review fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.mod-review legend {
+  font-weight: 750;
+}
+
+.mod-review label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.mod-review input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue);
+}
+
+.mod-host {
+  display: none;
+}
+
+/* Keep the address next to the decision even at 400% desktop zoom. */
+@media (max-height: 720px) {
+  .mod-dialog {
+    scroll-padding-block-start: 4rem;
+  }
+
+  .mod-host {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ink);
+    color: white;
+    padding: 8px 16px;
+  }
+
+  .mod-target strong {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .mod-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .mod-dialog .action,
+  .mod-login .action,
+  .mod-list .action {
+    width: 100%;
+    padding-inline: 10px;
+  }
+
+  .mod-toolbar {
+    gap: 4px;
+  }
+}

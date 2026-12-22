@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { TeamChallenge, TeamIntent } from "@/api/generated/models";
+import type { TeamIntent } from "@/api/generated/models";
+import { sign } from "@/api/passkeys";
 import {
   beginTeamChange,
   beginTeamCheck,
@@ -29,39 +30,7 @@ export function teamAccess(host: string) {
   });
 }
 
-export function supportsPasskeys() {
-  return (
-    window.isSecureContext &&
-    typeof PublicKeyCredential !== "undefined" &&
-    typeof PublicKeyCredential.parseCreationOptionsFromJSON === "function" &&
-    typeof PublicKeyCredential.parseRequestOptionsFromJSON === "function" &&
-    typeof PublicKeyCredential.prototype.toJSON === "function"
-  );
-}
-
-async function sign({ mode, options, id }: TeamChallenge, signal: AbortSignal) {
-  signal.throwIfAborted();
-
-  let answer: Credential | null;
-  if (mode === "register") {
-    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(
-      options as unknown as PublicKeyCredentialCreationOptionsJSON,
-    );
-    if (publicKey.rp.id !== window.location.hostname) throw new Error("Loja inválida");
-    answer = await navigator.credentials.create({ publicKey, signal });
-  } else if (mode === "verify") {
-    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(
-      options as unknown as PublicKeyCredentialRequestOptionsJSON,
-    );
-    if (publicKey.rpId !== window.location.hostname) throw new Error("Loja inválida");
-    answer = await navigator.credentials.get({ publicKey, signal });
-  } else {
-    throw new Error("Operação desconhecida");
-  }
-  signal.throwIfAborted();
-  if (!(answer instanceof PublicKeyCredential)) throw new Error("Chave indisponível");
-  return { id, credential: { ...answer.toJSON() } };
-}
+export { supportsPasskeys } from "@/api/passkeys";
 
 // Direct client calls keep passwords, approvals and the roster out of Query caches.
 export async function checkIdentity(password: string, csrf: string, signal: AbortSignal) {
