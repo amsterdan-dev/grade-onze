@@ -1,0 +1,75 @@
+.panel .team-access {
+  margin-top: 28px;
+  border-top: 1px solid #b7bac0;
+  padding-top: 22px;
+  min-width: 0;
+}
+
+.team-host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: white;
+  background: var(--blue);
+  border-left: 6px solid var(--coral);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.team-sheet svg {
+  flex: none;
+}
+
+.panel .team-sheet h2 {
+  margin: 20px 0 14px;
+  scroll-margin-top: 84px;
+}
+
+.team-sheet [role="alert"] {
+  padding-inline-start: 12px;
+  border-left: 4px solid var(--coral);
+}
+
+.team-sheet > .action {
+  margin-top: 16px;
+}
+
+.team-roster {
+  margin-block: 20px 4px;
+  border-top: 2px solid var(--ink);
+}
+
+.team-roster li {
+  border-bottom: 1px solid #b7bac0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 2px 14px;
+  overflow-wrap: anywhere;
+  padding-block: 14px;
+}
+
+.team-number {
+  font: 800 2rem/1 var(--display);
+  color: var(--blue);
+}
+
+.team-roster b {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .team-roster li {
+    grid-template-columns: auto 1fr;
+  }
+
+  .team-number {
+    grid-row: span 2;
+  }
+
+  .team-sheet .action {
+    width: 100%;
+  }
+}

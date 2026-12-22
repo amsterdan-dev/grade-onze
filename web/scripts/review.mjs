@@ -19,18 +19,22 @@ try {
     ["nova-senha", "/recuperar-acesso", "#invite-code", "uniao-vale"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
+    ["gestao", "/painel", ".team-sheet form", "uniao-vale"],
   ]) {
     await page.goto("http://" + store + ".localhost:5173" + path);
     if (name === "equipe") await page.getByRole("radio", { name: "Equipe" }).check();
     if (name === "nova-senha")
       await page.getByRole("button", { name: "Já tenho o código" }).click();
     if (name === "contato") await page.getByRole("button", { name: "Já tenho protocolo" }).click();
-    if (store === "mare") {
+    if (store === "mare" || name === "gestao") {
       const password = process.env.DEMO_PASSWORD;
       if (!password) throw new Error("Falta a senha descartável do teste");
-      await page.getByLabel("E-mail").fill("lia@example.test");
+      await page
+        .getByLabel("E-mail")
+        .fill(name === "gestao" ? "vale@example.test" : "lia@example.test");
       await page.getByLabel("Senha").fill(password);
       await page.getByRole("button", { name: "Entrar na loja" }).click();
+      if (name === "gestao") await page.getByRole("button", { name: "Gerenciar equipe" }).click();
     }
     await page.locator(selector).waitFor({ timeout: 10000 });
     const html = await page.evaluate(() => {

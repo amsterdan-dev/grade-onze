@@ -78,3 +78,9 @@ O painel oferece uma entrada para os dois convites. O grupo **Tipo de convite** 
 A [entrada do painel](../web/e2e/visual.spec.ts-snapshots/entrar-linux.png) separa **Esqueci minha senha** de **Recebi um convite**. No [computador](../web/e2e/visual.spec.ts-snapshots/recuperar-linux.png), a chave e o endereço da loja ocupam o ingresso à esquerda. [A 320 px](../web/e2e/visual.spec.ts-snapshots/recuperar-320-linux.png), o estádio fica acima do formulário. O atalho **Já tenho o código** abre [a segunda tela](../web/e2e/visual.spec.ts-snapshots/nova-senha-320-linux.png) sem pedir outra mensagem.
 
 A [jornada de recuperação](../web/e2e/recovery.spec.ts) verifica foco, correção de código, movimento reduzido, largura, axe e encerramento da sessão em outra aba. Só capturamos formulários vazios. O Impeccable inclui as duas telas na revisão de dez páginas e identifica as listras da folha compartilhada, já justificadas na análise da vitrine. A revisão manual com leitor de tela continua pendente.
+
+### Consulta da equipe
+
+A [referência a 320 px](../web/e2e/visual.spec.ts-snapshots/equipe-chave-320-linux.png) mantém a loja e o escudo acima da confirmação. O deslocamento curto indica a abertura no próprio painel. Com movimento reduzido, a seção surge no lugar. O foco acompanha a confirmação e volta a **Gerenciar equipe** ao fechar. A imagem usa o campo de senha vazio.
+
+A [jornada no Chromium](../web/e2e/team-access.spec.ts) usa um autenticador virtual. Confere a separação entre cadastro e consulta, axe, largura, foco, descarte da lista e recusa da resposta repetida. O cliente chama diretamente o código gerado para manter senha, desafio e lista fora do cache de consultas. O Impeccable inspeciona o formulário vazio. O aviso sobre listras se refere à textura da identidade esportiva já documentada.

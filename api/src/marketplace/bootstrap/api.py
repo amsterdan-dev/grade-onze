@@ -9,15 +9,19 @@ from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.recovery import Recoveries
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
+from marketplace.modules.platform.application.team_keys import TeamKeys
 from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
+from marketplace.modules.platform.infrastructure.passkeys import Passkeys
 from marketplace.modules.platform.infrastructure.postgres import Postgres
 from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
+from marketplace.modules.platform.infrastructure.team_keys import TeamKeyJournal
 from marketplace.modules.platform.presentation.enrollment import install_enrollment
 from marketplace.modules.platform.presentation.http import contract, install
 from marketplace.modules.platform.presentation.recovery import install_recovery
 from marketplace.modules.platform.presentation.sellers import install_sellers
+from marketplace.modules.platform.presentation.team_keys import install_team_keys
 
 from .database import database
 
@@ -29,7 +33,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.7.0")
+app = PlatformAPI(title="Grade Onze", version="0.8.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
@@ -43,6 +47,12 @@ install_enrollment(
 )
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
+install_team_keys(
+    app,
+    TeamKeys(TeamKeyJournal(postgres).transaction, Passkeys()),
+    local=local,
+    enabled=testing and central == "central.localhost",
+)
 install_recovery(
     app,
     Recoveries(RecoveryJournal(engine), LocalInbox() if testing else None, postgres.hasher.hash),

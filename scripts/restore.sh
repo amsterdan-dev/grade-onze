@@ -9,6 +9,10 @@ restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1
 
 test "$(source_sql 'SHOW archive_mode')" = on
 test "$(source_sql 'SELECT count(*) FROM stores')" = 10
+trial="SELECT count(*) FROM team_key_trials WHERE challenge IS NOT NULL"
+test "$(source_sql "$trial")" = 1
+key_state="SELECT count(*) FROM team_passkeys WHERE counter=2"
+test "$(source_sql "$key_state")" = 1
 ownership="SELECT count(*) FROM store_owners o
     JOIN members m USING(store_id,actor)
     JOIN seller_reviews r USING(store_id)
@@ -87,6 +91,7 @@ accepted_team="SELECT count(*) FROM team_invites i JOIN members m
     WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
 test "$(restored "$pending_team")" = 1
 test "$(restored "$accepted_team")" = 2
+test "$(restored "$trial")" = 1
 pending_recovery="SELECT count(*) FROM password_recoveries WHERE proof IS NOT NULL"
 test "$(restored "$pending_recovery")" = 1
 restored "BEGIN;
@@ -114,4 +119,7 @@ echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
+test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
+test "$(restored "$key_state")" = 1
+echo "Desafio invalidado com a sessão e contador da chave preservado."
 echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 10 lojas e $receipts recibos. Sessões revogadas."

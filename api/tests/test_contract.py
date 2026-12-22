@@ -89,3 +89,26 @@ def test_password_recovery_does_not_disclose_account_status_or_open_a_session() 
     assert set(receipt) == {"status"}
     assert receipt["status"]["const"] == "accepted"
     assert "content" not in op["responses"]["204"]
+
+
+def test_team_challenges_use_the_private_session_and_explicit_confirmation() -> None:
+    spec = app.openapi()
+    for path, method, operation in (
+        ("team-access", "get", "readTeamAccess"),
+        ("team-challenges", "post", "beginTeamCheck"),
+        ("team-roster", "post", "completeTeamCheck"),
+    ):
+        op = spec["paths"]["/api/" + path][method]
+        assert op["security"] == [{"StoreSession": []}]
+        assert op["operationId"] == operation
+        for status in ("401", "403", "404"):
+            assert "application/problem+json" in op["responses"][status]["content"]
+        if method == "post":
+            assert any(
+                header["required"] and header["name"].lower() == "x-csrf-token"
+                for header in op["parameters"]
+            )
+    schemas = spec["components"]["schemas"]
+    assert schemas["TeamPassword"]["properties"]["password"]["writeOnly"]
+    assert schemas["TeamAnswer"]["properties"]["credential"]["writeOnly"]
+    assert set(schemas["RosterMember"]["properties"]) == {"email", "role"}

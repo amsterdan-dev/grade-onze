@@ -100,3 +100,24 @@ test("a recuperação identifica a loja antes e depois do pedido", async ({ page
   await expect(page.getByRole("button", { name: "Alterar senha" })).toBeVisible();
   await expect(page).toHaveScreenshot("nova-senha-320.png", options);
 });
+
+test("a titular confirma a identidade na loja certa", async ({ page }) => {
+  const password = process.env.DEMO_PASSWORD;
+  if (!password) throw new Error("Falta a senha descartável do teste");
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.goto("http://uniao-vale.localhost:5173/painel");
+  await page.getByLabel("E-mail").fill("vale@example.test");
+  await page.getByLabel("Senha", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Entrar na loja" }).click();
+  await page.getByRole("button", { name: "Gerenciar equipe" }).click();
+  await expect(page.getByRole("heading", { name: "Confirme sua identidade" })).toBeFocused();
+  const current = page.getByLabel("Senha atual", { exact: true });
+  await expect(current).toBeVisible();
+  expect((await current.inputValue()) === "").toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot("equipe-chave-320.png", {
+    fullPage: true,
+    animations: "disabled",
+    maxDiffPixelRatio: 0.002,
+  });
+});
