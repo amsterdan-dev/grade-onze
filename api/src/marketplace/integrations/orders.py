@@ -18,6 +18,7 @@ from marketplace.modules.commerce.public import (
     RefundRequest,
     SaleDesk,
     Sales,
+    SnapshotChanged,
 )
 from marketplace.modules.inventory.public import Stock
 from marketplace.modules.payments.public import Finance, FinanceConflict, Simulation, Statement
@@ -85,5 +86,7 @@ class StoreOrders:
                 )
         except DBAPIError as exc:
             if getattr(exc.orig, "sqlstate", None) == "40001":
+                if mode == "snapshot":
+                    raise SnapshotChanged from exc
                 raise OrderConflict from exc
             raise

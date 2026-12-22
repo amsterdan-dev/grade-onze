@@ -45,7 +45,8 @@ function StorePage({ host }: { host: string }) {
   const view = area === "vendas" && session?.role !== "editor" ? undefined : area;
   const showOrders = session && view && (view !== "revisao" || review);
   const history = (scope: "store" | "personal") => {
-    setReview(null);
+    // Keep the receipt until navigation commits. Mounting the cart here starts
+    // a competing session update before the order history can be read.
     const target = scope === "store" ? "vendas" : "pedidos";
     if (area === target) nextList((current) => current + 1);
     else void navigate({ search: { area: target } });

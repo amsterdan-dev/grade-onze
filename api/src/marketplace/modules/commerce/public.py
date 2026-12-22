@@ -5,7 +5,7 @@ from uuid import UUID
 
 from .application.carts import CartDesk, CartJournal
 from .application.catalog import CatalogDesk, CatalogJournal
-from .application.orders import Event, Mode, SaleDesk, Sales
+from .application.orders import Event, Mode, SaleDesk, Sales, SnapshotChanged
 from .application.purchases import BuyerDenied, Checkout, Identity, Journal
 from .domain.cart import Basket, BasketLine, CartConflict, InvalidCart
 from .domain.order import OrderConflict, RefundRequest
@@ -30,6 +30,7 @@ __all__ = [
     "RefundRequest",
     "SaleDesk",
     "Sales",
+    "SnapshotChanged",
 ]
 
 

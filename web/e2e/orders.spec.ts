@@ -74,8 +74,18 @@ async function pay(page: Page, receipt: OrderReceipt) {
 }
 
 async function find(page: Page, id: string, scope = "Vendas da loja") {
-  await press(page, scope);
-  await press(page, "Abrir pedido " + id);
+  let cartReads = 0;
+  function count(request: Request) {
+    if (request.method() === "GET" && request.url().endsWith("/api/cart")) cartReads++;
+  }
+  page.on("request", count);
+  try {
+    await press(page, scope);
+    await press(page, "Abrir pedido " + id);
+    expect(cartReads).toBe(0);
+  } finally {
+    page.off("request", count);
+  }
 }
 
 test("F2 e D6 · recuperar o protocolo da Aurora e pagar uma vez preserva as duas estampas", async ({

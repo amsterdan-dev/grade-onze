@@ -23,6 +23,10 @@ type Destination = Literal["centro", "litoral"]
 type Verb = Literal["checkout", "adjust", "event"]
 
 
+class SnapshotChanged(Exception):
+    """The whole read transaction has to start again."""
+
+
 class MissingOrder(Exception):
     pass
 
@@ -150,19 +154,33 @@ class DirectSales:
     def __init__(self, transaction: Transaction) -> None:
         self.transaction = transaction
 
+    def _snapshot[T](
+        self, host: str, user: Identity, scope: Scope, read: Callable[[SaleDesk], T]
+    ) -> T:
+        # Each private request refreshes the session. Two tabs can therefore
+        # conflict even on GET. Never repeat a checkout or a payment command.
+        for _ in range(3):
+            try:
+                with self.transaction(host, user, scope == "store", "snapshot") as desk:
+                    return read(desk)
+            except SnapshotChanged:
+                continue
+        raise OrderConflict
+
     def history(
         self, host: str, user: Identity, scope: Scope, intent: UUID | None, after: UUID | None
     ) -> History:
-        with self.transaction(host, user, scope == "store", "snapshot") as desk:
+        def page(desk: SaleDesk) -> History:
             rows = desk.orders.find(intent=intent, after=after)
             return History(
                 [Receipt(row, desk.accounts.read(row.id)) for row in rows[:12]],
                 rows[11].id if len(rows) > 12 else None,
             )
 
+        return self._snapshot(host, user, scope, page)
+
     def get(self, host: str, user: Identity, scope: Scope, order_id: UUID) -> Receipt:
-        with self.transaction(host, user, scope == "store", "snapshot") as desk:
-            return desk.receipt(order_id)
+        return self._snapshot(host, user, scope, lambda desk: desk.receipt(order_id))
 
     def place(self, host: str, user: Identity, key: UUID, review: Review) -> Receipt:
         with self.transaction(host, user, False, "command") as desk:

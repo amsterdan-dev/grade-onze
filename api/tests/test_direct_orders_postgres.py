@@ -237,3 +237,30 @@ def test_receipt_does_not_mix_a_reservation_with_a_new_capture(detail: bool) -> 
         after = reader.get(orders + "/" + ref, headers=first).json()
         assert after["reservation"] == "committed"
         assert after["payment"]["status"] == "paid"
+
+
+def test_store_history_survives_another_tab_refreshing_the_same_session() -> None:
+    with TestClient(app, base_url=AURORA) as first, TestClient(app, base_url=AURORA) as other:
+        headers = login(first)
+        other.cookies.update(first.cookies)
+        started, release = Event(), Event()
+
+        def pause(_db: Any, _cursor: Any, statement: str, *_: Any) -> None:
+            if "UPDATE sessions s" in statement and not started.is_set():
+                started.set()
+                assert release.wait(12)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            sql_event.listen(engine, "before_cursor_execute", pause)
+            try:
+                pending = pool.submit(first.get, orders + "?scope=store", headers=headers)
+                assert started.wait(12)
+                assert other.get("/api/session").status_code == 200
+            finally:
+                release.set()
+                try:
+                    response = pending.result()
+                finally:
+                    sql_event.remove(engine, "before_cursor_execute", pause)
+        assert response.status_code == 200
+        assert "items" in response.json()
