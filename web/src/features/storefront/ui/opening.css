@@ -1,0 +1,63 @@
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100svh - 82px);
+}
+.opening .opening-text {
+  align-self: center;
+  padding: 3rem 5vw;
+  overflow-wrap: anywhere;
+}
+.opening h1 {
+  font-size: clamp(4rem, 8.5vw, 9.5rem);
+  line-height: 0.98;
+}
+.opening .opening-host {
+  margin-top: 0.7rem;
+  font-weight: 700;
+  font-size: clamp(1.1rem, 2vw, 1.45rem);
+  color: var(--blue);
+}
+.opening .opening-note {
+  border-top: 1px solid #a3afc2;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  font-size: clamp(1rem, 1.5vw, 1.18rem);
+  color: var(--muted);
+  max-width: 40ch;
+}
+.opening .opening-art {
+  padding: 2rem 4vw;
+  background: var(--blue);
+  display: grid;
+  place-items: center;
+}
+.opening .tactics-board {
+  width: 100%;
+  max-height: min(74vh, 45rem);
+}
+@media (max-width: 750px) {
+  .opening {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .opening .opening-text {
+    padding: 2rem 5vw;
+  }
+  .opening .club {
+    font-size: 1rem;
+  }
+  .opening h1 {
+    font-size: clamp(3rem, 16vw, 6rem);
+  }
+  .opening .opening-note {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+  }
+  .opening .opening-art {
+    padding: 1rem 5vw;
+  }
+  .opening .tactics-board {
+    max-height: 24rem;
+  }
+}

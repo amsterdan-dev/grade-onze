@@ -15,6 +15,7 @@ No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de en
 
 | Ação | Efeito |
 | --- | --- |
+| `./dev review` | Simula a [decisão sobre uma loja](ativacao.md) já confirmada usando o papel de análise criado por `./dev up` |
 | `./dev doctor` | Verifica acesso ao Engine e Compose, arquivo de configuração, arquitetura, espaço e serviços ativos |
 | `./dev up` | Prepara `.env` privado no primeiro uso, constrói dependências, aguarda o banco e o servidor local e imprime o endereço |
 | `./dev versions` | Mostra as versões efetivas de Python, FastAPI, Ruff, Node, Vite+ e clsx |
@@ -76,3 +77,7 @@ Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int p
 Ao executar `./dev up`, abra o endereço indicado em **E-mail de teste** no mesmo computador. O Compose escolhe uma porta livre em `127.0.0.1` para a interface do [Mailpit](https://mailpit.axllent.org/docs/install/docker/). Para escolher uma porta fixa, defina `MAIL_PORT` no ambiente antes de subir. A porta SMTP 1025 fica interna. O serviço de teste usa armazenamento temporário e [limites de idade e quantidade](https://mailpit.axllent.org/docs/configuration/runtime-options/) de uma hora e 40 mensagens. O código expira em 15 minutos mesmo se a mensagem ainda estiver visível. `./dev down` descarta a caixa e preserva o volume PostgreSQL.
 
 Use uma estação de desenvolvimento confiável e apenas e-mails fictícios, como `camisas@example.test`. A caixa local é compartilhada por quem tiver acesso à porta da máquina. Não habilite encaminhamento externo. O adaptador de teste só é montado em desenvolvimento ou teste com a central local. A composição de produção exclui o Mailpit e deixa a emissão desativada. A CI também usa o simulador, sem publicar portas. [Como confirmar o contato](vendedores.md#confirmar-o-contato).
+
+## Operação local da loja
+
+Depois da atualização, execute `./dev up` para preparar o papel de análise no banco existente. A senha é gerada no arquivo local ignorado. O [roteiro de aprovação](ativacao.md) usa `./dev review` em um contêiner temporário sem porta publicada. Para ensaiar outro subdomínio local, inclua o nome completo na lista `STORE_HOSTS` separada por vírgulas sem espaços, preserve os endereços já atendidos e suba os serviços novamente. A primeira execução do comando não habilita uma conta para a titular.

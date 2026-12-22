@@ -89,3 +89,11 @@ Aceita para a entrega 02 em ambiente fictício. Um protocolo identifica a propos
 O caso de uso confirma a transação antes de entregar a mensagem. Com isso, o SMTP não segura bloqueios do banco e o destinatário não recebe um código de uma transação revertida. Existe um intervalo em que o banco já gravou a emissão e o envio pode falhar. Para a simulação, essa emissão consome o limite normal e a pessoa pode pedir outra. Reavaliar entrega durável, proteção dos dados de envio, reconciliação, limites globais e tratamento de devoluções antes de usar um provedor externo. Nenhum envio automático é disparado pela restauração.
 
 A migração 0006 mantém o estado de confirmação em uma tabela com RLS forçada. A API só tem permissão de execução nas funções de emissão e consumo. O bloqueio da solicitação serializa emissão, troca de contato e confirmação. Na recuperação, a instalação candidata precisa invalidar códigos pendentes e reconciliar contatos já confirmados com as alterações posteriores ao ponto restaurado, conforme I3 e D7. A prova local cobre a invalidação de códigos pendentes.
+
+## ADR 020 · Ativação e primeiro vínculo
+
+Aceita para o [ensaio de ativação](ativacao.md) da entrega 02. Duas confecções podem usar o mesmo nome ou pedir o mesmo subdomínio. A decisão se refere a um protocolo confirmado, ao endereço e à evidência daquela análise. O banco serializa a decisão por protocolo e impõe unicidade ao endereço inclusive entre propostas concorrentes. A revisão do contato é identificada pela emissão que foi confirmada. Uma tentativa idêntica recupera a decisão, mesmo quando a resposta anterior se perdeu.
+
+A loja e a titular nascem juntas. A vitrine pública pode identificar a confecção antes da primeira coleção. O vínculo permanece inativo até uma jornada própria de convite e criação de credenciais. A aprovação não reaproveita conta de outra loja por semelhança de nome ou e-mail. A revisão de acesso e a revogação de sessões continuam sob a regra do ADR 017.
+
+O comando local simula uma autoridade de análise usando um papel técnico restrito. O histórico indica esse papel e a referência fictícia. A equipe ainda precisa de identidade individual, autenticação reforçada, análise de evidência e auditoria de acesso no painel da plataforma. Até lá, não há caminho autorizado para executar a análise em produção.

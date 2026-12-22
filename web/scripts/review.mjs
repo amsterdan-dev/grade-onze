@@ -11,6 +11,7 @@ try {
   for (const [name, path, selector, store] of [
     ["contato", "/", ".verify-contact", "central"],
     ["cadastro", "/", ".intake form", "central"],
+    ["preparacao", "/", ".opening", "aurora-norte"],
     ["vitrine", "/", "figure", "aurora"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],

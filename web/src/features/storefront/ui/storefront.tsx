@@ -1,12 +1,14 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
+import { Opening } from "./opening";
 import { storefront } from "../api/storefront";
 import { motionPolicy } from "@/shared/design/motion";
 
 export function Storefront({ host }: { host: string }) {
   const { data } = useSuspenseQuery(storefront(host));
   const reduced = useReducedMotion();
-  const home = host.split(".")[0] === "aurora";
+  const home = host === "aurora.localhost";
+  if (!home && host !== "mare.localhost") return <Opening name={data.name} host={host} />;
   return (
     <main className="pitch">
       <article>
