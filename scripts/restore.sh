@@ -160,6 +160,33 @@ catalog_rows="SELECT jsonb_build_object(
     'drafts',(SELECT jsonb_agg(i ORDER BY store_id,offer_id) FROM catalog_items i),
     'offers',(SELECT jsonb_agg(o ORDER BY store_id,id) FROM demo_offers o),
     'changes',(SELECT jsonb_agg(c ORDER BY store_id,sku,revision) FROM catalog_changes c))"
+# Checkout clears the active lines. The snapshots in the command journal must still
+# identify the exact personalization and the price reviewed before each conversion.
+cart_history="SELECT EXISTS (SELECT 1 FROM carts)
+    AND EXISTS (SELECT 1 FROM cart_changes c WHERE jsonb_array_length(c.result->'lines')>0)
+    AND NOT EXISTS (SELECT 1 FROM cart_changes c
+        WHERE (c.result->>'revision')::bigint IS DISTINCT FROM
+            (c.request->>'revision')::bigint+1
+        OR c.result->>'intent' IS NOT DISTINCT FROM c.request->>'intent')"
+cart_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'active',(SELECT jsonb_agg(c ORDER BY store_id,actor) FROM carts c),
+    'journal',(SELECT jsonb_agg(h ORDER BY store_id,actor,operation) FROM cart_changes h)
+    )::text,'UTF8')),'hex')"
+cart_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    )
+    SELECT (SELECT count(DISTINCT c.oid)=2 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c
+        WHERE c.oid IN ('carts'::regclass,'cart_changes'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=6 AND bool_and(p.prosecdef AND
+        has_function_privilege(role_name,p.oid,'EXECUTE')
+            = (role_name='grade_app' AND p.proname<>'stock_free'))
+        FROM clients CROSS JOIN pg_proc p
+        WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('cart_shop','cart_lock','cart_write','cart_replay','cart_record',
+                          'stock_free'))"
 storefront_access="WITH clients(role_name) AS (
         VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
     )
@@ -194,6 +221,117 @@ expected_listings="$(source_sql "$listing_rows")"
 test "$(source_sql "$storefront_access")" = t || { echo "Acesso indevido à vitrine" >&2; exit 1; }
 expected_purchases="$(source_sql "$purchase_rows")"
 expected_catalog="$(source_sql "$catalog_rows")"
+test "$(source_sql "$cart_access")" = t || { echo "Acesso indevido ao carrinho" >&2; exit 1; }
+test "$(source_sql "$cart_history")" = t || { echo "Histórico do carrinho inválido" >&2; exit 1; }
+expected_cart="$(source_sql "$cart_digest")"
+test -n "$expected_cart"
+# Every accepted line has one physical allocation, even after a partial cancellation.
+# Compare persisted facts rather than the wall clock as a deadline can pass mid-restore.
+direct_history="WITH lines AS (
+        SELECT o.store_id,o.id AS order_id,(item->>'id')::uuid AS line_id,
+            item->>'sku' AS sku,item->>'size' AS size,(item->>'quantity')::integer AS quantity
+        FROM direct_orders o CROSS JOIN LATERAL jsonb_array_elements(o.details->'lines') item
+    )
+    SELECT EXISTS (SELECT FROM stock_allocations WHERE state='committed' AND cancelled>0)
+    AND EXISTS (SELECT FROM stock_allocations WHERE state='released')
+    AND NOT EXISTS (
+        SELECT FROM lines l FULL JOIN stock_allocations a USING(store_id,order_id,line_id)
+        WHERE (l.sku,l.size,l.quantity) IS DISTINCT FROM (a.sku,a.size,a.quantity)
+            OR a.cancelled IS DISTINCT FROM coalesce((
+                SELECT sum(c.quantity) FROM direct_cancellations c
+                WHERE (c.store_id,c.order_id,c.line_id)=(a.store_id,a.order_id,a.line_id)
+            ),0)
+    )
+    AND NOT EXISTS (
+        SELECT FROM direct_orders o LEFT JOIN payment_orders p
+            ON (p.store_id,p.order_id,p.actor)=(o.store_id,o.id,o.actor)
+        WHERE p.total_cents IS DISTINCT FROM (o.details->>'total_cents')::bigint
+            OR NOT EXISTS (SELECT FROM direct_operations d WHERE d.store_id=o.store_id
+                AND d.order_id=o.id AND d.actor=o.actor AND d.verb='checkout')
+    )"
+direct_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'orders',(SELECT jsonb_agg(o ORDER BY store_id,id) FROM direct_orders o),
+    'operations',(SELECT jsonb_agg(p ORDER BY store_id,actor,verb,operation) FROM direct_operations p),
+    'cancelled',(SELECT jsonb_agg(c ORDER BY store_id,order_id,operation) FROM direct_cancellations c),
+    'stock',(SELECT jsonb_agg(a ORDER BY store_id,order_id,line_id) FROM stock_allocations a)
+    )::text,'UTF8')),'hex')"
+direct_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    )
+    SELECT (SELECT count(DISTINCT c.oid)=4 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN
+        ('direct_orders'::regclass,'direct_operations'::regclass,
+         'direct_cancellations'::regclass,'stock_allocations'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=11 AND bool_and(p.prosecdef AND
+        has_function_privilege(role_name,p.oid,'EXECUTE') = (role_name='grade_app'
+            AND p.proname IN ('order_operation','order_record','create_direct_order',
+                              'order_page','cancel_direct_units','stock_reserve')))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('require_order_access','order_operation','order_record',
+            'create_direct_order','order_page','cancel_direct_units','stock_reserve',
+            'stock_state','stock_lock','stock_settle','stock_cancel'))
+    AND (SELECT count(*)=2 AND bool_and(tgenabled IN ('O','A')) FROM pg_trigger
+        WHERE (tgrelid='payment_attempts'::regclass AND tgname='stock_settle')
+            OR (tgrelid='direct_cancellations'::regclass AND tgname='stock_cancel'))"
+test "$(source_sql "$direct_access")" = t || { echo "Acesso indevido ao pedido" >&2; exit 1; }
+test "$(source_sql "$direct_history")" = t || { echo "Reserva ou pedido inválido" >&2; exit 1; }
+expected_direct="$(source_sql "$direct_digest")"
+test -n "$expected_direct"
+# Compare all seven payment relations without exposing accounts, sessions or references.
+# The financial worker stays disconnected until reconciliation is complete.
+payment_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'accounts',(SELECT jsonb_agg(a ORDER BY store_id) FROM payment_accounts a),
+    'orders',(SELECT jsonb_agg(o ORDER BY store_id,order_id) FROM payment_orders o),
+    'adjustments',(SELECT jsonb_agg(a ORDER BY store_id,order_id,id) FROM payment_adjustments a),
+    'attempts',(SELECT jsonb_agg(t ORDER BY store_id,order_id,id) FROM payment_attempts t),
+    'outbox',(SELECT jsonb_agg(b ORDER BY store_id,order_id,attempt_id) FROM payment_outbox b),
+    'events',(SELECT jsonb_agg(e ORDER BY account,event_id) FROM payment_events e),
+    'movements',(SELECT jsonb_agg(m ORDER BY store_id,movement_id) FROM payment_movements m)
+    )::text,'UTF8')),'hex')"
+payment_history="SELECT (SELECT count(DISTINCT store_id)=2 FROM payment_accounts)
+    AND EXISTS (SELECT FROM payment_movements WHERE action='excess')
+    AND EXISTS (SELECT FROM payment_adjustments WHERE reason='undeliverable')
+    AND EXISTS (SELECT FROM payment_movements WHERE action='refund')
+    AND EXISTS (
+        SELECT FROM payment_attempts t JOIN payment_adjustments a
+        ON (a.store_id,a.order_id,a.id)=(t.store_id,t.order_id,t.adjustment_id)
+        JOIN payment_outbox b ON (b.store_id,b.order_id,b.attempt_id)=(t.store_id,t.order_id,t.id)
+        JOIN store_hosts h ON h.store_id=t.store_id
+        WHERE h.host='mare.localhost' AND a.amount=3000 AND t.state='uncertain'
+            AND b.state='uncertain' AND a.reason='discount'
+        AND NOT EXISTS (SELECT FROM payment_movements m
+            WHERE (m.store_id,m.order_id,m.attempt_id)=(t.store_id,t.order_id,t.id))
+    )
+    AND NOT EXISTS (SELECT FROM payment_attempts t LEFT JOIN payment_outbox b
+        ON (b.store_id,b.order_id,b.attempt_id)=(t.store_id,t.order_id,t.id)
+        WHERE b.attempt_id IS NULL)"
+payment_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    )
+    SELECT (SELECT count(DISTINCT c.oid)=7 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN
+        ('payment_accounts'::regclass,'payment_orders'::regclass,'payment_adjustments'::regclass,
+         'payment_attempts'::regclass,'payment_outbox'::regclass,'payment_events'::regclass,
+         'payment_movements'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=14 AND bool_and(p.prosecdef AND
+        has_function_privilege(role_name,p.oid,'EXECUTE') = (
+            (role_name='grade_app' AND p.proname IN ('payment_open','payment_read',
+                'payment_adjust','payment_retry','payment_simulate'))
+            OR (role_name='grade_worker' AND p.proname IN ('payment_read',
+                'payment_suspend','payment_simulate','payment_reconciliation'))))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('payment_open','payment_read','payment_adjust','payment_retry',
+            'payment_simulate','payment_suspend','payment_charge_event','payment_refund_event',
+            'payment_attempt','payment_access','payment_hold','payment_host_suspended',
+            'payment_reconciliation','payment_fulfillable'))"
+test "$(source_sql "$payment_access")" = t || { echo "Privilégio financeiro indevido" >&2; exit 1; }
+test "$(source_sql "$payment_history")" = t || { echo "Histórico financeiro inválido" >&2; exit 1; }
+expected_payments="$(source_sql "$payment_digest")"
+test -n "$expected_payments"
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -313,6 +451,27 @@ test "$(restored "$purchase_rows")" = "$expected_purchases" || {
   exit 1
 }
 echo "Dezesseis compras fictícias recuperadas. As duas lojas preservaram preços e referências."
+test "$(restored "$cart_access")" = t || { echo "Permissões do carrinho inválidas" >&2; exit 1; }
+test "$(restored "$cart_history")" = t
+test "$(restored "$cart_digest")" = "$expected_cart" || {
+  echo "Carrinhos ou comandos divergentes após restauração" >&2
+  exit 1
+}
+echo "Carrinhos, personalizações, preços e referências de operação preservados."
+test "$(restored "$direct_access")" = t || { echo "Permissões dos pedidos inválidas" >&2; exit 1; }
+test "$(restored "$direct_history")" = t
+test "$(restored "$direct_digest")" = "$expected_direct" || {
+  echo "Pedidos, reservas ou cancelamentos divergentes após restauração" >&2
+  exit 1
+}
+echo "Pedidos, cancelamentos por linha e reservas de estoque conferidos."
+test "$(restored "$payment_access")" = t || { echo "Permissões financeiras inválidas" >&2; exit 1; }
+test "$(restored "$payment_history")" = t
+test "$(restored "$payment_digest")" = "$expected_payments" || {
+  echo "Tentativas, movimentos ou referências da conciliação divergentes" >&2
+  exit 1
+}
+echo "Recebimentos, ajustes e fila preservados. Estorno incerto sem nova emissão."
 test "$(restored "$catalog_rows")" = "$expected_catalog" || {
   echo "Catálogo divergente após a recuperação" >&2
   exit 1
