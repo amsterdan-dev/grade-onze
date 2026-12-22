@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LojaRouteImport } from './routes/loja'
 import { Route as ModeracaoRouteImport } from './routes/moderacao'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrimeiroAcessoRouteImport } from './routes/primeiro-acesso'
@@ -18,6 +19,11 @@ import { Route as RecuperarAcessoRouteImport } from './routes/recuperar-acesso'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojaRoute = LojaRouteImport.update({
+  id: '/loja',
+  path: '/loja',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ModeracaoRoute = ModeracaoRouteImport.update({
@@ -43,6 +49,7 @@ const RecuperarAcessoRoute = RecuperarAcessoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
@@ -66,12 +75,24 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/moderacao' | '/painel' | '/primeiro-acesso' | '/recuperar-acesso'
+    | '/'
+    | '/loja'
+    | '/moderacao'
+    | '/painel'
+    | '/primeiro-acesso'
+    | '/recuperar-acesso'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/moderacao' | '/painel' | '/primeiro-acesso' | '/recuperar-acesso'
+  to:
+    | '/'
+    | '/loja'
+    | '/moderacao'
+    | '/painel'
+    | '/primeiro-acesso'
+    | '/recuperar-acesso'
   id:
     | '__root__'
     | '/'
+    | '/loja'
     | '/moderacao'
     | '/painel'
     | '/primeiro-acesso'
@@ -80,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LojaRoute: typeof LojaRoute
   ModeracaoRoute: typeof ModeracaoRoute
   PainelRoute: typeof PainelRoute
   PrimeiroAcessoRoute: typeof PrimeiroAcessoRoute
@@ -93,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loja': {
+      id: '/loja'
+      path: '/loja'
+      fullPath: '/loja'
+      preLoaderRoute: typeof LojaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/moderacao': {
@@ -128,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LojaRoute: LojaRoute,
   ModeracaoRoute: ModeracaoRoute,
   PainelRoute: PainelRoute,
   PrimeiroAcessoRoute: PrimeiroAcessoRoute,
