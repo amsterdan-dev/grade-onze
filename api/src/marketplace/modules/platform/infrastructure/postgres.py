@@ -32,13 +32,14 @@ class Postgres:
     @contextmanager
     def transaction(self, host: str) -> Iterator[Repository]:
         with self.engine.begin() as db:
-            store_id = db.scalar(text("SELECT resolve_active_host(:host)"), {"host": host})
-            if store_id is None:
-                raise UnknownStore
-            db.execute(
-                text("SELECT set_config('app.store_id',:store,true)"), {"store": str(store_id)}
-            )
-            yield StoreRepository(self, db, store_id)
+            yield self.within(db, host)
+
+    def within(self, db: Connection, host: str) -> StoreRepository:
+        store_id = db.scalar(text("SELECT resolve_active_host(:host)"), {"host": host})
+        if store_id is None:
+            raise UnknownStore
+        db.execute(text("SELECT set_config('app.store_id',:store,true)"), {"store": str(store_id)})
+        return StoreRepository(self, db, store_id)
 
 
 class StoreRepository:

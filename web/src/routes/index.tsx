@@ -1,13 +1,17 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
 import { intake, SellerIntake } from "@/features/seller-intake";
-import { storefront, Storefront } from "@/features/storefront";
+import { displayOffer, hasCollection, storefront, Storefront } from "@/features/storefront";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { queryClient, host } }) => {
     try {
       if (isCentral(host)) await queryClient.ensureQueryData(intake(host));
-      else await queryClient.ensureQueryData(storefront(host));
+      else
+        await Promise.all([
+          queryClient.ensureQueryData(storefront(host)),
+          hasCollection(host) && queryClient.ensureQueryData(displayOffer(host)),
+        ]);
     } catch {
       throw notFound();
     }
@@ -17,5 +21,5 @@ export const Route = createFileRoute("/")({
 
 function Page() {
   const { host } = Route.useRouteContext();
-  return isCentral(host) ? <SellerIntake host={host} /> : <Storefront host={host} />;
+  return isCentral(host) ? <SellerIntake host={host} /> : <Storefront host={host} key={host} />;
 }

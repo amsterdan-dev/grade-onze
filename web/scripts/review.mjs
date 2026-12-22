@@ -21,6 +21,7 @@ try {
     ["moderacao", "/moderacao", "form", "central"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
+    ["compra", "/", ".purchase-summary", "mare"],
     ["gestao", "/painel", ".team-sheet form", "uniao-vale"],
     ["suspensao", "/moderacao", ".mod-dialog", "central"],
   ]) {
@@ -30,7 +31,12 @@ try {
     if (name === "nova-senha")
       await page.getByRole("button", { name: "Já tenho o código" }).click();
     if (name === "contato") await page.getByRole("button", { name: "Já tenho protocolo" }).click();
-    if (store === "mare" || name === "gestao") {
+    if (name === "compra") {
+      await page.getByRole("radio", { name: "G", exact: true }).check();
+      await page.getByRole("spinbutton", { name: "Quantidade" }).fill("2");
+      await page.getByRole("button", { name: "Revisar compra de teste" }).click();
+    }
+    if (name === "leitura" || name === "gestao") {
       const password = process.env.DEMO_PASSWORD;
       if (!password) throw new Error("Falta a senha descartável do teste");
       await page

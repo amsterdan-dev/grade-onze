@@ -58,6 +58,36 @@ test "$(source_sql "$removed AND c.operator='grade_app'")" = 1
 test "$(source_sql "$removed AND c.operator='grade_review'")" = 1
 test "$(source_sql "$changes")" = 7
 test "$(source_sql "$removed")" = 2
+# One operation was deliberately reused in two shops. The eleven additional
+# purchases exceed the ten receipts visible in the buyer's recent history.
+purchases="SELECT count(*)=13 AND count(DISTINCT p.id)=13 AND count(DISTINCT p.offer_id)=2
+    AND count(DISTINCT p.operation)=12
+    AND count(DISTINCT p.operation) FILTER (WHERE p.size IN ('M','G'))=1
+    AND count(*) FILTER (WHERE h.host='aurora.localhost' AND p.size='M'
+        AND p.quantity=2 AND p.unit_cents=14990)=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND p.size='G'
+        AND p.quantity=1 AND p.unit_cents=15990)=1
+    AND count(*) FILTER (WHERE h.host='mare.localhost' AND p.size='P'
+        AND p.quantity=3 AND p.unit_cents=15990)=11
+    AND bool_and(p.sku='ORLA-27' AND p.currency='BRL' AND m.email='lia@example.test' AND b.active)
+    FROM demo_purchases p JOIN store_hosts h USING(store_id)
+    JOIN members m USING(store_id,actor) JOIN demo_buyers b USING(store_id,actor)"
+purchase_rows="SELECT jsonb_agg(p ORDER BY p.store_id,p.id) FROM demo_purchases p"
+purchase_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    )
+    SELECT (SELECT count(DISTINCT c.oid)=3 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN
+        ('demo_offers'::regclass,'demo_buyers'::regclass,'demo_purchases'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=4 AND bool_and(has_function_privilege(role_name,p.oid,'EXECUTE')
+        = (role_name='grade_app'))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('demo_offer','authorize_demo_buyer','demo_receipts','save_demo_purchase'))"
+test "$(source_sql "$purchases")" = t || { echo "Compras de teste inesperadas" >&2; exit 1; }
+test "$(source_sql "$purchase_access")" = t || { echo "Acesso indevido às compras" >&2; exit 1; }
+expected_purchases="$(source_sql "$purchase_rows")"
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -161,6 +191,13 @@ echo "Convite restaurado invalidado antes da reabertura."
 test "$(restored "$pending_codes")" = 0
 echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
+test "$(restored "$purchases")" = t || { echo "Compras recuperadas inválidas" >&2; exit 1; }
+test "$(restored "$purchase_access")" = t || { echo "Permissões de compra inválidas" >&2; exit 1; }
+test "$(restored "$purchase_rows")" = "$expected_purchases" || {
+  echo "Compras divergentes após a recuperação" >&2
+  exit 1
+}
+echo "Treze compras fictícias recuperadas. As duas lojas preservaram preços e referências."
 test "$(restored 'SELECT count(*) FROM team_key_trials')" = 0
 test "$(restored "$original_key")" = 1
 test "$(restored "$panel_key")" = 1

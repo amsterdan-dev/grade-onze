@@ -157,3 +157,48 @@ def test_moderation_requires_a_separate_session_and_an_unambiguous_target() -> N
     for name in ("SuspensionRequest", "ReviewTarget", "ModerationAnswer", "ModerationCheck"):
         assert models[name]["additionalProperties"] is False
     assert set(models["ModerationReview"]["properties"]) == {"stores", "status", "receipt"}
+
+
+def test_demo_purchase_contract_distinguishes_public_and_private_data() -> None:
+    spec = app.openapi()
+    display = spec["paths"]["/api/display-offer"]["get"]
+    assert display["operationId"] == "readDisplayOffer"
+    assert not display.get("security")
+    assert not display.get("parameters")
+    operations = spec["paths"]["/api/demo-purchases"]
+    for method, name in [("post", "placeDemoPurchase"), ("get", "readDemoPurchases")]:
+        op = operations[method]
+        assert op["operationId"] == name
+        assert op["security"] == [{"StoreSession": []}]
+        headers = {p["name"].lower() for p in op["parameters"] if p["required"]}
+        expected = {"x-csrf-token"}
+        if method == "post":
+            expected.add("idempotency-key")
+            assert "application/problem+json" in op["responses"]["409"]["content"]
+        assert headers == expected
+        for status in ("401", "403", "404", "422"):
+            assert "application/problem+json" in op["responses"][status]["content"]
+    models = spec["components"]["schemas"]
+    assert set(models["DisplayOffer"]["required"]) == {"offer", "purchases_enabled"}
+    assert set(models["PublicOffer"]["properties"]) == {
+        "id",
+        "sku",
+        "revision",
+        "name",
+        "unit_cents",
+        "sizes",
+    }
+    body = models["PurchaseSelection"]
+    assert body["additionalProperties"] is False
+    assert set(body["properties"]) == {"offer_id", "sku", "revision", "quantity", "size"}
+    assert body["properties"]["quantity"]["minimum"] == 1
+    assert body["properties"]["quantity"]["maximum"] == 10
+    receipt = models["PurchaseReceipt"]["properties"]
+    assert set(receipt) == set(body["properties"]) | {
+        "name",
+        "unit_cents",
+        "total_cents",
+        "id",
+        "operation",
+        "placed_at",
+    }
