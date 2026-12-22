@@ -1,6 +1,40 @@
 """Ports used when composing the store and commerce in one unit of work."""
 
-from .application.catalog import CatalogDesk, CatalogJournal
-from .application.purchases import Checkout, Identity, Journal
+from typing import Protocol
+from uuid import UUID
 
-__all__ = ["CatalogDesk", "CatalogJournal", "Checkout", "Identity", "Journal"]
+from .application.carts import CartDesk, CartJournal
+from .application.catalog import CatalogDesk, CatalogJournal
+from .application.orders import Event, Mode, SaleDesk, Sales
+from .application.purchases import BuyerDenied, Checkout, Identity, Journal
+from .domain.cart import Basket, BasketLine, CartConflict, InvalidCart
+from .domain.order import OrderConflict, RefundRequest
+
+__all__ = [
+    "Basket",
+    "BasketLine",
+    "BuyerDenied",
+    "CartAcceptance",
+    "CartConflict",
+    "CartDesk",
+    "CartJournal",
+    "CatalogDesk",
+    "CatalogJournal",
+    "Checkout",
+    "Event",
+    "Identity",
+    "InvalidCart",
+    "Journal",
+    "Mode",
+    "OrderConflict",
+    "RefundRequest",
+    "SaleDesk",
+    "Sales",
+]
+
+
+class CartAcceptance(Protocol):
+    """A review can be consumed only within the caller's checkout transaction."""
+
+    def lock(self, actor: UUID) -> Basket: ...
+    def convert(self, actor: UUID, intent: UUID, revision: int) -> Basket: ...
