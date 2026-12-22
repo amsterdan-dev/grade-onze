@@ -3,6 +3,8 @@ services:
     image: ${API_IMAGE:?}
     networks: [data]
     environment:
+      DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?}
       ENVIRONMENT: test
       SETUP_PASSWORD: ${SETUP_PASSWORD:?}
       MIGRATION_PASSWORD: ${MIGRATION_PASSWORD:?}

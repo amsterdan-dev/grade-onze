@@ -33,6 +33,8 @@ Se o Docker informar `all predefined address pools have been fully subnetted`, v
 
 Com um clone persistente, guarde o `.env` local junto do ambiente. Regenerar a senha não muda um banco inicializado. Evite compartilhar a saída expandida de Compose ou dados de sessão. Dados de demonstração ficam fora de produção.
 
+A partir de `0002_tasks`, `./dev up` acrescenta ao `.env` as credenciais locais ausentes de despacho e execução, provisiona os papéis antes da migração e inicia o trabalhador. A API mantém sua conexão separada. Ao editar o trabalhador, repita `./dev up` para reconstruir a imagem. Veja [como verificar a fila e retomar uma implantação](tarefas.md).
+
 ## Ensaio T10
 
 Em um clone descartável com espaço no caminho, criar duas branches de ensaio a partir da mesma base. Na segunda, variar Ruff de 0.17.8 para 0.17.7 e clsx de 2.1.1 para 2.1.0. Para reproduzir, editar a versão de Ruff no manifesto e gerar os dois lockfiles usando as imagens de desenvolvimento já construídas na primeira branch.

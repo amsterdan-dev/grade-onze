@@ -20,7 +20,7 @@ trap cleanup EXIT
 trap 'exit 1' INT TERM
 docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python -c '
 import secrets
-for k in ("TEST_DB","TEST_SCHEMA","TEST_APP","TEST_DEMO"):
+for k in ("TEST_DB","TEST_SCHEMA","TEST_APP","TEST_DEMO","TEST_DISPATCH","TEST_WORKER"):
     print(k+"="+secrets.token_hex(32))' > "$temp"
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   ci build -q prepare api web browser
@@ -28,6 +28,11 @@ else
   ci build -q prepare integration
 fi
 ci up -d --wait db
+if [ "$1" = restore-test ]; then
+  ci run --rm -T --no-deps prepare python scripts/provision.py previous
+  previous=$(ci exec -T db psql -XAtq -U setup -d grade -c 'SELECT version_num FROM alembic_version')
+  test "$previous" = "0001_platform"
+fi
 ci run --rm -T --no-deps prepare
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   ci up -d --wait web
