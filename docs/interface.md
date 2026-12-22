@@ -61,10 +61,14 @@ As duas vitrines da fundação continuam usando sua coleção de demonstração.
 
 ## Entrega 02 · primeiro acesso
 
-A [entrada da loja](../web/e2e/visual.spec.ts-snapshots/entrar-linux.png) indica o caminho para quem recebeu o primeiro convite. A [tela em computador](../web/e2e/visual.spec.ts-snapshots/convite-linux.png) lembra um ingresso de futebol. No lugar de uma identificação genérica da equipe, o endereço exato fica em destaque. A ilustração original do [estádio](../web/src/features/owner-enrollment/ui/stadium.tsx) usa o azul e o coral do produto. O pôr do sol se move na entrada e o título de confirmação recebe foco ao concluir. A preferência por movimento reduzido mantém ambos estáticos.
+A [entrada da loja](../web/e2e/visual.spec.ts-snapshots/entrar-linux.png) indica o caminho para quem recebeu o primeiro convite. A [tela em computador](../web/e2e/visual.spec.ts-snapshots/convite-linux.png) lembra um ingresso de futebol. No lugar de uma identificação genérica da equipe, o endereço exato fica em destaque. A ilustração original do [estádio](../web/src/features/enrollment/ui/stadium.tsx) usa o azul e o coral do produto. O pôr do sol se move na entrada e o título de confirmação recebe foco ao concluir. A preferência por movimento reduzido mantém ambos estáticos.
 
 Na primeira captura a 320 px apareceram duas barras azuis nas laterais do gramado. A [versão ajustada](../web/e2e/visual.spec.ts-snapshots/convite-320-linux.png) usa a largura disponível e ancora o campo na base do ingresso. A [tela de leitura](../web/e2e/visual.spec.ts-snapshots/leitura-linux.png) explica o limite da permissão sem sugerir à titular que peça acesso a si mesma.
 
 A [jornada no navegador](../web/e2e/enrollment.spec.ts) percorre o convite no Mailpit, a correção de senhas diferentes, a rejeição de um código inválido, o aceite e a autenticação separada. O foco retorna ao campo que precisa de correção. As referências gráficas mostram exclusivamente formulários vazios. O ensaio verifica o HTML inicial, o armazenamento do navegador, a URL, o axe e o refluxo em 320 px. Incluímos a rota no Impeccable. A validação por uma pessoa com leitor de tela continua pendente.
 
 A primeira análise do Impeccable recusou a legenda pequena e em maiúsculas acima de **Primeiro acesso**. Removemos a legenda e aproximamos o ícone do ingresso do endereço que a titular deve conferir. A nova análise nas sete telas terminou sem bloqueios. O aviso já conhecido sobre o detalhe de costura da vitrine continua na folha compartilhada.
+
+### Entrada da equipe
+
+O painel oferece uma entrada para os dois convites. O grupo **Tipo de convite** usa controles de seleção nativos e conserva a navegação com as setas. A [referência da equipe a 320 px](../web/e2e/visual.spec.ts-snapshots/equipe-320-linux.png) mostra o contexto da escolha. Mudar de tipo apaga os campos e o erro anterior. A seleção fica bloqueada durante o envio. A rota é a mesma e não guarda a opção nem os segredos na URL. As jornadas usam lojas e caixas diferentes para que possam rodar em qualquer ordem.

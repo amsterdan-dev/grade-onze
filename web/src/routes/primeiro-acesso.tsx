@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
-import { FirstAccess } from "@/features/owner-enrollment";
+import { FirstAccess } from "@/features/enrollment";
 import { storefront } from "@/features/storefront";
 
 export const Route = createFileRoute("/primeiro-acesso")({

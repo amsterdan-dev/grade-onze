@@ -97,6 +97,7 @@ services:
     extra_hosts:
       - "aurora.localhost=127.0.0.1"
       - "aurora-norte.localhost=127.0.0.1"
+      - "uniao-vale.localhost=127.0.0.1"
       - "mare.localhost=127.0.0.1"
       - "central.localhost=127.0.0.1"
       - "uniao-serra.localhost=127.0.0.1"

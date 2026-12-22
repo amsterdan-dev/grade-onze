@@ -1,17 +1,23 @@
 """CI-only public storefront fixture, using the same decisions as the local review."""
 
 import os
+from secrets import token_urlsafe
 from uuid import UUID
 
+from argon2 import PasswordHasher
 from review import local_desk
 
 from marketplace.bootstrap.database import database
+from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.owner_invites import Invitations
 from marketplace.modules.platform.application.sellers import Sellers
+from marketplace.modules.platform.application.team_invites import TeamInvitations, TeamTarget
 from marketplace.modules.platform.domain.review import Verdict
+from marketplace.modules.platform.infrastructure.enrollment import PendingOwners
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.owner_invites import OwnerInvites
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
+from marketplace.modules.platform.infrastructure.team_invites import TeamInvites
 
 
 class Inbox:
@@ -19,6 +25,35 @@ class Inbox:
 
     def send(self, recipient: str, protocol: UUID, code: str) -> None:
         self.code = code
+
+
+class CapturedInvite:
+    code: str
+
+    def invite(self, recipient: str, address: str, code: str) -> None:
+        self.code = code
+
+
+def prepare_team(sellers: Sellers, inbox: Inbox, operator: OwnerInvites) -> None:
+    central = "central.localhost"
+    address = "uniao-vale.localhost"
+    approved = frozenset([address])
+    application = sellers.apply(
+        central, UUID(int=813), "União do Vale", "uniao-vale", "vale@example.test"
+    )
+    protocol = application.protocol
+    sellers.request_code(central, protocol)
+    sellers.confirm_contact(central, protocol, inbox.code)
+    desk = local_desk()
+    result = desk.submit(desk.inspect(protocol), address, "FIC-301201", "aprovar")
+    assert result.verdict == Verdict.APPROVE
+    invite = CapturedInvite()
+    Invitations(operator, invite, approved).send(protocol, address)
+    owners = PendingOwners(database("grade_app", "DB_PASSWORD"))
+    Enrollment(owners, PasswordHasher().hash).accept(address, invite.code, token_urlsafe(24))
+    register = TeamInvites(database("grade_review", "REVIEW_PASSWORD"))
+    team = TeamInvitations(register, LocalInbox(), approved)
+    team.send(TeamTarget(protocol, address, "banco@example.test"))
 
 
 def main() -> None:
@@ -38,7 +73,8 @@ def main() -> None:
     operator = OwnerInvites(database("grade_review", "REVIEW_PASSWORD"))
     invitations = Invitations(operator, LocalInbox(), frozenset([dossier.address]))
     invitations.send(dossier.protocol, dossier.address)
-    print("Aurora Norte preparada com convite na caixa de teste.")
+    prepare_team(sellers, inbox, operator)
+    print("Convites da titular e da equipe na caixa de teste.")
 
 
 if __name__ == "__main__":

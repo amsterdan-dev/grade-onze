@@ -61,7 +61,42 @@
   margin: 21px 0 7px;
   font-weight: 700;
 }
-.enrollment input {
+.invite-kind {
+  padding: 0;
+  margin: 20px 0 0;
+  border: 0;
+  min-width: 0;
+}
+.invite-kind legend {
+  padding: 0;
+  font-weight: 700;
+}
+.invite-kind div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 30px;
+}
+.enrollment .invite-kind label {
+  margin: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.invite-kind input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.invite-kind label:has(:checked) {
+  color: var(--blue);
+}
+.enrollment .invite-kind + label {
+  margin-top: 8px;
+}
+.enrollment input[type="password"] {
   width: 100%;
   min-width: 0;
   padding: 12px;

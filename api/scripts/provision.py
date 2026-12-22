@@ -50,7 +50,9 @@ def enable_local_review() -> None:
             text("""
           GRANT EXECUTE ON FUNCTION review_dossier(uuid),
           decide_application(uuid,text,text,bigint,text,text),
-          issue_owner_invite(uuid,text,bytea),revoke_owner_invite(uuid,text,uuid) TO grade_review
+          issue_owner_invite(uuid,text,bytea),revoke_owner_invite(uuid,text,uuid),
+          issue_team_invite(uuid,text,text,bytea),revoke_team_invite(uuid,text,text,uuid)
+          TO grade_review
         """)
         )
 

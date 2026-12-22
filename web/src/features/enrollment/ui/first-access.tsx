@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/transport";
 import { motionPolicy } from "@/shared/design/motion";
 import { Button } from "@/shared/ui/button";
-import { acceptOwnerInvite } from "../api/enrollment";
+import { acceptOwnerInvite, acceptTeamInvite } from "../api/enrollment";
 import { Stadium } from "./stadium";
 import "./first-access.css";
 
@@ -18,6 +18,7 @@ export function FirstAccess({ host }: { host: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [issue, setIssue] = useState<Issue>();
+  const [kind, setKind] = useState<"titular" | "equipe">("titular");
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const reduced = useReducedMotion();
@@ -47,12 +48,21 @@ export function FirstAccess({ host }: { host: string }) {
     }
   }, [accepted, issue]);
 
+  function choose(next: typeof kind) {
+    if (pending.current || kind === next) return;
+    for (const input of [code.current, password.current, repeat.current]) {
+      if (input) input.value = "";
+    }
+    setIssue(undefined);
+    setKind(next);
+  }
+
   async function submit(form: HTMLFormElement) {
     if (pending.current || !code.current || !password.current || !repeat.current) return;
     const proof = code.current.value.trim();
     const value = password.current.value;
     if (!/^[A-Za-z0-9_-]{43}$/.test(proof)) {
-      setIssue({ field: "code", message: "Copie os 43 caracteres do convite de titular." });
+      setIssue({ field: "code", message: "Copie os 43 caracteres do convite." });
       return;
     }
     const length = Array.from(value.normalize("NFC")).length;
@@ -69,10 +79,8 @@ export function FirstAccess({ host }: { host: string }) {
     setIssue(undefined);
     setBusy(true);
     try {
-      const response = await acceptOwnerInvite(
-        { code: proof, password: value },
-        { signal: request.signal },
-      );
+      const accept = kind === "titular" ? acceptOwnerInvite : acceptTeamInvite;
+      const response = await accept({ code: proof, password: value }, { signal: request.signal });
       if (request.signal.aborted) return;
       if (response.status !== 204) throw new Error("Resposta inesperada");
       form.reset();
@@ -141,8 +149,8 @@ export function FirstAccess({ host }: { host: string }) {
         <section aria-labelledby="create-heading">
           <h2 id="create-heading">Crie sua senha</h2>
           <p>
-            Confira o endereço da loja no convite de titular. O código do e-mail vale por 30 minutos
-            e só pode ser usado uma vez.
+            Confira o endereço da loja no convite de {kind}. O código vale por 30 minutos e só pode
+            ser usado uma vez.
           </p>
           <form
             method="post"
@@ -152,6 +160,23 @@ export function FirstAccess({ host }: { host: string }) {
             }}
             aria-busy={busy}
           >
+            <fieldset className="invite-kind" disabled={busy}>
+              <legend>Tipo de convite</legend>
+              <div>
+                {(["titular", "equipe"] as const).map((option) => (
+                  <label key={option}>
+                    <input
+                      type="radio"
+                      name="kind"
+                      value={option}
+                      checked={kind === option}
+                      onChange={() => choose(option)}
+                    />
+                    {option === "titular" ? "Titular" : "Equipe"}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label htmlFor="invite-code">Código do convite</label>
             <input
               ref={code}

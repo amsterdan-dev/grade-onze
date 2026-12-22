@@ -6,7 +6,10 @@ from sqlalchemy import Connection, Engine, text
 from ..application.stores import UnknownStore
 
 
-class PendingOwners:
+class PendingInvitations:
+    candidate_query: str
+    activation_query: str
+
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
@@ -24,7 +27,7 @@ class PendingOwners:
         with self._store(host) as db:
             return (
                 db.scalar(
-                    text("SELECT owner_candidate(:host,:proof)"),
+                    text(self.candidate_query),
                     {"host": host, "proof": proof},
                 )
                 is True
@@ -34,8 +37,18 @@ class PendingOwners:
         with self._store(host) as db:
             return (
                 db.scalar(
-                    text("SELECT enroll_owner(:host,:proof,:encoded)"),
+                    text(self.activation_query),
                     {"host": host, "proof": proof, "encoded": encoded},
                 )
                 is True
             )
+
+
+class PendingOwners(PendingInvitations):
+    candidate_query = "SELECT owner_candidate(:host,:proof)"
+    activation_query = "SELECT enroll_owner(:host,:proof,:encoded)"
+
+
+class PendingTeam(PendingInvitations):
+    candidate_query = "SELECT team_candidate(:host,:proof)"
+    activation_query = "SELECT enroll_team(:host,:proof,:encoded)"

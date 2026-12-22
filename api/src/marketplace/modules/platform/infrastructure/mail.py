@@ -32,11 +32,28 @@ class LocalInbox:
         message["Subject"] = f"Primeiro acesso da titular · {address}"
         message.set_content(
             f"Seu convite de titularidade é exclusivo da loja {address}.\n"
-            "Na vitrine, abra Painel da loja e escolha Recebi um convite de titular.\n"
+            "Na vitrine, abra Painel da loja e escolha Recebi um convite e Titular.\n"
             "Confira o endereço completo antes de usar o código de primeiro acesso.\n\n"
             f"{code}\n\n"
             "O convite expira em 30 minutos. Um novo convite substitui o anterior.\n"
             "Se não reconhece a loja, ignore esta mensagem. Não compartilhe o código."
+        )
+        self._deliver(message)
+
+    def invite_team(self, recipient: str, address: str, code: str) -> None:
+        if not recipient.lower().endswith(".test") or not address.endswith(".localhost"):
+            raise DeliveryUnavailable
+        message = EmailMessage()
+        message["From"] = "Grade Onze <central@grade.example.test>"
+        message["To"] = recipient
+        message["Subject"] = f"Convite de equipe · {address}"
+        message.set_content(
+            f"Você recebeu um convite para consultar o painel da loja {address}.\n"
+            "Confira o endereço. Na vitrine, abra Painel da loja, escolha Recebi um convite "
+            "e selecione Equipe. Use o código abaixo para criar sua senha.\n\n"
+            f"{code}\n\n"
+            "O convite expira em 30 minutos. Um novo convite substitui o anterior.\n"
+            "Se não reconhece a loja, ignore a mensagem. Não compartilhe o código."
         )
         self._deliver(message)
 

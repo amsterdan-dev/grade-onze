@@ -210,7 +210,7 @@ export function EditStoreName({ host }: { host: string }) {
             </Button>
             <div>
               <Link to="/primeiro-acesso" className="invite-link">
-                <Ticket aria-hidden="true" size={20} /> Recebi um convite de titular
+                <Ticket aria-hidden="true" size={20} /> Recebi um convite
               </Link>
             </div>
           </form>
