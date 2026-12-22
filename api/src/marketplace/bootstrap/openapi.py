@@ -27,9 +27,12 @@ def contract(app: FastAPI) -> dict[str, Any]:
                 "/api/team-changes",
             } or (path == "/api/session" and verb in {"get", "delete"}):
                 operation["security"] = [{"StoreSession": []}]
-            if path in {"/api/moderation-challenges", "/api/moderation-reviews"} or (
-                path == "/api/moderation-session" and verb == "delete"
-            ):
+            if path in {
+                "/api/moderation-challenges",
+                "/api/moderation-reviews",
+                "/api/listing-challenges",
+                "/api/listing-reviews",
+            } or (path == "/api/moderation-session" and verb == "delete"):
                 operation["security"] = [{"ModeratorSession": []}]
             for response in operation["responses"].values():
                 content = response.get("content", {})

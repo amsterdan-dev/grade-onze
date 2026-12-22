@@ -42,6 +42,7 @@ class CatalogState(BaseModel):
     host: str
     sku: str
     sizes: list[str]
+    held: bool
     revision: int
     published: CatalogEntry | None
     draft: CatalogEntry | None
@@ -52,6 +53,7 @@ class CatalogState(BaseModel):
             host=host,
             sku=catalog.sku,
             sizes=list(catalog.sizes),
+            held=catalog.held,
             revision=catalog.revision,
             published=CatalogEntry.from_entry(catalog.published),
             draft=CatalogEntry.from_entry(catalog.draft),

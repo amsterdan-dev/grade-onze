@@ -4,9 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, FastAPI, Header, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..application.listings import Listings
 from ..application.moderation import Moderation
 from ..application.stores import AccessDenied, UnknownStore
 from ..application.team_keys import Context
+from ..domain.listings import Cause, Decision, ListingQuery, Measure
+from ..domain.listings import Listing as PublicListing
 from ..domain.moderation import Suspension, Target
 from ..domain.suspension import Reason
 from .http import Credentials, Problem, SessionInfo, hostname, require_origin
@@ -46,7 +49,67 @@ class ModerationReview(BaseModel):
     receipt: UUID | None
 
 
-def install_moderation(app: FastAPI, service: Moderation, *, local: bool, enabled: bool) -> None:
+class Listing(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    store: ReviewTarget
+    id: UUID
+    sku: str = Field(min_length=3, max_length=48, pattern="^[A-Z0-9]+(-[A-Z0-9]+)*$")
+    revision: int = Field(strict=True, ge=1, le=9007199254740991)
+    name: str = Field(min_length=3, max_length=80)
+    unit_cents: int = Field(strict=True, ge=1, le=9999999)
+    sizes: list[str] = Field(min_length=1, max_length=4)
+    held: bool = Field(strict=True)
+    reason: Cause | None
+    receipt: UUID | None
+
+    def snapshot(self) -> PublicListing:
+        shop = self.store
+        return PublicListing(
+            Target(shop.id, shop.host, shop.name, shop.revision),
+            self.id,
+            self.sku,
+            self.revision,
+            self.name,
+            self.unit_cents,
+            tuple(self.sizes),
+            self.held,
+            self.reason,
+            self.receipt,
+        )
+
+
+class ListingDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Measure
+    reason: Cause
+    target: Listing
+
+    def command(self) -> Decision:
+        return Decision(self.action, self.reason, self.target.snapshot())
+
+
+class ListingCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    after: Annotated[str, Field(min_length=1, max_length=302)] | None
+    decision: ListingDecision | None
+
+    def command(self) -> ListingQuery:
+        return ListingQuery(self.after, self.decision.command() if self.decision else None)
+
+
+class ListingAnswer(TeamAnswer):
+    query: ListingCheck
+
+
+class ListingReview(BaseModel):
+    items: list[Listing]
+    next_after: str | None
+    receipt: UUID | None
+
+
+def install_moderation(
+    app: FastAPI, service: Moderation, listings: Listings, *, local: bool, enabled: bool
+) -> None:
     router = APIRouter(prefix="/api", tags=["platform"])
     cookie = "grade_moderation_dev" if local else "__Host-grade-moderation"
     errors: dict[int | str, dict[str, object]] = {
@@ -114,6 +177,26 @@ def install_moderation(app: FastAPI, service: Moderation, *, local: bool, enable
             status="suspended" if body.intent else "verified",
             stores=[ReviewTarget.model_validate(shop) for shop in result],
             receipt=body.id if body.intent else None,
+        )
+
+    @router.post("/listing-challenges", operation_id="beginListingCheck", responses=errors)
+    def listing_challenge(
+        request: Request, body: ListingCheck, x_csrf_token: Annotated[str, Header()]
+    ) -> TeamChallenge:
+        trial, options = listings.begin(authenticated(request, x_csrf_token), body.command())
+        return TeamChallenge(id=trial.id, mode="verify", options=options)
+
+    @router.post("/listing-reviews", operation_id="completeListingCheck", responses=errors)
+    def listing_review(
+        request: Request, body: ListingAnswer, x_csrf_token: Annotated[str, Header()]
+    ) -> ListingReview:
+        result = listings.complete(
+            authenticated(request, x_csrf_token), body.id, body.credential, body.query.command()
+        )
+        return ListingReview(
+            items=[Listing.model_validate(item) for item in result.items],
+            next_after=result.next_after,
+            receipt=body.id if body.query.decision else None,
         )
 
     app.include_router(router)

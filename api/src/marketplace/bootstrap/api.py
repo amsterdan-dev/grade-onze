@@ -20,11 +20,13 @@ from marketplace.modules.commerce.infrastructure.postgres import PurchaseReposit
 from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
 from marketplace.modules.platform.application.enrollment import Enrollment
+from marketplace.modules.platform.application.listings import Listings
 from marketplace.modules.platform.application.moderation import Moderation
 from marketplace.modules.platform.application.recovery import Recoveries
 from marketplace.modules.platform.application.sellers import Sellers
 from marketplace.modules.platform.application.stores import Stores
 from marketplace.modules.platform.application.team_keys import TeamKeys
+from marketplace.modules.platform.domain.listings import InvalidDecision
 from marketplace.modules.platform.infrastructure.enrollment import PendingOwners, PendingTeam
 from marketplace.modules.platform.infrastructure.mail import LocalInbox
 from marketplace.modules.platform.infrastructure.moderation import ModerationJournal
@@ -58,7 +60,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.13.0")
+app = PlatformAPI(title="Grade Onze", version="0.14.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
@@ -67,6 +69,11 @@ ERRORS.update(
     {
         CatalogDenied: (403, "catalog_denied", "Sem acesso ao catálogo desta loja."),
         CatalogConflict: (409, "catalog_conflict", "Confira a revisão atual do catálogo."),
+        InvalidDecision: (
+            422,
+            "invalid_listing",
+            "Confira a oferta, a ação e o motivo da revisão.",
+        ),
         InvalidCatalog: (422, "invalid_catalog", "Confira os dados da oferta e a ação escolhida."),
         CatalogClosed: (404, "catalog_closed", "Catálogo indisponível."),
         BuyerDenied: (403, "buyer_denied", "Sem acesso a compras nesta loja."),
@@ -106,9 +113,12 @@ install_purchases(
     mutation_host=lambda request: require_origin(request, local=local),
     problem=Problem,
 )
+moderation_journal = ModerationJournal(engine)
+moderation_keys = Passkeys("Moderação")
 install_moderation(
     app,
-    Moderation(ModerationJournal(engine).transaction, Passkeys("Moderação")),
+    Moderation(moderation_journal.transaction, moderation_keys),
+    Listings(moderation_journal.transaction, moderation_keys),
     local=local,
     enabled=testing and central == "central.localhost",
 )
