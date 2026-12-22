@@ -227,6 +227,7 @@ def test_catalog_prevents_private_data_from_leaking_into_public_offers() -> None
         "published",
         "draft",
         "sizes",
+        "held",
     }
     command = models["CatalogChange"]
     assert command["additionalProperties"] is False
@@ -269,3 +270,38 @@ def test_collection_separates_the_shelf_and_the_editors_items() -> None:
     assert models["NewCatalogItem"]["additionalProperties"] is False
     assert set(models["CollectionPage"]["properties"]) == {"items", "next_after"}
     assert models["CollectionPage"]["properties"]["items"]["items"]["$ref"].endswith("/PublicOffer")
+
+
+def test_listing_review_is_restricted_to_the_operator_and_excludes_drafts() -> None:
+    spec = app.openapi()
+    for suffix, operation in [
+        ("challenges", "beginListingCheck"),
+        ("reviews", "completeListingCheck"),
+    ]:
+        route = spec["paths"]["/api/listing-" + suffix]["post"]
+        assert route["operationId"] == operation
+        assert route["security"] == [{"ModeratorSession": []}]
+        assert any(
+            h["name"].lower() == "x-csrf-token" and h["required"] for h in route["parameters"]
+        )
+        for status in ("401", "403", "404", "422"):
+            assert "application/problem+json" in route["responses"][status]["content"]
+    models = spec["components"]["schemas"]
+    for model in ("Listing", "ListingAnswer", "ListingDecision", "ListingCheck"):
+        assert models[model]["additionalProperties"] is False
+    assert set(models["Listing"]["properties"]) == {
+        "store",
+        "id",
+        "sku",
+        "revision",
+        "name",
+        "unit_cents",
+        "sizes",
+        "held",
+        "reason",
+        "receipt",
+    }
+    assert set(models["ListingAnswer"]["required"]) == {"id", "credential", "query"}
+    assert models["ListingAnswer"]["properties"]["credential"]["writeOnly"]
+    assert set(models["ListingReview"]["properties"]) == {"items", "next_after", "receipt"}
+    assert "held" not in models["PublicOffer"]["properties"]

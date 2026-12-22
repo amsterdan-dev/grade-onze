@@ -148,3 +148,13 @@ def test_same_revision_and_command_on_a_different_item_is_not_a_replay() -> None
     repo.current = Catalog("BRISA-27", 3, shirt, None)
     with pytest.raises(CatalogConflict):
         service.change("aurora.localhost", identity, key, command, sku="BRISA-27")
+
+
+def test_held_listing_accepts_a_private_draft_without_bypassing_the_restriction() -> None:
+    blocked = Catalog("ORLA-27", 4, None, shirt, held=True)
+    changed = blocked.apply(Change("save", 4, next_shirt))
+    assert changed.held
+    assert changed.draft == next_shirt
+    assert changed.published is None
+    with pytest.raises(CatalogConflict):
+        changed.apply(Change("publish", 5, None))

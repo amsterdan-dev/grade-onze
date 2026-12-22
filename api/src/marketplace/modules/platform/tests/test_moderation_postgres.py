@@ -193,14 +193,20 @@ def revoke(context: Context, decision: Suspension) -> None:
     trial, _ = service.begin(context, decision)
     with schema.begin() as db:
         db.execute(
-            text("DELETE FROM moderation_scope WHERE store_id=:id"), {"id": decision.target.id}
+            text(
+                "DELETE FROM moderation_scope WHERE store_id=:id "
+                "AND actor=(SELECT actor FROM moderators WHERE email=:email)"
+            ),
+            {"id": decision.target.id, "email": email},
         )
     with pytest.raises(LoginRequired):
         service.complete(context, trial.id, {}, decision)
     with schema.begin() as db:
         db.execute(
-            text("INSERT INTO moderation_scope SELECT actor,:id FROM moderators"),
-            {"id": decision.target.id},
+            text(
+                "INSERT INTO moderation_scope SELECT actor,:id FROM moderators WHERE email=:email"
+            ),
+            {"id": decision.target.id, "email": email},
         )
 
 
