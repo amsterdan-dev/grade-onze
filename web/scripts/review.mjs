@@ -9,12 +9,14 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   for (const [name, path, selector, store] of [
+    ["contato", "/", ".verify-contact", "central"],
     ["cadastro", "/", ".intake form", "central"],
     ["vitrine", "/", "figure", "aurora"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
   ]) {
     await page.goto("http://" + store + ".localhost:5173" + path);
+    if (name === "contato") await page.getByRole("button", { name: "Já tenho protocolo" }).click();
     if (store === "mare") {
       const password = process.env.DEMO_PASSWORD;
       if (!password) throw new Error("Falta a senha descartável do teste");

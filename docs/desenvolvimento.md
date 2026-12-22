@@ -3,7 +3,7 @@
 O primeiro clone precisa de Git, Docker para contêineres Linux, BuildKit e `docker compose`. O lançador Windows usa o shell do Git for Windows. Na primeira execução é preciso baixar as imagens, os pacotes Python e os pacotes npm. A referência verificada é Linux x86-64, Engine 29.10.2 e Compose 5.8.1.
 
 ```sh
-git clone -b codex/fundacao https://github.com/caranguejo-mg/grade-onze.git
+git clone https://github.com/caranguejo-mg/grade-onze.git
 cd grade-onze
 ./dev doctor
 ./dev up
@@ -11,7 +11,7 @@ cd grade-onze
 ./dev down
 ```
 
-No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de ensaio nativo. O sistema não depende de runtimes do projeto na máquina. Depois da integração da fundação, use o clone normal da branch principal.
+No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de ensaio nativo. O sistema não depende de runtimes do projeto na máquina.
 
 | Ação | Efeito |
 | --- | --- |
@@ -70,3 +70,9 @@ Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int p
 ## Central de vendedores
 
 `./dev up` também mostra o endereço do [cadastro de vendedor](http://central.localhost:5173/). Se a porta for diferente, use a que o comando indicar. No Compose de desenvolvimento, API e web usam `MARKETPLACE_HOST=central.localhost`. O [roteiro da central](vendedores.md) usa e-mail fictício e mostra como repetir uma tentativa cujo retorno foi interrompido. A base de teste é descartada a cada execução.
+
+## Caixa de e-mail local
+
+Ao executar `./dev up`, abra o endereço indicado em **E-mail de teste** no mesmo computador. O Compose escolhe uma porta livre em `127.0.0.1` para a interface do [Mailpit](https://mailpit.axllent.org/docs/install/docker/). Para escolher uma porta fixa, defina `MAIL_PORT` no ambiente antes de subir. A porta SMTP 1025 fica interna. O serviço de teste usa armazenamento temporário e [limites de idade e quantidade](https://mailpit.axllent.org/docs/configuration/runtime-options/) de uma hora e 40 mensagens. O código expira em 15 minutos mesmo se a mensagem ainda estiver visível. `./dev down` descarta a caixa e preserva o volume PostgreSQL.
+
+Use uma estação de desenvolvimento confiável e apenas e-mails fictícios, como `camisas@example.test`. A caixa local é compartilhada por quem tiver acesso à porta da máquina. Não habilite encaminhamento externo. O adaptador de teste só é montado em desenvolvimento ou teste com a central local. A composição de produção exclui o Mailpit e deixa a emissão desativada. A CI também usa o simulador, sem publicar portas. [Como confirmar o contato](vendedores.md#confirmar-o-contato).

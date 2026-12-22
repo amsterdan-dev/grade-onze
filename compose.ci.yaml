@@ -14,6 +14,25 @@ x-runner: &runner
     db:
       condition: service_healthy
 services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_QUIET: "true"
+      MP_MAX_MESSAGES: "40"
+      MP_ALLOWED_HOSTS: "mailpit,localhost,127.0.0.1"
+      MP_MAX_AGE: "1h"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
   db:
     image: postgres:19-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
     environment:
@@ -77,6 +96,7 @@ services:
       - "aurora.localhost=127.0.0.1"
       - "mare.localhost=127.0.0.1"
       - "central.localhost=127.0.0.1"
+      - "uniao-serra.localhost=127.0.0.1"
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -85,6 +105,8 @@ services:
       MARKETPLACE_HOST: central.localhost
       STORE_HOSTS: aurora.localhost,mare.localhost
     depends_on:
+      mailpit:
+        condition: service_healthy
       api:
         condition: service_healthy
     healthcheck:

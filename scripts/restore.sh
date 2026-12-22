@@ -58,6 +58,10 @@ test "$(restored 'SELECT count(*) FROM rename_receipts')" = "$receipts" || {
 }
 test "$(restored "SELECT count(*) FROM stores WHERE name='Litoral'")" = 1
 test "$(restored "SELECT count(*) FROM stores WHERE name='Depois do ponto'")" = 0
-restored 'DELETE FROM sessions'
+pending_codes="SELECT count(*) FROM seller_codes WHERE proof IS NOT NULL"
+test "$(restored "$pending_codes")" -gt 0
+restored 'BEGIN; DELETE FROM sessions; UPDATE seller_codes SET proof=NULL WHERE proof IS NOT NULL; COMMIT'
+test "$(restored "$pending_codes")" = 0
+echo "Códigos restaurados invalidados antes da reabertura."
 test "$(restored 'SELECT count(*) FROM sessions')" = 0
 echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 3 lojas e $receipts recibos. Sessões revogadas."
