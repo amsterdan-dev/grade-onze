@@ -327,3 +327,11 @@ li strong {
     justify-content: start;
   }
 }
+
+.panel .invite-link {
+  color: var(--blue);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

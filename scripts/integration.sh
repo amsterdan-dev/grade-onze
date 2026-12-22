@@ -53,6 +53,7 @@ if [ "$1" = restore-test ]; then
 fi
 ci run --rm -T --no-deps prepare
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
+  ci up -d --wait mailpit
   ci run --rm -T --no-deps integration python scripts/fixture_review.py
   ci up -d --wait web
   if [ "$1" = ui-check ]; then

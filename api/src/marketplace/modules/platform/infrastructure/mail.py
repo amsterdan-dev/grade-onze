@@ -32,6 +32,7 @@ class LocalInbox:
         message["Subject"] = f"Primeiro acesso da titular · {address}"
         message.set_content(
             f"Seu convite de titularidade é exclusivo da loja {address}.\n"
+            "Na vitrine, abra Painel da loja e escolha Recebi um convite de titular.\n"
             "Confira o endereço completo antes de usar o código de primeiro acesso.\n\n"
             f"{code}\n\n"
             "O convite expira em 30 minutos. Um novo convite substitui o anterior.\n"

@@ -41,3 +41,20 @@ def test_contact_code_is_an_input_only_and_the_receipt_contains_no_secrets() -> 
         endpoint = spec["paths"][path]["post"]
         assert not endpoint.get("parameters")
         assert "application/problem+json" in endpoint["responses"]["422"]["content"]
+
+
+def test_owner_enrollment_does_not_carry_a_host_or_return_credentials() -> None:
+    spec = app.openapi()
+    endpoint = spec["paths"]["/api/owner-enrollments"]["post"]
+    assert endpoint["operationId"] == "acceptOwnerInvite"
+    assert not endpoint.get("parameters")
+    assert "content" not in endpoint["responses"]["204"]
+    for status in ("403", "404", "422"):
+        assert "application/problem+json" in endpoint["responses"][status]["content"]
+    model = spec["components"]["schemas"]["OwnerEnrollment"]
+    assert model["additionalProperties"] is False
+    fields = model["properties"]
+    assert set(fields) == {"code", "password"}
+    assert all(item["writeOnly"] for item in fields.values())
+    assert fields["code"]["minLength"] == fields["code"]["maxLength"] == 43
+    assert fields["password"]["minLength"] == 15

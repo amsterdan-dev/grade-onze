@@ -13,6 +13,7 @@ try {
     ["cadastro", "/", ".intake form", "central"],
     ["preparacao", "/", ".opening", "aurora-norte"],
     ["vitrine", "/", "figure", "aurora"],
+    ["convite", "/primeiro-acesso", ".enrollment form", "aurora-norte"],
     ["entrada", "/painel", "form", "aurora"],
     ["leitura", "/painel", ".viewer-access", "mare"],
   ]) {

@@ -10,6 +10,7 @@ O proxy local conserva o host original. A função `resolve_active_host` resolve
 | --- | --- |
 | `GET /api/storefront` | Nome público da loja ativa |
 | `GET /api/session` | Exige sessão vigente. Informa host, papel sobre o perfil e CSRF para sair ou editar |
+| `POST /api/owner-enrollments` | [Aceite da titular](ativacao.md#primeiro-acesso) com origem exata, código de uso único e nova senha. Retorna 204. A autenticação ocorre separadamente |
 | `POST /api/session` | Origem exata, credenciais, rotação do identificador opaco e token CSRF |
 | `GET /api/store` | Exige permissão. Retorna nome, revisão, `ETag` e `X-CSRF-Token` |
 | `PATCH /api/store` | Origem, sessão, CSRF, `Idempotency-Key` UUID, `If-Match` e nome. Devolve nova revisão e etiqueta |

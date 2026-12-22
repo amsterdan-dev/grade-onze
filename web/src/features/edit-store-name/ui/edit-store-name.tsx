@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { Ticket } from "lucide-react";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -206,6 +208,11 @@ export function EditStoreName({ host }: { host: string }) {
             <Button type="submit" disabled={busy}>
               {busy ? "Entrando…" : "Entrar na loja"}
             </Button>
+            <div>
+              <Link to="/primeiro-acesso" className="invite-link">
+                <Ticket aria-hidden="true" size={20} /> Recebi um convite de titular
+              </Link>
+            </div>
           </form>
         ) : state.isSuccess && access?.role === "viewer" ? (
           <ViewerAccess busy={busy} logout={() => void logout()} />

@@ -2,7 +2,7 @@
 
 Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
 
-**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja e confirma o contato com uma [caixa de teste local](docs/desenvolvimento.md#caixa-de-e-mail-local). A [análise local](docs/ativacao.md) permite abrir a vitrine de uma loja fictícia. O produto ainda não recebe compras reais.
+**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja e confirma o contato com uma [caixa de teste local](docs/desenvolvimento.md#caixa-de-e-mail-local). A [análise local](docs/ativacao.md) permite abrir a vitrine de uma loja fictícia. Após a aprovação, a titular pode [aceitar o convite e entrar para consulta](docs/ativacao.md#primeiro-acesso). O produto ainda não recebe compras reais.
 
 ## Por que uma grade importa
 
