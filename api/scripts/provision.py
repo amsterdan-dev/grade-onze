@@ -7,7 +7,7 @@ from uuid import UUID
 import psycopg
 from argon2 import PasswordHasher
 from psycopg import sql
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 
 from marketplace.bootstrap.database import database
 from marketplace.bootstrap.migrate import upgrade
@@ -69,6 +69,48 @@ def enable_local_review() -> None:
             TO grade_app
             """)
         )
+
+
+def seed_purchases(db: Connection) -> None:
+    if (
+        os.getenv("ENVIRONMENT") not in {"development", "test"}
+        or not os.getenv("REVIEW_PASSWORD")
+        or not db.scalar(text("SELECT to_regclass('public.demo_offers') IS NOT NULL"))
+    ):
+        return
+    for index, host, cents in ((1, "aurora.localhost", 14990), (2, "mare.localhost", 15990)):
+        shop = UUID(int=index)
+        db.execute(text("SELECT set_config('app.store_id',:id,true)"), {"id": str(shop)})
+        # Re-running the seed must never undo a price change or a buyer revocation.
+        db.execute(
+            text("""
+                WITH added AS (
+                    INSERT INTO demo_offers(store_id,id,sku,name,unit_cents)
+                    SELECT store_id,:offer,'ORLA-27','Camisa titular Orla 2027',:cents
+                    FROM store_hosts WHERE store_id=:shop AND host=:host
+                    ON CONFLICT DO NOTHING RETURNING store_id
+                )
+                INSERT INTO demo_buyers(store_id,actor)
+                SELECT m.store_id,m.actor FROM members m JOIN added USING(store_id)
+                WHERE m.actor=:actor AND m.email='lia@example.test' AND m.active
+                ON CONFLICT DO NOTHING
+            """),
+            {
+                "shop": shop,
+                "host": host,
+                "actor": UUID(int=101),
+                "offer": UUID(int=300 + index),
+                "cents": cents,
+            },
+        )
+    db.execute(
+        text("""
+            GRANT EXECUTE ON FUNCTION demo_offer(uuid),authorize_demo_buyer(uuid,uuid),
+                demo_receipts(uuid,uuid,uuid),save_demo_purchase(
+                    uuid,uuid,uuid,uuid,uuid,text,bigint,text,integer,text,integer,timestamptz
+                ) TO grade_app
+        """)
+    )
 
 
 def seed() -> None:
@@ -145,6 +187,7 @@ def seed() -> None:
                     TO grade_app
                 """)
             )
+        seed_purchases(db)
 
 
 if __name__ == "__main__":

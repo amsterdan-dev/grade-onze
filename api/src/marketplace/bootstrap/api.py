@@ -5,6 +5,15 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.integrations.purchases import StorePurchases
+from marketplace.modules.commerce.application.purchases import (
+    BuyerDenied,
+    Purchases,
+    ReusedOperation,
+)
+from marketplace.modules.commerce.domain.purchase import InvalidSelection, OfferChanged
+from marketplace.modules.commerce.infrastructure.postgres import PurchaseRepository
+from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.moderation import Moderation
 from marketplace.modules.platform.application.recovery import Recoveries
@@ -20,13 +29,21 @@ from marketplace.modules.platform.infrastructure.recovery import RecoveryJournal
 from marketplace.modules.platform.infrastructure.sellers import SellerApplications
 from marketplace.modules.platform.infrastructure.team_keys import TeamKeyJournal
 from marketplace.modules.platform.presentation.enrollment import install_enrollment
-from marketplace.modules.platform.presentation.http import contract, install
+from marketplace.modules.platform.presentation.http import (
+    ERRORS,
+    Problem,
+    hostname,
+    install,
+    require_origin,
+)
 from marketplace.modules.platform.presentation.moderation import install_moderation
 from marketplace.modules.platform.presentation.recovery import install_recovery
 from marketplace.modules.platform.presentation.sellers import install_sellers
 from marketplace.modules.platform.presentation.team_keys import install_team_keys
+from marketplace.modules.platform.public import StoreAccess
 
 from .database import database
+from .openapi import contract
 
 engine = database("grade_app", "DB_PASSWORD")
 
@@ -36,11 +53,20 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.10.0")
+app = PlatformAPI(title="Grade Onze", version="0.11.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
+ERRORS.update(
+    {
+        BuyerDenied: (403, "buyer_denied", "Sem acesso a compras nesta loja."),
+        ReusedOperation: (409, "purchase_conflict", "Esta referência já identifica outra compra."),
+        OfferChanged: (409, "offer_changed", "A oferta mudou. Revise a camisa e o preço."),
+        InvalidSelection: (422, "invalid_selection", "Confira o tamanho e a quantidade."),
+        PurchasesClosed: (404, "purchases_closed", "Compra de teste indisponível."),
+    }
+)
 install(app, stores, local=local)
 install_enrollment(
     app,
@@ -50,6 +76,16 @@ install_enrollment(
 )
 central = os.getenv("MARKETPLACE_HOST", "")
 testing = environment in {"development", "test"}
+purchase_store = StorePurchases(engine, StoreAccess(postgres), PurchaseRepository)
+install_purchases(
+    app,
+    Purchases(purchase_store.transaction),
+    enabled=testing and central == "central.localhost",
+    cookie="grade_dev" if local else "__Host-grade",
+    host=hostname,
+    mutation_host=lambda request: require_origin(request, local=local),
+    problem=Problem,
+)
 install_moderation(
     app,
     Moderation(ModerationJournal(engine).transaction, Passkeys("Moderação")),

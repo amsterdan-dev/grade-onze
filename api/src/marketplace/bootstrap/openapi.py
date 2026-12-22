@@ -1,0 +1,43 @@
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.openapi.utils import get_openapi
+
+
+def contract(app: FastAPI) -> dict[str, Any]:
+    if app.openapi_schema is not None:
+        return app.openapi_schema
+    schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+    schema["components"]["securitySchemes"] = {
+        "StoreSession": {"type": "apiKey", "in": "cookie", "name": "__Host-grade"},
+        "ModeratorSession": {"type": "apiKey", "in": "cookie", "name": "__Host-grade-moderation"},
+    }
+    for path, operations in schema["paths"].items():
+        for verb, operation in operations.items():
+            if path in {
+                "/api/store",
+                "/api/demo-purchases",
+                "/api/team-access",
+                "/api/team-roster",
+                "/api/team-challenges",
+                "/api/team-change-challenges",
+                "/api/team-changes",
+            } or (path == "/api/session" and verb in {"get", "delete"}):
+                operation["security"] = [{"StoreSession": []}]
+            if path in {"/api/moderation-challenges", "/api/moderation-reviews"} or (
+                path == "/api/moderation-session" and verb == "delete"
+            ):
+                operation["security"] = [{"ModeratorSession": []}]
+            for response in operation["responses"].values():
+                content = response.get("content", {})
+                model = content.get("application/json", {}).get("schema", {})
+                if model.get("$ref") == "#/components/schemas/Problem":
+                    content["application/problem+json"] = content.pop("application/json")
+            for parameter in operation.get("parameters", []):
+                if parameter["name"].lower() == "if-match":
+                    # Missing headers are handled by us (428), not request validation (422).
+                    parameter["required"] = True
+                    parameter["schema"].pop("anyOf", None)
+                    parameter["schema"]["type"] = "string"
+    app.openapi_schema = schema
+    return schema
