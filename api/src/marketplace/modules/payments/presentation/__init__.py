@@ -1,0 +1,1 @@
+"""Store-scoped finance endpoints."""
