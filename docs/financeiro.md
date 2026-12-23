@@ -67,6 +67,14 @@ O [comando de leitura](../api/scripts/reconcile.py) roda no contêiner do trabal
 
 A [conciliação](../api/src/marketplace/modules/payments/domain/settlement.py) compara as referências dos movimentos do livro com os avisos assinados do simulador, deduplica as entregas e confere o repasse por pedido antes de agregar. A parcela simulada do provedor é calculada a partir desses avisos. Diferenças de referência, valor, recebimento sem pedido ou repasse ausente exigem análise financeira. Um aviso de devolução com resposta perdida pode aparecer antes da baixa no livro. Localize o ajuste original, reconcilie a tentativa incerta e consulte novamente o relatório. O comando de leitura não altera o saldo nem reenvia pagamentos.
 
+### Devolução na virada do dia UTC
+
+A [regra do fechamento](../api/migrations/versions/0037_refund_day.py) compara as fontes até o fim do dia consultado. Enquanto só existir o aviso de resposta perdida, a divergência continua visível. Quando chega a primeira confirmação válida do mesmo movimento por `refund` ou `reconcile`, o relatório considera a data dessa confirmação. Reenvios posteriores preservam a data. A consulta do dia anterior mantém o alerta que existia naquele corte.
+
+O [teste com PostgreSQL](../api/tests/test_daily_reconciliation_postgres.py) registra uma compra de R$ 100,00 e perde a resposta sobre uma devolução de R$ 33,33 no último segundo do ano UTC. Naquele fechamento, há um recebimento de R$ 100,00, comissão de R$ 5,00 e uma divergência pendente. A confirmação chega à meia-noite UTC, ainda no mesmo dia local de São Paulo. O novo fechamento registra R$ 33,33 devolvidos, comissão de −R$ 1,67 e variação de −R$ 31,66 na parcela da loja. A comissão acumulada passa a R$ 3,33 e a parcela da loja a R$ 63,34. O reenvio no terceiro dia não cria movimento.
+
+Consulte os dois dias e o protocolo do ajuste antes de decidir se existe uma pendência atual. A parcela calculada pelo comando é uma projeção a partir do simulador. Confira os repasses efetivamente confirmados e as reversões no [extrato de repasses](repasses.md#conferir-o-extrato).
+
 ## Controles e limites
 
 - `./dev test api` verifica centavos, rateio, recusa de assinaturas inválidas e diferenças no fechamento. `./dev integration` cobre [concorrência, revogação de acesso e isolamento](../api/tests/test_payments_postgres.py) com PostgreSQL.

@@ -13,7 +13,7 @@ O [roteiro](../scripts/recovery/rollback.sh) cria um projeto Compose descartáve
 | Processo | Evidência exigida |
 | --- | --- |
 | A, revisão `4ee31c9` da entrega 06 | O histórico inicia vazio com o esquema `0034_case_payments` |
-| B, código em ensaio | A migração chega a `0036_payment_labs`. A compra e a tentativa ficam gravadas antes da interrupção forçada |
+| B, código em ensaio | A migração chega a `0037_refund_day`. A compra e a tentativa ficam gravadas antes da interrupção forçada |
 | Após a falha | Apenas o banco continua ativo. Há um pedido, uma tentativa, uma mensagem `queued` em `payment_outbox` e nenhuma captura |
 | Versão incompatível, revisão `aa980bd` | O contrato da imagem não possui as operações de pedido. O teste recusa a imagem antes de entregar rede, credenciais do banco ou tráfego. A cobrança permanece intacta |
 | A sobre uma cópia do banco de B | A API consulta a compra, processa a emissão pelo simulador e confirma a captura original. O banco de referência continua com a mesma tarefa pendente |

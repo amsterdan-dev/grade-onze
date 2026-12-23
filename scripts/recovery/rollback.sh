@@ -183,14 +183,14 @@ ci stop destination
 echo 'T11 · A leu o esquema 0034_case_payments sem pedidos.'
 T11_IMAGE="$project-b"
 ci run --rm -T --no-deps prepare python -m marketplace.bootstrap.migrate
-test "$(sql grade "$version")" = 0036_payment_labs
+test "$(sql grade "$version")" = 0037_refund_day
 activate b "$b" grade
 client create
 saved=$(sql grade "$identity")
 test "${#saved}" -eq 64
 ci kill -s SIGKILL destination
 frozen
-echo 'T11 · B interrompida em 0036_payment_labs. Uma cobrança pendente, saldo capturado zero.'
+echo 'T11 · B interrompida em 0037_refund_day. Uma cobrança pendente, saldo capturado zero.'
 if activate legacy "$old" grade; then
     echo 'T11 · Uma API sem suporte ao pedido passou pela verificação.' >&2
     exit 1
@@ -219,6 +219,6 @@ frozen
 echo 'T11 · Operador de ensaio autorizou A após leitura, alteração e repetição em cópia.'
 activate a "$a" grade
 confirm
-test "$(sql grade "$version")" = 0036_payment_labs
+test "$(sql grade "$version")" = 0037_refund_day
 echo 'T11 · A compatível reativada. Esquema de B mantido. Nenhuma mensagem pendente.'
 echo 'T11 · Saldo de 14990 centavos, comissão de 750 e parcela da loja de 14240. Uma captura.'
