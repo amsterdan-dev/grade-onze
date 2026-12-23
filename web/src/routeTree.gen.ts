@@ -10,16 +10,29 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AtendimentoRouteImport } from './routes/atendimento'
+import { Route as ExpedicaoRouteImport } from './routes/expedicao'
 import { Route as LojaRouteImport } from './routes/loja'
 import { Route as ModeracaoRouteImport } from './routes/moderacao'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrimeiroAcessoRouteImport } from './routes/primeiro-acesso'
 import { Route as RecuperarAcessoRouteImport } from './routes/recuperar-acesso'
+import { Route as RepassesRouteImport } from './routes/repasses'
 import { Route as TimeRouteImport } from './routes/time'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtendimentoRoute = AtendimentoRouteImport.update({
+  id: '/atendimento',
+  path: '/atendimento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpedicaoRoute = ExpedicaoRouteImport.update({
+  id: '/expedicao',
+  path: '/expedicao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojaRoute = LojaRouteImport.update({
@@ -47,6 +60,11 @@ const RecuperarAcessoRoute = RecuperarAcessoRouteImport.update({
   path: '/recuperar-acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RepassesRoute = RepassesRouteImport.update({
+  id: '/repasses',
+  path: '/repasses',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TimeRoute = TimeRouteImport.update({
   id: '/time',
   path: '/time',
@@ -55,69 +73,90 @@ const TimeRoute = TimeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/atendimento': typeof AtendimentoRoute
+  '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/repasses': typeof RepassesRoute
   '/time': typeof TimeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/atendimento': typeof AtendimentoRoute
+  '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/repasses': typeof RepassesRoute
   '/time': typeof TimeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/atendimento': typeof AtendimentoRoute
+  '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/repasses': typeof RepassesRoute
   '/time': typeof TimeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/atendimento'
+    | '/expedicao'
     | '/loja'
     | '/moderacao'
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/repasses'
     | '/time'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/atendimento'
+    | '/expedicao'
     | '/loja'
     | '/moderacao'
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/repasses'
     | '/time'
   id:
     | '__root__'
     | '/'
+    | '/atendimento'
+    | '/expedicao'
     | '/loja'
     | '/moderacao'
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/repasses'
     | '/time'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AtendimentoRoute: typeof AtendimentoRoute
+  ExpedicaoRoute: typeof ExpedicaoRoute
   LojaRoute: typeof LojaRoute
   ModeracaoRoute: typeof ModeracaoRoute
   PainelRoute: typeof PainelRoute
   PrimeiroAcessoRoute: typeof PrimeiroAcessoRoute
   RecuperarAcessoRoute: typeof RecuperarAcessoRoute
+  RepassesRoute: typeof RepassesRoute
   TimeRoute: typeof TimeRoute
 }
 
@@ -128,6 +167,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atendimento': {
+      id: '/atendimento'
+      path: '/atendimento'
+      fullPath: '/atendimento'
+      preLoaderRoute: typeof AtendimentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expedicao': {
+      id: '/expedicao'
+      path: '/expedicao'
+      fullPath: '/expedicao'
+      preLoaderRoute: typeof ExpedicaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loja': {
@@ -165,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecuperarAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/repasses': {
+      id: '/repasses'
+      path: '/repasses'
+      fullPath: '/repasses'
+      preLoaderRoute: typeof RepassesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/time': {
       id: '/time'
       path: '/time'
@@ -177,11 +237,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AtendimentoRoute: AtendimentoRoute,
+  ExpedicaoRoute: ExpedicaoRoute,
   LojaRoute: LojaRoute,
   ModeracaoRoute: ModeracaoRoute,
   PainelRoute: PainelRoute,
   PrimeiroAcessoRoute: PrimeiroAcessoRoute,
   RecuperarAcessoRoute: RecuperarAcessoRoute,
+  RepassesRoute: RepassesRoute,
   TimeRoute: TimeRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,0 +1,424 @@
+.support {
+  --rule: #c1cada;
+  max-width: 1440px;
+  padding: clamp(14px, 3vw, 42px) 5% 9%;
+  overflow-wrap: anywhere;
+}
+.support :is(button, input, select, textarea) {
+  max-width: 100%;
+}
+.support button {
+  cursor: pointer;
+}
+.support button:disabled {
+  cursor: not-allowed;
+}
+.support :is(button, section):focus-visible {
+  outline-color: var(--ink);
+}
+.support h1:focus,
+.support h2:focus {
+  outline: none;
+}
+.support h2 {
+  font-size: clamp(2rem, 3.2vw, 3.2rem);
+  margin: 0;
+}
+.support h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.05;
+}
+.support small,
+.support-id {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.support-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(18px, 3.25vw, 46px);
+  background: var(--blue);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.support-banner > div {
+  position: relative;
+  z-index: 1;
+}
+.support-banner h1 {
+  font-size: clamp(3rem, 6.7vw, 6.35rem);
+  margin: 8px 0;
+}
+.support-banner .club {
+  color: white;
+  font-size: 1rem;
+  gap: 10px;
+  margin: 0;
+}
+.support-art {
+  position: absolute;
+  right: 4%;
+  width: 30%;
+  color: #8cafff;
+  flex: none;
+}
+.support-banner p:last-child {
+  max-width: 55ch;
+}
+.support-alert {
+  padding: 16px;
+  margin-block: 16px;
+  border-inline-start: 5px solid var(--coral);
+  background: #fff3ef;
+}
+.support-tools,
+.support-tools > span,
+.support-row,
+.support-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.support-tools,
+.support-row {
+  justify-content: space-between;
+}
+.support-row > * {
+  min-width: 0;
+}
+.support-tools {
+  margin: 1.35rem 0;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 700;
+}
+.support-tools .action,
+.support .support-row .action {
+  min-height: 44px;
+  padding: 9px 14px;
+  font-size: 0.94rem;
+}
+.support-login,
+.support-work {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: clamp(22px, 4vw, 64px);
+  align-items: start;
+}
+.support-login {
+  margin: clamp(22px, 5vw, 68px) auto;
+  max-width: 1000px;
+  grid-template-columns: 1fr 1.15fr;
+}
+.support-login h2 {
+  margin: 8px 0 16px;
+}
+.support-login .label {
+  color: var(--blue);
+}
+.support form,
+.support label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+.support form {
+  gap: 1rem;
+}
+.support form p {
+  font-weight: 500;
+}
+.support form :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--muted);
+  background: white;
+  padding: 11px;
+  font: 500 1rem/1.5 var(--text);
+}
+.support form textarea {
+  min-height: 94px;
+  resize: vertical;
+}
+.support :is([type="checkbox"], [type="radio"]) {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--blue);
+  flex: none;
+}
+.support .support-profile,
+.support .support-rating {
+  display: flex;
+  gap: 4px 17px;
+  flex-wrap: wrap;
+}
+.support .support-rating {
+  column-gap: 6px;
+}
+.support .support-profile label,
+.support .support-rating label,
+.support .support-confirm {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.support .support-rating label {
+  min-width: 42px;
+}
+.support .support-confirm {
+  margin-top: 12px;
+}
+.support-list > ul {
+  margin-top: 18px;
+  max-height: 68svh;
+  overflow-y: auto;
+  padding: 6px;
+}
+.support-list li > button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 18px 10px;
+  border-top: 1px solid var(--rule);
+}
+.support-list button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+  border-left: 5px solid var(--coral);
+}
+.support-list button[aria-pressed="false"]:hover {
+  background: white;
+  color: var(--blue);
+}
+.support-list button[aria-pressed="false"] .support-number {
+  color: var(--blue);
+}
+.support-number {
+  font: 800 2.15rem/1 var(--display);
+  max-width: 4ch;
+}
+.support-list button span span {
+  display: block;
+  font-size: 0.9rem;
+}
+.support-list button span span:last-child {
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+.support-empty {
+  padding: 32px 0;
+}
+.support-empty p,
+.support-panel > .support-row {
+  margin-bottom: 12px;
+}
+.support-empty p {
+  max-width: 44ch;
+  margin-top: 12px;
+}
+.support-block {
+  margin-top: 20px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 14px;
+}
+.support-block > * {
+  min-width: 0;
+}
+.support-block > .action {
+  justify-self: start;
+}
+.support-detail [role="status"] {
+  color: var(--blue);
+  font-weight: 750;
+}
+.support-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 22px;
+  background: var(--ink);
+  color: white;
+  border-bottom: 5px solid var(--coral);
+}
+.support-totals > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.support-totals dt {
+  font-size: 0.9rem;
+  color: #dee6ff;
+}
+.support-totals dd {
+  font: 800 clamp(1.65rem, 2.5vw, 2.15rem)/1.1 var(--display);
+  margin-top: 5px;
+}
+.support-adjustment,
+.support-review {
+  background: white;
+  border-left: 4px solid var(--blue);
+  padding: 16px 20px;
+}
+.support-adjustment > .support-row {
+  gap: 5px;
+}
+.support-adjustment > .support-row span {
+  color: var(--blue);
+  font-weight: 700;
+}
+.support-adjustment .support-id {
+  margin-top: 7px;
+}
+.support-actions:not(:empty) {
+  margin-top: 12px;
+}
+.support-line {
+  padding: 6px 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.support-line p {
+  color: var(--muted);
+}
+.support-feed {
+  margin-left: 6px;
+  border-left: 2px solid var(--rule);
+  padding-left: 22px;
+}
+.support-feed li {
+  position: relative;
+}
+.support-feed li + li {
+  margin-top: 18px;
+}
+.support-feed li::before {
+  content: "";
+  position: absolute;
+  left: -29px;
+  top: 7px;
+  width: 12px;
+  height: 12px;
+  background: var(--blue);
+  border-radius: 100%;
+}
+.support-feed li .support-row {
+  gap: 2px 13px;
+}
+.support-feed time {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .support-art {
+    right: -4%;
+    color: #6289e3;
+  }
+  .support-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 17px;
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .support-login,
+  .support-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support-list > ul {
+    max-height: 340px;
+    margin-top: 10px;
+  }
+  .support-panel {
+    border-top: 3px solid var(--ink);
+    padding-top: 20px;
+  }
+  .support-panel h2 {
+    scroll-margin-top: 14px;
+  }
+  .support-tools {
+    gap: 14px;
+  }
+  .support-art {
+    opacity: 0.34;
+  }
+  .support-banner h1 {
+    font-size: clamp(2.45rem, 9vw, 3.7rem);
+  }
+  .support-banner .club {
+    font-size: 0.9rem;
+  }
+  .support-banner .club::before {
+    width: 22px;
+  }
+}
+@media (max-width: 430px) {
+  .support-art {
+    display: none;
+  }
+  .support-adjustment,
+  .support-review {
+    padding: 14px;
+  }
+  .support-totals {
+    gap: 12px;
+    padding: 14px;
+  }
+  .support-totals dd {
+    font-size: 1.6rem;
+  }
+  .support-totals dt {
+    font-size: 0.875rem;
+  }
+  .support-panel .support-row {
+    gap: 8px;
+  }
+  .support-actions .action {
+    width: 100%;
+  }
+  .support .action {
+    padding: 10px 12px;
+  }
+  .support-number {
+    font-size: 1.65rem;
+  }
+  .support-list li > button {
+    gap: 8px;
+  }
+}
+
+.support-incident {
+  margin: 16px 0;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.support-incident summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 11px 0;
+  color: var(--blue);
+  font-weight: 700;
+}
+.support-opening {
+  padding: 10px 0 18px;
+}
+.support-opening fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.support-opening fieldset > * {
+  min-width: 0;
+}
