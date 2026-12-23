@@ -74,6 +74,7 @@ test("D1 · cancelamento depende de quantidade e saldo sem recalcular o rateio d
   expect(adjustment(10000, { ...line, cancelled: 1 }, "")).toBeNull();
   expect(adjustment(10000, { ...line, next_return_cents: null }, "")).toBeNull();
   expect(adjustment(6999, line, "")).toBeNull();
+  expect(adjustment(0, { ...line, next_return_cents: 0 }, "")?.amount_cents).toBe(0);
 });
 
 test("D4 · abatimento exige valor exato, sem baixa de peça", () => {

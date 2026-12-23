@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Problem } from "../src/api/generated/models/problem";
 import { checkLayout } from "./team-support";
 
 const origin = "http://aurora.localhost:5173";
@@ -48,7 +49,13 @@ test("Relatórios · autoriza o CSV por teclado e bloqueia a cópia após revoga
   await page.route(path, (route) =>
     route.fulfill({
       status: 403,
-      json: { status: 403, code: "denied", title: "Acesso revogado" },
+      json: {
+        type: "about:blank",
+        status: 403,
+        code: "denied",
+        title: "Acesso revogado",
+        trace_id: "00000000-0000-4000-8000-000000000403",
+      } satisfies Problem,
     }),
   );
   await expect(button).toBeEnabled();

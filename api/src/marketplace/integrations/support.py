@@ -18,16 +18,17 @@ from marketplace.modules.support.public import Data, Desk, Journal, SupportConfl
 class Access(Journal):
     def inspect(self) -> Data:
         data = self.detail()
+        payment = Finance(self.db, self.params["shop"]).read(self.params["ord"])
         for row in data["lines"]:
             sold = SoldLine(
                 UUID(row["id"]), row["quantity"], row.pop("net_cents"), row["cancelled"]
             )
             row["next_return_cents"] = (
-                sold.return_value(1)
-                if sold.cancelled + row.pop("shipped") < sold.quantity
+                sold.cancellation_value(1, payment.available_cents)
+                if sold.cancelled + row.pop("shipped") < sold.quantity and payment.status == "paid"
                 else None
             )
-        data["payment"] = asdict(Finance(self.db, self.params["shop"]).read(self.params["ord"]))
+        data["payment"] = asdict(payment)
         return data
 
     def change(self, key: UUID, command: Data, detail: Data) -> None:
@@ -49,9 +50,15 @@ class Access(Journal):
                 ):
                     raise SupportConflict
                 self.cancel(request.line_id, request.quantity, key)
-            finance.adjust(
-                order, key, request.amount_cents, request.reason, request.line_id, request.quantity
-            )
+            if request.amount_cents:
+                finance.adjust(
+                    order,
+                    key,
+                    request.amount_cents,
+                    request.reason,
+                    request.line_id,
+                    request.quantity,
+                )
         elif action == "retry":
             finance.retry(order, command["adjustment_id"])
         else:

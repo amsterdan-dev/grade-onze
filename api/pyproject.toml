@@ -50,6 +50,7 @@ markers = ["integration: PostgreSQL descartável"]
 [tool.coverage.run]
 branch = true
 source = ["marketplace"]
+omit = ["*/tests/*"]
 
 [tool.importlinter]
 root_packages = ["marketplace"]

@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { publicPageFailure } from "@/api/public-error";
+import { createFileRoute } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
 import { intake, SellerIntake } from "@/features/seller-intake";
 import {
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/")({
           hasCollection(host) && queryClient.ensureQueryData(displayOffer(host)),
           hasCollection(host) && queryClient.prefetchInfiniteQuery(collection(host)),
         ]);
-    } catch {
-      throw notFound();
+    } catch (error) {
+      publicPageFailure(error);
     }
   },
   component: Page,

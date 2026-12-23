@@ -65,7 +65,8 @@ export function adjustment(
 ) {
   if (line) {
     const value = line.next_return_cents;
-    if (line.quantity <= line.cancelled || !value || value < 0 || value > available) return null;
+    if (line.quantity <= line.cancelled || value === null || value < 0 || value > available)
+      return null;
     return { reason: "cancel" as const, line_id: line.id, quantity: 1, amount_cents: value };
   }
   if (!/^\d{1,9}(,\d{1,2})?$/.test(text.trim())) return null;

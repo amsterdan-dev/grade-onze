@@ -37,7 +37,7 @@ function Collection({ name, host }: { name: string; host: string }) {
   }
   return (
     <>
-      <main className={enabled ? "pitch with-offer" : "pitch"} data-coast={!home}>
+      <main className={enabled ? "pitch with-offer" : "pitch"} data-coast={!home} data-store={host}>
         <article>
           <p className="club">{name}</p>
           <h1 ref={head} tabIndex={-1}>

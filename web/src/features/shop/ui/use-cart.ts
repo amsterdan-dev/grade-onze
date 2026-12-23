@@ -53,9 +53,14 @@ export function useCart(host: string, csrf: string | null, refreshProducts: () =
 
   const status = denied ?? (query.error instanceof ApiError ? query.error.status : undefined);
   const expired = status === 401 || status === 403;
-  const cart = !csrf || expired || query.isError ? undefined : query.data;
+  // Keep the editor mounted only for a transient read failure in this visit.
+  const transient =
+    query.error instanceof TypeError ||
+    (query.error instanceof DOMException && query.error.name === "TimeoutError") ||
+    (status !== undefined && status >= 500);
+  const cart = !csrf || expired || (query.isError && !transient) ? undefined : query.data;
   const busy = query.isFetching || mutation.isPending;
-  const locked = busy || !cart || uncertain;
+  const locked = busy || !cart || uncertain || query.isError;
 
   async function refresh() {
     if (active.current || busy || !csrf || expired) return;

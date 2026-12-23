@@ -1,3 +1,4 @@
+import { publicPageFailure } from "@/api/public-error";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -19,12 +20,13 @@ export const Route = createFileRoute("/loja")({
     if (!hasCollection(host)) throw notFound();
     try {
       // Hydrate only public data. Private reads wait for a verified session.
+      const filters = deps.camisa ? { q: deps.camisa } : {};
       await Promise.all([
         queryClient.ensureQueryData(storefront(host)),
-        !deps.camisa && queryClient.prefetchInfiniteQuery(shop(host)),
+        queryClient.ensureInfiniteQueryData(shop(host, filters, deps.camisa)),
       ]);
-    } catch {
-      throw notFound();
+    } catch (error) {
+      publicPageFailure(error);
     }
   },
   component: Page,
@@ -86,8 +88,8 @@ function StorePage({ host }: { host: string }) {
           onOpen={() => history("personal")}
         >
           <Shop
-            key={camisa}
-            initialCode={camisa}
+            exact={camisa}
+            onLeaveCode={() => void navigate({ search: {}, replace: true, resetScroll: false })}
             host={host}
             csrf={session?.csrf ?? null}
             onSignIn={account.signIn}

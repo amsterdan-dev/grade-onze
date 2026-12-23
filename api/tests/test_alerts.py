@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from health import dashboard, probe
+    from health import dashboard, probe, readiness
 else:
-    from scripts.health import dashboard, probe
+    from scripts.health import dashboard, probe, readiness
 
 
 def sale(result: str, elapsed: float = 899) -> str:
@@ -77,17 +77,46 @@ def test_no_samples_are_unknown_and_queue_requires_a_fresh_heartbeat() -> None:
 
 @pytest.mark.parametrize("fail", [False, True])
 def test_external_probe_checks_both_channels_even_when_the_first_fails(fail: bool) -> None:
-    def service(target: str, port: int, path: str, host: str) -> int:
+    def service(target: str, port: int, path: str, host: str) -> tuple[int, bytes]:
         attempted.append((target, port, path, host))
         if fail and target == "api":
             raise TimeoutError
-        return 200
+        return 200, f'<main data-store="{host}">Novo nome</main>'.encode()
 
     attempted: list[tuple[str, int, str, str]] = []
     checks: Iterator[tuple[str, bool]] = probe(service)
     assert dict(checks) == {"api": not fail, "aurora": True, "mare": True}
     assert len(attempted) == 3
     assert attempted[1][3] == "aurora.localhost"
+
+
+@pytest.mark.parametrize("recovers", [False, True])
+def test_startup_checks_store_identity_and_keeps_first_failure(
+    recovers: bool, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    attempts: list[str] = []
+    monkeypatch.setattr("time.sleep", lambda _: None)
+
+    def service(target: str, port: int, path: str, host: str) -> tuple[int, bytes]:
+        if target == "api":
+            return 200, b""
+        attempts.append(host)
+        if len(attempts) <= 2 or not recovers:
+            return 200, b'<main data-store="aurora.localhost">Mare</main>'
+        return 200, f'<main data-store="{host}">Outra marca</main>'.encode()
+
+    assert readiness(2, service) == int(not recovers)
+    assert attempts == ["aurora.localhost", "mare.localhost"] * 2
+    lines = capsys.readouterr().out.splitlines()
+    assert "1 · mare indisponível" in lines
+    assert ("2 · mare disponível" in lines) is recovers
+
+
+def test_http_success_with_no_store_is_not_a_ready_storefront() -> None:
+    def service(target: str, port: int, path: str, host: str) -> tuple[int, bytes]:
+        return 200, b"<main>aurora.localhost mare.localhost</main>"
+
+    assert dict(probe(service)) == {"api": True, "aurora": False, "mare": False}
 
 
 def test_unexpected_concentration_of_refusals_is_not_green() -> None:

@@ -42,7 +42,7 @@ A árvore de rotas gerada pelo Start registra o tipo de `getRouter` ao mesmo tem
 
 ## ADR 007 · OpenAPI e cliente de consulta
 
-Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e cabeçalhos. [Orval](../web/orval.config.ts) usa os verbos da API para decidir entre consulta e mutação. Ativar as duas opções globalmente inverteu as leituras e escritas no primeiro ensaio. A configuração atual produz duas consultas e três mutações. Os modelos são gerados à parte para o transporte importar o erro sem depender do cliente que ele próprio atende.
+Aceita. O [contrato](../contracts/openapi.json) determina operações, modelos e cabeçalhos. [Orval](../web/orval.config.ts) usa os verbos da API para decidir entre consulta e mutação. Ativar as duas opções globalmente inverteu as leituras e escritas no primeiro ensaio. Na fundação, a revisão `27fac4e` produziu duas consultas e três mutações. Na versão 0.20.1, os 69 verbos produzem 27 consultas e 42 mutações. Os modelos são gerados à parte para o transporte importar o erro sem depender do cliente que ele próprio atende.
 
 A camada de transporte preserva status, cabeçalhos e respostas vazias. O painel distingue conflito de chave, revisão vencida e falta de confirmação. Uma nova submissão requer ação explícita. Confirmar a compatibilidade com `./dev contract-check` e as seis precondições com `./dev e2e`. Reavaliar ao adicionar uploads, paginação e integrações externas.
 

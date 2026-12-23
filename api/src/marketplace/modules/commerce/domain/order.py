@@ -34,6 +34,10 @@ class SoldLine:
         start = self.net_cents * self.cancelled // self.quantity
         return self.net_cents * (self.cancelled + units) // self.quantity - start
 
+    def cancellation_value(self, units: int, available_cents: int) -> int:
+        # A previous discount may already cover part or all of these units.
+        return min(self.return_value(units), available_cents)
+
     def cancel(self, units: int) -> SoldLine:
         self.return_value(units)
         return replace(self, cancelled=self.cancelled + units)
@@ -62,18 +66,18 @@ class RefundRequest:
     amount_cents: int
 
     def __post_init__(self) -> None:
-        if self.amount_cents <= 0:
+        if self.amount_cents < 0:
             raise OrderConflict
         if self.reason == "discount":
-            if self.quantity or self.line_id is not None:
+            if not self.amount_cents or self.quantity or self.line_id is not None:
                 raise OrderConflict
         elif self.reason != "cancel" or not self.line_id or self.quantity < 1:
             raise OrderConflict
 
 
-def cancellation(line: SoldLine, adjustment: RefundRequest) -> int:
+def cancellation(line: SoldLine, adjustment: RefundRequest, available_cents: int) -> int:
     if adjustment.reason == "discount" or line.id != adjustment.line_id:
         return 0
-    if adjustment.amount_cents != line.return_value(adjustment.quantity):
+    if adjustment.amount_cents != line.cancellation_value(adjustment.quantity, available_cents):
         raise OrderConflict
     return adjustment.quantity

@@ -311,8 +311,13 @@ export function Orders({ host, csrf, cart, scope, onBack }: Props) {
       .then((sale) => {
         if (signal.aborted) return;
         display(sale);
-        if (command?.verb === "adjust") report("Ajuste recebido. Confira a situação no extrato.");
-        else if (command?.verb === "event") report(stage(sale) + ". Extrato atualizado.");
+        if (command?.verb === "adjust") {
+          report(
+            command.body.amount_cents === 0
+              ? "Unidade cancelada. Nenhum estorno adicional é necessário."
+              : "Ajuste recebido. Confira a situação no extrato.",
+          );
+        } else if (command?.verb === "event") report(stage(sale) + ". Extrato atualizado.");
       })
       .catch((error) => {
         if (signal.aborted) return;

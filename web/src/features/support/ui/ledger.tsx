@@ -12,7 +12,7 @@ export function Ledger({ order, canEdit, busy, submit }: Props) {
   const [editing, setEditing] = useState<SupportLine | null | undefined>();
   const [amount, setAmount] = useState("");
   const proposed = adjustment(payment.available_cents, editing ?? null, amount);
-  const change = canEdit && payment.available_cents > 0 && payment.status === "paid";
+  const change = canEdit && payment.status === "paid";
 
   return (
     <>
@@ -92,6 +92,7 @@ export function Ledger({ order, canEdit, busy, submit }: Props) {
           </div>
         ))}
         {change &&
+          (payment.available_cents > 0 || editing) &&
           (editing === undefined ? (
             <Button
               disabled={busy}
@@ -115,8 +116,12 @@ export function Ledger({ order, canEdit, busy, submit }: Props) {
               </b>
               {editing ? (
                 <p>
-                  Cancelar uma unidade de {editing.title} (linha {editing.id}) e devolver{" "}
-                  {money(proposed?.amount_cents ?? 0)}.
+                  Cancelar uma unidade de {editing.title} (linha {editing.id}).{" "}
+                  {proposed?.amount_cents === 0 ? (
+                    "Não há novo valor a devolver."
+                  ) : (
+                    <>Valor a devolver · {money(proposed?.amount_cents ?? 0)}.</>
+                  )}
                 </p>
               ) : (
                 <>

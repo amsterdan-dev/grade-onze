@@ -159,7 +159,7 @@ export function ProductView({ item, guide, distinct, filter, flow, signedIn, onS
             Entrar para comprar
           </Button>
         )}
-        <p role={flow.notice ? "alert" : "status"}>{flow.notice || flow.result}</p>
+        <p aria-hidden="true">{flow.notice || flow.result}</p>
       </form>
     </section>
   );
