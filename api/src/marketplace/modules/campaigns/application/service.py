@@ -67,7 +67,7 @@ def payments(
         desk.sales.open(member, body["revision"], prices)
     elif verb == "adjust":
         allow(state.data["editor"])
-        check(state.phase in ("open", "review"))
+        check(state.phase in ("open", "review", "released"))
         line = UUID(body["line_id"]) if body.get("line_id") else None
         desk.sales.adjust(member, key, body["amount_cents"], line)
     else:

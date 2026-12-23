@@ -76,6 +76,11 @@ class Summary:
             }
         )
         result.update(
+            # Existing clients know five commercial phases. The workshop may
+            # still suspend a released order during the commercial review.
+            phase="review" if self.phase == "released" else self.phase,
+            in_production=self.phase == "released",
+            art_policy=self.rules.get("art_policy", "joint"),
             team=self.rules["name"],
             counts=self.grade.counts,
             missing=self.grade.missing,
