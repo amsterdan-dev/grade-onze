@@ -350,6 +350,61 @@ def seed_campaigns(db: Connection, hasher: PasswordHasher) -> None:
         """)
         )
 
+    if db.scalar(text("SELECT to_regclass('public.fulfillment_events') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION fulfillment_scope(uuid,text,uuid),
+                fulfillment_record(uuid,text,uuid,uuid,text,jsonb,jsonb) TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.settlement_operators') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION settlement_view(uuid,date),
+                settlement_event(uuid,uuid,uuid,text,bigint,text) TO grade_app
+        """)
+        )
+        select_shop(db, UUID(int=1))
+        db.execute(
+            text("""INSERT INTO settlement_operators(store_id,actor)
+            VALUES (:shop,:person) ON CONFLICT DO NOTHING"""),
+            {"shop": UUID(int=1), "person": UUID(int=101)},
+        )
+
+    if db.scalar(text("SELECT to_regclass('public.support_agents') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION support_candidate(text,text),
+              support_start(text,text,uuid,text,text,text,text),support_end(text),
+              support_user(text),support_proof(text),support_directory(text,uuid,uuid),
+              support_target(text,uuid,uuid),support_replay(text,uuid,uuid,uuid,jsonb),
+              support_record(text,uuid,uuid,uuid,jsonb),support_detail(text,uuid,uuid),
+              support_incident(text,uuid,jsonb),
+              support_cancel(text,uuid,uuid,uuid,integer,uuid)
+            TO grade_app
+        """)
+        )
+        secret = os.getenv("SUPPORT_PASSWORD")
+        if secret:
+            db.execute(
+                text("""
+                WITH created AS (
+                  INSERT INTO support_agents(actor,email,password_hash)
+                    VALUES(:staff,'atendimento@example.test',:proof)
+                  ON CONFLICT DO NOTHING RETURNING actor
+                )
+                INSERT INTO support_roster(store_id,agent)
+                  SELECT store_id,actor FROM store_hosts CROSS JOIN created
+                  WHERE host IN ('aurora.localhost','mare.localhost')
+                  ON CONFLICT DO NOTHING
+                """),
+                {"staff": UUID(int=301), "proof": hasher.hash(secret)},
+            )
+
+
+def select_shop(db: Connection, shop: UUID) -> None:
+    db.execute(text("SELECT set_config('app.store_id',:shop,true)"), {"shop": str(shop)})
+
 
 def seed() -> None:
     hasher = PasswordHasher()
