@@ -4,6 +4,7 @@
 }
 
 .with-offer article {
+  container: offer / inline-size;
   align-self: end;
   padding-block: clamp(24px, 4vh, 52px) 0;
 }
@@ -40,6 +41,12 @@
 .offer-price {
   border-top: 2px solid var(--ink);
   padding-top: 14px;
+}
+
+@container offer (width < 23rem) {
+  .offer-price strong {
+    flex-basis: 100%;
+  }
 }
 
 .offer-price h2,

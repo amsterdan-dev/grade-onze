@@ -257,3 +257,7 @@ Em 23/12/2026, Codex conferiu o catálogo em 320, 360, 768 e 1440 px no Chromium
 O [Impeccable](../web/scripts/review.mjs) encontrou oito ocorrências nas duas vistas iniciais. O número da camisa agora tem desenho vetorial com contorno claro. A faixa e as áreas das ilustrações ganharam recuos. A nova análise dessas vistas teve zero antipadrões e conservou o aviso da costura. A comparação do cadastro e do contato isolou a alteração no link do cabeçalho. Na Maré e na visitante, a mudança ficou restrita ao rodapé. O diálogo de revisão da compra conservou a posição anterior.
 
 A equipe de produto ainda precisa observar o uso em celular real, a leitura assistiva das ofertas e a recuperação do foco em caso de falha. O [roteiro de piloto](piloto.md) separa essas provas da revisão automática.
+
+## Deslocamento de preço e busca
+
+As referências visuais esperam as fontes para comparar o desenho final. Para verificar o que ocorre durante o carregamento, a [prova de estabilidade](../web/e2e/stability.spec.ts) controla a resposta da Barlow Condensed. A [comparação de desempenho](desempenho.md) registra as dimensões, os dados fictícios e os resultados de duas rodadas em seis telas. Repita a prova ao trocar a fonte, o título, o preço ou a largura da área de compra.
