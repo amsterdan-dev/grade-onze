@@ -123,7 +123,16 @@ class CampaignChoice(BaseModel):
     registration_id: UUID | None
 
 
+class CreationBrief(BaseModel):
+    id: UUID
+    team: str
+    model: str
+    grid_revision: int
+    art_policy: Literal["joint", "group"]
+
+
 class CampaignDirectory(BaseModel):
+    creations: list[CreationBrief] = Field(default_factory=list)
     editor: bool
     items: list[CampaignChoice]
 
@@ -132,6 +141,12 @@ class CampaignSeat(BaseModel):
     number: int
     role: PlayingRole
     mine: bool
+
+
+class CampaignFollowUp(BaseModel):
+    seat: int = Field(ge=1)
+    number: int | None
+    next_step: Literal["choose_uniform", "place_order", "check_order", "store_review"]
 
 
 class CampaignInvitation(BaseModel):
@@ -204,6 +219,7 @@ class CampaignView(CampaignChoice):
     sizes: dict[str, dict[str, int]]
     available_numbers: list[int]
     roster: list[CampaignSeat]
+    follow_up: list[CampaignFollowUp] = Field(default_factory=list)
     member_revision: int
     choice: UniformChoice | None
     ordered: bool

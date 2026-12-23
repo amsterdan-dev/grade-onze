@@ -2,7 +2,7 @@ import { LockKeyhole, RefreshCw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import type { SupportItem, SupportOrder } from "../api/contract";
-import { canResolve, chargeMessage, checkAccess } from "../model/case";
+import { canResolve, chargeMessage, checkAccess, rateDelivery } from "../model/case";
 import { historyLabel, money, topic, topics, when } from "../model/labels";
 import { Ledger, type Controls } from "./ledger";
 
@@ -159,15 +159,17 @@ function Resolution({ submit, busy, order }: Controls & { order: SupportOrder })
 
 function Rating({ submit, busy }: Controls) {
   const [stars, choose] = useState<number | null>(null);
+  const [share, setShare] = useState(false);
   return (
     <form
       className="support-block"
       onSubmit={(event) => {
         event.preventDefault();
-        if (stars) submit({ action: "rate", stars });
+        const command = rateDelivery(stars, share);
+        if (command && !busy) submit(command);
       }}
     >
-      <fieldset className="support-rating">
+      <fieldset className="support-rating" disabled={busy}>
         <legend>Como foi a entrega? De 1 a 5 estrelas</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n}>
@@ -182,6 +184,23 @@ function Rating({ submit, busy }: Controls) {
           </label>
         ))}
       </fieldset>
+      <div>
+        <label className="support-confirm">
+          <input
+            type="checkbox"
+            checked={share}
+            disabled={busy}
+            onChange={(event) => setShare(event.currentTarget.checked)}
+            aria-describedby="share-help"
+          />
+          Contribuir com a média da loja
+        </label>
+        <small id="share-help">
+          Sua nota fica privada por padrão. Se você autorizar, ela poderá entrar na média após a
+          moderação. A loja mostra a média e a quantidade de avaliações. Se houver apenas uma, a
+          média será essa nota.
+        </small>
+      </div>
       <Button type="submit" disabled={busy || !stars}>
         Avaliar entrega
       </Button>

@@ -24,6 +24,7 @@ function atelier(view) {
       title: titles[group],
       sponsor: "Farol",
       approved: view.editor,
+      author_is_captain: false,
       ...panels[group],
       description:
         titles[group] +

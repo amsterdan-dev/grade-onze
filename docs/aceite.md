@@ -16,6 +16,20 @@ O [diário de execução](plano.md#diário-de-execução) identifica as execuç�
 
 A CI da saída 07 registrou 328 testes rápidos de API, 70 de frontend, 170 integrações, 62 jornadas funcionais e 34 provas visuais. Esses totais descrevem a suíte, sem atribuir um resultado humano a uma prova automática. T8 é inaplicável no modo individual. As demais linhas distinguem o que foi observado e o que ainda exige outra prova.
 
+## Conferências complementares da etapa 08
+
+O [PR #32](https://github.com/caranguejo-mg/grade-onze/pull/32#issuecomment-7980271740) integrou a demonstração na revisão `805570d` com o contrato 0.19.0. A revisão de cada papel no produto motivou uma nova rodada de testes. O contrato 0.20.0 mantém os tipos públicos de equipe e suspensão e acrescenta os seguintes controles.
+
+| Quem confere | Regra | Como reproduzir |
+| --- | --- | --- |
+| Capitã | Ver quais inscrições precisam de ação sem abrir a compra alheia. Distinguir números iguais. | [Inscrições empatadas](../api/tests/test_campaign_follow_up_postgres.py) e [teclado no celular](../web/e2e/campaign-follow-up.spec.ts) |
+| Criação e capitã | Recusar o aceite próprio, inclusive da proposta inicial. Recuperar a aprovação por cor ou conjunto depois de outra autoria. | [Regra no banco](../api/tests/test_art_authors_postgres.py) e [fila de criação](../web/e2e/art-authors.spec.ts) |
+| Compradora e moderação | Usar na média somente notas compartilhadas e publicadas da loja. | [Autorização e revogação](../api/tests/test_ratings_postgres.py) e [vitrine e retenção](../web/e2e/ratings.spec.ts) |
+| Financeiro | Conferir o custo usado na margem, a revisão e a autorização antes do arquivo. | [Exportação por loja](../api/tests/test_reports_postgres.py) e [download do CSV](../web/e2e/settlements-reports.spec.ts) |
+| Equipe web | Recusar rotas sem responsável, tarefa, referência ou conferência. | [Inventário](interface.md#rotas-de-página) e `./dev docs` |
+
+As provas usam dados fictícios. Para liberar o produto, registre separadamente o [resultado do piloto](piloto.md) e atualize as condições para a decisão.
+
 ## Reproduzir a demonstração
 
 Use Git e Docker Compose em um clone com o histórico completo. O comando `./dev acceptance` cria o PostgreSQL temporário e uma cópia exclusiva chamada `grade_acceptance`. No Windows, a entrada correspondente é `.\dev.cmd acceptance`. A prova não entra na instalação de desenvolvimento. O [roteiro de integração](../scripts/integration.sh) encerra o projeto temporário ao sair. `./dev restore-test` repete as duas jornadas antes de montar o inventário de recuperação. A execução exige que os testes de estoque terminem antes da suspensão da loja na prova final.

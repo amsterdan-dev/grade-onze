@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { hasCollection, displayOffer, storefront } from "@/features/storefront";
 import { ShopHeader, useAccount } from "@/features/shop";
 import { Factory } from "@/features/factory";
-import { Artwork } from "@/features/artwork";
+import { Artwork, CreativeQueue } from "@/features/artwork";
 import { Campaigns, campaignKey, type CampaignView } from "@/features/campaigns";
 import { ProposalForm } from "@/features/proposals";
 import { TeamPayments } from "@/features/team-payments";
@@ -97,6 +97,17 @@ function Desk({ host, csrf, onEnd }: { host: string; csrf: string; onEnd: () => 
     ) : (
       <p role="status">Buscando seus times…</p>
     );
+  const creations = directory.data.creations ?? [];
+  const queue = (
+    <CreativeQueue
+      key="creation"
+      items={creations}
+      host={host}
+      csrf={csrf}
+      refresh={async () => (await directory.refetch()).isSuccess}
+    />
+  );
+  if (creations.length && !directory.data.items.length && !directory.data.editor) return queue;
   return (
     <>
       {directory.data.editor && (
@@ -107,6 +118,7 @@ function Desk({ host, csrf, onEnd }: { host: string; csrf: string; onEnd: () => 
           }}
         />
       )}
+      {queue}
       <Campaigns
         host={host}
         account={account}

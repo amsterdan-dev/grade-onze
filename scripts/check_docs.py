@@ -2,6 +2,13 @@
 import re
 from pathlib import Path
 
+from route_coverage import check_inventory
+
+try:
+    check_inventory()
+except ValueError as error:
+    raise SystemExit(str(error)) from error
+
 for path in [*Path().glob("*.md"), *Path("docs").rglob("*.md")]:
     markdown = path.read_text(encoding="utf-8")
     if "\x00" in markdown:

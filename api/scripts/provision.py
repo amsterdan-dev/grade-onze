@@ -220,6 +220,42 @@ def seed_listings(db: Connection) -> None:
     )
 
 
+def seed_ratings(db: Connection, hasher: PasswordHasher, password: str) -> None:
+    if os.getenv("ENVIRONMENT") not in {"development", "test"} or not db.scalar(
+        text("SELECT to_regclass('public.rating_scope') IS NOT NULL")
+    ):
+        return
+    # Seed once. Revoking a store from an existing account survives the next start.
+    actor = db.scalar(
+        text("""
+            INSERT INTO moderators(actor,email,password_hash)
+            VALUES (:actor,'notas@example.test',:proof)
+            ON CONFLICT DO NOTHING RETURNING actor
+        """),
+        {"actor": UUID(int=605), "proof": hasher.hash(password)},
+    )
+    if actor:
+        db.execute(
+            text("""
+                INSERT INTO rating_scope(actor,store_id)
+                SELECT :actor,h.store_id FROM store_hosts h
+                WHERE (h.store_id,h.host) IN (
+                    (:first,'aurora.localhost'),(:second,'mare.localhost')
+                )
+            """),
+            {"actor": actor, "first": UUID(int=1), "second": UUID(int=2)},
+        )
+    db.execute(
+        text("""
+            GRANT EXECUTE ON FUNCTION public_scores(text),
+                issue_rating(text,uuid,bigint,uuid,bytea,jsonb),
+                take_rating(text,uuid,bigint,uuid),
+                finish_rating(text,uuid,bigint,uuid,bytea,bigint,bigint,jsonb)
+            TO grade_app
+        """)
+    )
+
+
 def grant_checkout(db: Connection) -> None:
     if os.getenv("ENVIRONMENT") not in {"test", "development"} or not os.getenv("REVIEW_PASSWORD"):
         return
@@ -371,6 +407,39 @@ def seed_campaigns(db: Connection, hasher: PasswordHasher) -> None:
             {"shop": UUID(int=1), "person": UUID(int=101)},
         )
 
+    if db.scalar(
+        text(
+            "SELECT to_regprocedure('public.sales_report(uuid,date,date,integer,uuid,text)')"
+            " IS NOT NULL"
+        )
+    ):
+        db.execute(
+            text(
+                "GRANT EXECUTE ON FUNCTION sales_report(uuid,date,date,integer,uuid,text)"
+                " TO grade_app"
+            )
+        )
+    if db.scalar(text("SELECT to_regclass('public.artwork_creators') IS NOT NULL")):
+        db.execute(
+            text("GRANT EXECUTE ON FUNCTION artwork_context(uuid,uuid,boolean) TO grade_app")
+        )
+        select_shop(db, UUID(int=1))
+        db.execute(
+            text("""
+            WITH created AS (
+                INSERT INTO members(store_id,actor,email,password_hash,can_edit)
+                SELECT store_id,:actor,'vera@example.test',:proof,false FROM store_hosts
+                WHERE store_id=:shop AND host='aurora.localhost' AND active
+                ON CONFLICT DO NOTHING RETURNING store_id,actor
+            )
+            INSERT INTO artwork_creators(store_id,actor) SELECT store_id,actor FROM created
+            """),
+            {
+                "shop": UUID(int=1),
+                "actor": UUID(int=403),
+                "proof": hasher.hash(os.environ["DEMO_PASSWORD"]),
+            },
+        )
     if db.scalar(text("SELECT to_regclass('public.support_agents') IS NOT NULL")):
         db.execute(
             text("""
@@ -481,6 +550,7 @@ def seed() -> None:
                 """)
             )
             seed_listings(db)
+            seed_ratings(db, hasher, password)
         seed_purchases(db)
         seed_catalog(db, hasher)
         grant_checkout(db)

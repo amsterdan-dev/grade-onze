@@ -54,3 +54,16 @@ def test_exactly_one_strong_precondition() -> None:
         with pytest.raises(error):
             check_tag(value, '"a"')
     check_tag('"a"', '"a"')
+
+
+def test_a_legacy_self_approval_does_not_authorize_a_new_cut() -> None:
+    team = uuid4()
+    initial = preview(team, 2, "group", {"kit": "Time"}, {"kit": 1}, {}, {})
+    item = scope(initial, initial["proofs"][0])
+    command = {"action": "approve", "proofs": [item], "grid_revision": 2}
+    legacy = decide(initial, command)
+    legacy["kit"]["author_is_captain"] = True
+    board = preview(team, 2, "group", {"kit": "Time"}, {"kit": 1}, {}, legacy)
+    assert not board["proofs"][0]["approved"]
+    with pytest.raises(ApprovalConflict):
+        decide(board, command)

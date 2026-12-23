@@ -6,8 +6,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..application.listings import Listings
 from ..application.moderation import Moderation
+from ..application.ratings import Ratings
 from ..application.stores import AccessDenied, UnknownStore
 from ..application.team_keys import Context
+from ..domain import ratings as scores
 from ..domain.listings import Cause, Decision, ListingQuery, Measure
 from ..domain.listings import Listing as PublicListing
 from ..domain.moderation import Suspension, Target
@@ -107,8 +109,70 @@ class ListingReview(BaseModel):
     receipt: UUID | None
 
 
+class RatingSummary(BaseModel):
+    count: int = Field(ge=0)
+    stars_total: int = Field(ge=0)
+
+
+class Rating(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    id: UUID
+    store: ReviewTarget
+    stars: int = Field(strict=True, ge=1, le=5)
+    revision: int = Field(strict=True, ge=1, le=9007199254740991)
+    status: scores.RatingState
+    reason: scores.RatingReason | None
+
+    def snapshot(self) -> scores.Rating:
+        shop = self.store
+        return scores.Rating(
+            self.id,
+            Target(shop.id, shop.host, shop.name, shop.revision),
+            self.stars,
+            self.revision,
+            self.status,
+            self.reason,
+        )
+
+
+class RatingDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target: Rating
+    action: scores.RatingAction
+    reason: scores.RatingReason
+
+
+class RatingCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    after: UUID | None
+    decision: RatingDecision | None
+
+    def command(self) -> scores.RatingQuery:
+        d = self.decision
+        return scores.RatingQuery(
+            self.after,
+            scores.RatingDecision(d.target.snapshot(), d.action, d.reason) if d else None,
+        )
+
+
+class RatingAnswer(TeamAnswer):
+    query: RatingCheck
+
+
+class RatingReview(BaseModel):
+    items: list[Rating]
+    next_after: UUID | None
+    receipt: UUID | None
+
+
 def install_moderation(
-    app: FastAPI, service: Moderation, listings: Listings, *, local: bool, enabled: bool
+    app: FastAPI,
+    service: Moderation,
+    listings: Listings,
+    ratings: Ratings,
+    *,
+    local: bool,
+    enabled: bool,
 ) -> None:
     router = APIRouter(prefix="/api", tags=["platform"])
     cookie = "grade_moderation_dev" if local else "__Host-grade-moderation"
@@ -195,6 +259,34 @@ def install_moderation(
         )
         return ListingReview(
             items=[Listing.model_validate(item) for item in result.items],
+            next_after=result.next_after,
+            receipt=body.id if body.query.decision else None,
+        )
+
+    @router.get("/ratings", operation_id="readStoreRatings", responses={404: {"model": Problem}})
+    def read_ratings(request: Request) -> RatingSummary:
+        host = hostname(request)
+        if not enabled or host == "central.localhost":
+            raise UnknownStore
+        count, total = ratings.summary(host)
+        return RatingSummary(count=count, stars_total=total)
+
+    @router.post("/rating-challenges", operation_id="beginRatingCheck", responses=errors)
+    def rating_challenge(
+        request: Request, body: RatingCheck, x_csrf_token: Annotated[str, Header()]
+    ) -> TeamChallenge:
+        trial, options = ratings.begin(authenticated(request, x_csrf_token), body.command())
+        return TeamChallenge(id=trial.id, mode="verify", options=options)
+
+    @router.post("/rating-reviews", operation_id="completeRatingCheck", responses=errors)
+    def rating_review(
+        request: Request, body: RatingAnswer, x_csrf_token: Annotated[str, Header()]
+    ) -> RatingReview:
+        result = ratings.complete(
+            authenticated(request, x_csrf_token), body.id, body.credential, body.query.command()
+        )
+        return RatingReview(
+            items=[Rating.model_validate(item) for item in result.items],
             next_after=result.next_after,
             receipt=body.id if body.query.decision else None,
         )

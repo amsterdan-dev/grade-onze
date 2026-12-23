@@ -325,3 +325,70 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.sales-book {
+  border: 1px solid var(--rule);
+  border-top: none;
+  background: white;
+}
+.sales-book > summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 18px clamp(14px, 3vw, 34px);
+  color: var(--blue);
+  font-weight: 800;
+  cursor: pointer;
+}
+.sales-book > summary::-webkit-details-marker {
+  display: none;
+}
+.sales-book[open] > summary {
+  background: var(--blue);
+  color: white;
+}
+.sales-book[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.sales-book summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.sales-sheet {
+  padding: clamp(14px, 3vw, 34px);
+}
+.sales-sheet p {
+  max-width: 74ch;
+  margin-bottom: 14px;
+}
+.sales-sheet label {
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+.sales-sheet input {
+  width: 100%;
+}
+.sales-sheet p[role="status"]:not(:empty),
+.sales-sheet h3:not(:first-child),
+.sales-sheet table + p {
+  margin-top: 20px;
+}
+.sales-sheet h3 {
+  font: 800 1.25rem/1.2 var(--text);
+  text-transform: none;
+  margin-bottom: 12px;
+}
+.sales-sheet .payout-columns tr:last-child {
+  font-size: 1.15rem;
+  color: var(--blue);
+}
+.sales-lines summary {
+  cursor: pointer;
+  font-weight: 750;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.sales-lines small {
+  display: block;
+  color: var(--muted);
+}

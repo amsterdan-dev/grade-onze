@@ -106,11 +106,16 @@ case "$cmd" in
   help|--help|-h) help; exit 0 ;;
   docs)
     exec docker run --rm --user "$(id -u):$(id -g)" --network none -v "$PWD:/repo:ro" -w /repo \
-      python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python scripts/check_docs.py
+      python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 \
+      sh -ec 'python -B scripts/test_route_coverage.py && python -B scripts/check_docs.py'
     ;;
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
-  integration|acceptance|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
+  ui-check)
+    ./dev docs
+    exec sh scripts/integration.sh "$cmd"
+    ;;
+  integration|acceptance|restore-test|e2e) exec sh scripts/integration.sh "$cmd" ;;
   signals|probe|quality|unit|contract-ci|mutation|up|review|reconcile|invite|team-invite|team|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
@@ -205,6 +210,7 @@ case "$cmd" in
     tests "$area"
     ;;
   check)
+    ./dev docs
     build api web
     quality
     tests all

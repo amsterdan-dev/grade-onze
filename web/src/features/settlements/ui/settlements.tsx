@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import type { SettlementReport } from "../api/journal";
 import { amount, running } from "../model/statement";
 import { Account } from "./account";
+import { Reports } from "./reports";
 import { useStatement, type Props } from "./use-statement";
 
 function Net({ report }: { report: SettlementReport }) {
@@ -131,6 +132,13 @@ export function Settlements(props: Props) {
       ) : (
         <>
           <Net report={report} />
+          <Reports
+            key={report.day}
+            {...props}
+            day={report.day}
+            deny={desk.deny}
+            locked={busy || Boolean(pending)}
+          />
           <section className="payout-orders" aria-labelledby="payout-orders">
             <h2 id="payout-orders">Extrato por pedido</h2>
             <p>

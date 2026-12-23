@@ -283,6 +283,10 @@
             "title": "Approved",
             "type": "boolean"
           },
+          "author_is_captain": {
+            "title": "Author Is Captain",
+            "type": "boolean"
+          },
           "back": {
             "title": "Back",
             "type": "string"
@@ -352,7 +356,8 @@
           "description_grid_revision",
           "description_proof_id",
           "description_sponsor",
-          "approved"
+          "approved",
+          "author_is_captain"
         ],
         "title": "ArtProof",
         "type": "object"
@@ -792,6 +797,13 @@
       },
       "CampaignDirectory": {
         "properties": {
+          "creations": {
+            "items": {
+              "$ref": "#/components/schemas/CreationBrief"
+            },
+            "title": "Creations",
+            "type": "array"
+          },
           "editor": {
             "title": "Editor",
             "type": "boolean"
@@ -809,6 +821,43 @@
           "items"
         ],
         "title": "CampaignDirectory",
+        "type": "object"
+      },
+      "CampaignFollowUp": {
+        "properties": {
+          "next_step": {
+            "enum": [
+              "choose_uniform",
+              "place_order",
+              "check_order",
+              "store_review"
+            ],
+            "title": "Next Step",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "seat": {
+            "minimum": 1.0,
+            "title": "Seat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seat",
+          "number",
+          "next_step"
+        ],
+        "title": "CampaignFollowUp",
         "type": "object"
       },
       "CampaignInvitation": {
@@ -1171,6 +1220,13 @@
           "expired": {
             "title": "Expired",
             "type": "boolean"
+          },
+          "follow_up": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignFollowUp"
+            },
+            "title": "Follow Up",
+            "type": "array"
           },
           "grid_revision": {
             "title": "Grid Revision",
@@ -1868,6 +1924,44 @@
         "minimum": 0.0,
         "type": "integer"
       },
+      "CreationBrief": {
+        "properties": {
+          "art_policy": {
+            "enum": [
+              "joint",
+              "group"
+            ],
+            "title": "Art Policy",
+            "type": "string"
+          },
+          "grid_revision": {
+            "title": "Grid Revision",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "team",
+          "model",
+          "grid_revision",
+          "art_policy"
+        ],
+        "title": "CreationBrief",
+        "type": "object"
+      },
       "Credentials": {
         "additionalProperties": false,
         "properties": {
@@ -2365,6 +2459,56 @@
           "offer"
         ],
         "title": "DisplayOffer",
+        "type": "object"
+      },
+      "ExtraCost": {
+        "properties": {
+          "action": {
+            "enum": [
+              "reuse",
+              "remake",
+              "exchange",
+              "replace"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "cost_cents": {
+            "title": "Cost Cents",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "format": "uuid",
+            "title": "Reference",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "order",
+              "campaign"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "source",
+          "action",
+          "reason",
+          "at",
+          "cost_cents"
+        ],
+        "title": "ExtraCost",
         "type": "object"
       },
       "FactoryBoard": {
@@ -3331,6 +3475,37 @@
         "title": "OrderReceipt",
         "type": "object"
       },
+      "OverdueLot": {
+        "properties": {
+          "campaign_id": {
+            "format": "uuid",
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "campaign_id",
+          "order_id",
+          "due_at",
+          "remaining"
+        ],
+        "title": "OverdueLot",
+        "type": "object"
+      },
       "OwnerEnrollment": {
         "additionalProperties": false,
         "properties": {
@@ -3738,6 +3913,219 @@
         "title": "PurchasedLine",
         "type": "object"
       },
+      "Rating": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "maximum": 9007199254740991.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "stars": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stars",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RatingState"
+          },
+          "store": {
+            "$ref": "#/components/schemas/ReviewTarget"
+          }
+        },
+        "required": [
+          "id",
+          "store",
+          "stars",
+          "revision",
+          "status",
+          "reason"
+        ],
+        "title": "Rating",
+        "type": "object"
+      },
+      "RatingAction": {
+        "enum": [
+          "publish",
+          "hold"
+        ],
+        "type": "string"
+      },
+      "RatingAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "credential": {
+            "additionalProperties": true,
+            "title": "Credential",
+            "type": "object",
+            "writeOnly": true
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "query": {
+            "$ref": "#/components/schemas/RatingCheck"
+          }
+        },
+        "required": [
+          "id",
+          "credential",
+          "query"
+        ],
+        "title": "RatingAnswer",
+        "type": "object"
+      },
+      "RatingCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RatingDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "after",
+          "decision"
+        ],
+        "title": "RatingCheck",
+        "type": "object"
+      },
+      "RatingDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RatingAction"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/RatingReason"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Rating"
+          }
+        },
+        "required": [
+          "target",
+          "action",
+          "reason"
+        ],
+        "title": "RatingDecision",
+        "type": "object"
+      },
+      "RatingReason": {
+        "enum": [
+          "duplicate",
+          "invalid",
+          "verified"
+        ],
+        "type": "string"
+      },
+      "RatingReview": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Rating"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt"
+          }
+        },
+        "required": [
+          "items",
+          "next_after",
+          "receipt"
+        ],
+        "title": "RatingReview",
+        "type": "object"
+      },
+      "RatingState": {
+        "enum": [
+          "pending",
+          "published",
+          "held"
+        ],
+        "type": "string"
+      },
+      "RatingSummary": {
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "stars_total": {
+            "minimum": 0.0,
+            "title": "Stars Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "stars_total"
+        ],
+        "title": "RatingSummary",
+        "type": "object"
+      },
       "Reason": {
         "enum": [
           "commercial",
@@ -3843,6 +4231,215 @@
           "role"
         ],
         "title": "RosterMember",
+        "type": "object"
+      },
+      "SalesExport": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_per_order_cents": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Cost Per Order Cents",
+            "type": "integer"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "cost_per_order_cents",
+          "revision"
+        ],
+        "title": "SalesExport",
+        "type": "object"
+      },
+      "SalesLine": {
+        "properties": {
+          "captured_cents": {
+            "title": "Captured Cents",
+            "type": "integer"
+          },
+          "commission_cents": {
+            "title": "Commission Cents",
+            "type": "integer"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "refunded_cents": {
+            "title": "Refunded Cents",
+            "type": "integer"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "integer"
+          },
+          "seller_cents": {
+            "title": "Seller Cents",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "direct",
+              "team"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "transferred_cents": {
+            "title": "Transferred Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "source",
+          "sales",
+          "captured_cents",
+          "refunded_cents",
+          "commission_cents",
+          "seller_cents",
+          "transferred_cents"
+        ],
+        "title": "SalesLine",
+        "type": "object"
+      },
+      "SalesReport": {
+        "properties": {
+          "cost_per_order_cents": {
+            "title": "Cost Per Order Cents",
+            "type": "integer"
+          },
+          "currency": {
+            "const": "BRL",
+            "title": "Currency",
+            "type": "string"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "extra_costs": {
+            "items": {
+              "$ref": "#/components/schemas/ExtraCost"
+            },
+            "title": "Extra Costs",
+            "type": "array"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/OverdueLot"
+            },
+            "title": "Overdue",
+            "type": "array"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SalesLine"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalesTotals"
+          }
+        },
+        "required": [
+          "host",
+          "start",
+          "end",
+          "currency",
+          "cost_per_order_cents",
+          "revision",
+          "totals",
+          "rows",
+          "extra_costs",
+          "overdue"
+        ],
+        "title": "SalesReport",
+        "type": "object"
+      },
+      "SalesTotals": {
+        "properties": {
+          "base_cost_cents": {
+            "title": "Base Cost Cents",
+            "type": "integer"
+          },
+          "captured_cents": {
+            "title": "Captured Cents",
+            "type": "integer"
+          },
+          "commission_cents": {
+            "title": "Commission Cents",
+            "type": "integer"
+          },
+          "extra_cost_cents": {
+            "title": "Extra Cost Cents",
+            "type": "integer"
+          },
+          "margin_cents": {
+            "title": "Margin Cents",
+            "type": "integer"
+          },
+          "refunded_cents": {
+            "title": "Refunded Cents",
+            "type": "integer"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "integer"
+          },
+          "seller_cents": {
+            "title": "Seller Cents",
+            "type": "integer"
+          },
+          "transferred_cents": {
+            "title": "Transferred Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sales",
+          "captured_cents",
+          "refunded_cents",
+          "commission_cents",
+          "seller_cents",
+          "transferred_cents",
+          "base_cost_cents",
+          "extra_cost_cents",
+          "margin_cents"
+        ],
+        "title": "SalesTotals",
         "type": "object"
       },
       "SessionContext": {
@@ -4579,6 +5176,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "share": {
+            "default": false,
+            "title": "Share",
+            "type": "boolean"
           },
           "stars": {
             "anyOf": [
@@ -5551,7 +6153,7 @@
   },
   "info": {
     "title": "Grade Onze",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9179,6 +9781,211 @@
         ]
       }
     },
+    "/api/rating-challenges": {
+      "post": {
+        "operationId": "beginRatingCheck",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": true,
+            "schema": {
+              "title": "X-Csrf-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChallenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "ModeratorSession": []
+          }
+        ],
+        "summary": "Rating Challenge",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/rating-reviews": {
+      "post": {
+        "operationId": "completeRatingCheck",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": true,
+            "schema": {
+              "title": "X-Csrf-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "ModeratorSession": []
+          }
+        ],
+        "summary": "Rating Review",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/ratings": {
+      "get": {
+        "operationId": "readStoreRatings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Read Ratings",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/seller-applications": {
       "post": {
         "operationId": "applyAsSeller",
@@ -9675,6 +10482,231 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SettlementReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "StoreSession": []
+          }
+        ],
+        "summary": "Read",
+        "tags": [
+          "settlements"
+        ]
+      }
+    },
+    "/api/settlements/exports": {
+      "post": {
+        "operationId": "exportSalesReport",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": true,
+            "schema": {
+              "title": "X-Csrf-Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "StoreSession": []
+          }
+        ],
+        "summary": "Export",
+        "tags": [
+          "settlements"
+        ]
+      }
+    },
+    "/api/settlements/report": {
+      "get": {
+        "operationId": "readSalesReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cost_per_order_cents",
+            "required": true,
+            "schema": {
+              "maximum": 100000000,
+              "minimum": 0,
+              "title": "Cost Per Order Cents",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-csrf-token",
+            "required": true,
+            "schema": {
+              "title": "X-Csrf-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
                 }
               }
             },

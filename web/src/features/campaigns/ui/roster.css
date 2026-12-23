@@ -478,3 +478,28 @@
     flex-basis: 100%;
   }
 }
+.roster-tasks {
+  margin-bottom: 24px;
+  border-block: 1px solid var(--roster-rule);
+}
+.roster-tasks summary {
+  padding: 14px 0;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--roster-deep);
+}
+.roster-tasks summary:focus-visible {
+  outline: 3px solid var(--roster-deep);
+  outline-offset: 3px;
+}
+.roster-tasks li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 3px 14px;
+  padding-block: 12px;
+  border-top: 1px dashed var(--roster-rule);
+}
+.roster-tasks strong {
+  color: var(--roster-deep);
+  font-variant-numeric: tabular-nums;
+}

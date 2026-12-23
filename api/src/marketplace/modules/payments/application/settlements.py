@@ -13,6 +13,8 @@ from ..domain.payouts import (
     SettlementTotals,
     daily,
 )
+from ..domain.reports import Period
+from .reports import SalesReport
 
 type Identity = tuple[str, str, str]
 type SettlementIssue = Literal[
@@ -167,6 +169,10 @@ def report(day: date, items: tuple[Position, ...]) -> SettlementReport:
 
 
 class SettlementService(Protocol):
+    def sales(
+        self, identity: Identity, period: Period, key: UUID | None, expected: str | None
+    ) -> SalesReport: ...
+
     def read(self, identity: Identity, day: date) -> SettlementReport: ...
     def record(
         self, identity: Identity, order: UUID, key: UUID, event: SettlementInstruction

@@ -13,6 +13,18 @@ Na proposta, **Aprovação das artes** oferece duas opções. A editora pode mud
 
 O kit tem uma prova. Na grade, some as camisas azuis de linha e as verdes de goleira. Essa soma deve corresponder ao número de kits, de calções e de meiões. A distribuição entre P, M, G e GG pode variar por peça.
 
+## Quando a capitã criou a arte
+
+A capitã pode acumular a função de editora. Se ela criou a revisão atual de uma peça, verá **Você criou esta arte** e o grupo marcado com **Revisão da capitã**. O aceite dessa peça fica bloqueado. Em uma proposta com aceite conjunto, uma única prova de autoria da capitã bloqueia o conjunto inteiro.
+
+1. A capitã pede a outra pessoa da criação que revise as peças indicadas. Para o ensaio local da Aurora, abra uma sessão separada com a conta fictícia de Vera, `vera@example.test`.
+2. Em **Meu time**, Vera encontra a **Fila de criação**. Confira o time, o modelo, o identificador da campanha, a revisão da grade e o tipo de aceite. Essa lista permite trabalhar com as provas sem abrir as inscrições, os pagamentos ou a bancada de produção.
+3. Selecione **Abrir estúdio** com Enter. O foco vai para **Provas de arte**. Shift+Tab volta ao botão **Fechar estúdio** desse trabalho. Confira frente, costas, grade e patrocinador de cada grupo indicado. Também é possível conferir a descrição.
+4. Em **Publicar arte da camisa azul**, por exemplo, Vera pode manter o patrocinador preenchido quando a revisão é da capitã. Cada publicação atualiza uma única prova e devolve o foco ao título do estúdio. Confira o novo número da arte. Repita o procedimento nas demais cores indicadas e use **Fechar estúdio** para voltar à lista.
+5. Na sessão da capitã, use **Atualizar artes** e confira a nova revisão. Com aceite por grupo, já é possível aprovar a azul enquanto a branca aguarda revisão. Nesse caso, Vera também deve usar **Atualizar artes** antes de publicar a branca, pois o aceite da azul atualizou o quadro. No aceite conjunto, confira todas as peças depois que a última pendência de autoria for resolvida.
+
+Se a capitã voltar a publicar uma arte, a nova revisão também exigirá a participação de outra pessoa da criação.
+
 ## Conferência pelo teclado
 
 1. Confira a loja, o time e o modelo. Use Tab para percorrer os controles da prova. **Atualizar artes** recarrega as provas e a grade. As conferências locais precisam ser refeitas.
@@ -52,7 +64,8 @@ sequenceDiagram
 
 ## Como verificar
 
-- `./dev test web` exercita a [conferência](../web/tests/artwork.test.ts) com duas revisões de mesmo número, mudança de leitura, imagens incompletas, descrição divergente e distribuição de kits.
+- `./dev test web` exercita a [conferência](../web/tests/artwork.test.ts) com duas revisões de mesmo número, mudança de leitura, imagens incompletas, descrição divergente, distribuição de kits e autoria própria ou ausente.
+- As [jornadas de revisão independente](../web/e2e/art-authors.spec.ts) cobrem a fila de Vera, o foco ao abrir, publicar e fechar o estúdio e o aceite da capitã por grupo e em conjunto. O patrocinador permanece igual nas duas publicações.
 - `./dev ui-check` inclui as [jornadas de arte](../web/e2e/artwork.spec.ts). O navegador usa campanhas pagas no simulador local. Para provocar falhas de imagem, o teste troca as URLs das costas na resposta de uma leitura real. Outra jornada cancela uma das camisas com a conferência aberta e verifica se a nova grade invalida as marcações anteriores. O envio continua usando o [cliente gerado](../web/src/features/artwork/api/studio.ts).
 - O teste do contrato verifica a falta de `If-Match` (428), curinga e lista (400), etiqueta fraca ou antiga (412) e uma única etiqueta forte atual. Repetir a chave com outra revisão gera conflito (409). Uma editora que tente recuperar o aceite da capitã com essa mesma chave recebe acesso negado (403).
 - A inspeção manual deve incluir leitura em voz alta do escopo e dos avisos, foco após a confirmação, ampliação e movimento reduzido. As verificações automáticas de contraste e estrutura cobrem apenas parte dessa experiência.

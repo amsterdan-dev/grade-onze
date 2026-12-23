@@ -19,6 +19,23 @@ O convite fica disponível na conta destinatária. O endereço da campanha sozin
 
 Repita na [Maré](http://mare.localhost:5173/time) com `rita@example.test` como editora. Para o kit, escolha a função de goleira e tamanhos diferentes de camisa, calção e meião. O verde da goleira altera a cor que a confecção deve produzir. O mínimo continua por conjunto. Veja [escolhas e rascunhos](elenco-web.md), [grade de peças](elenco.md) e [venda individual](vendas-de-time.md).
 
+## Pendências que a capitã pode acompanhar
+
+Na conta de Ana, abra **Pendências do time** abaixo da meta da campanha. Atualize a escalação depois de uma mudança. Cada linha informa a inscrição, o número ativo quando houver e o próximo passo. Os convites ainda sem aceite ficam fora dessa lista.
+
+| O que ocorreu | Quem precisa agir |
+| --- | --- |
+| A pessoa entrou no time e ainda não escolheu um uniforme ou liberou o número | A atleta escolhe número, função e tamanhos |
+| A escolha está salva e ainda não há pedido | A atleta revisa e confirma o pedido |
+| A confirmação da inscrição continua pendente | A atleta confere o próprio pedido e segue as orientações na sua conta |
+| A loja tem uma pendência ou o prazo acabou com uma inscrição em aberto | A loja confere a inscrição antes de avançar a campanha |
+
+Para testar, acompanhe a inscrição de Bia desde o aceite até a confirmação. Uma etapa resolvida deixa de pedir ação. A capitã não confirma compras de colegas. Depois do prazo, a tela para de orientar a atleta a escolher ou confirmar. Se uma confirmação chegar depois da liberação do número, a pendência fica com a loja e conserva a referência da inscrição original. Consulte também as metas por grupo, pois o time pode estar abaixo do mínimo mesmo sem ações individuais pendentes.
+
+A referência é a posição na lista completa de adesões da campanha. A consulta ordena por data e hora de entrada e desempata pelo identificador interno antes de filtrar as pendências. Duas camisas 10 continuam distinguíveis quando a proposta permite repetir números. A resposta de acompanhamento não envia identificadores internos, nomes, contatos, endereços, preços, comprovantes ou situação financeira. A editora e as demais atletas recebem essa lista vazia. Permissões específicas para consultar a própria compra ou atender uma venda continuam separadas.
+
+Veja as [provas das regras](../api/src/marketplace/modules/campaigns/tests/test_follow_up.py), a [verificação HTTP com duas inscrições no mesmo instante](../api/tests/test_campaign_follow_up_postgres.py) e a [verificação da tela](../web/tests/roster-follow-up.test.ts).
+
 ## Quando o time fica abaixo do mínimo
 
 Para reproduzir o insucesso, use uma nova proposta com mínimo de duas por cor e só uma compra paga. Antes do prazo, a editora não pode encerrar essa campanha. Ao chegar ao prazo, as escolhas e novas cobranças são bloqueadas. Cabe à editora abrir **Revisar encerramento** e confirmar a conferência. No simulador, essa decisão é explícita.

@@ -1,3 +1,46 @@
+.art-queue h2 {
+  font: 900 clamp(2.5rem, 4.8vw, 4.5rem) / 1 var(--display);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.art-queue ul {
+  margin: 26px 0;
+  list-style: none;
+  padding: 0;
+}
+.art-queue li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--roster-rule);
+}
+.art-stage {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.art-summary {
+  flex: 1 1 320px;
+  padding-inline-start: 14px;
+  border-inline-start: 5px solid var(--roster-field);
+}
+.art-summary:has(+ [aria-expanded="true"]) {
+  border-inline-start-color: var(--coral);
+}
+.art-summary .label {
+  color: var(--blue);
+}
+.art-summary strong {
+  display: block;
+  font: 800 clamp(1.65rem, 3vw, 2.7rem) / 1.1 var(--display);
+  margin-block: 5px;
+}
+.art-summary p:last-child {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
 .artwork {
   --proof-gap: clamp(16px, 2.25vw, 34px);
   display: grid;

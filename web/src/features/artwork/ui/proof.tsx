@@ -166,7 +166,11 @@ export function Proof({ item, update, captain }: { captain: boolean } & Props) {
         </div>
         <strong className="art-stamp" data-approved={proof.approved}>
           {proof.approved && <CircleCheck size={18} aria-hidden="true" />}
-          {proof.approved ? "Aprovada" : "Aguardando aceite"}
+          {proof.author_is_captain
+            ? "Revisão da capitã"
+            : proof.approved
+              ? "Aprovada"
+              : "Aguardando aceite"}
         </strong>
       </div>
       <div className="art-evidence">

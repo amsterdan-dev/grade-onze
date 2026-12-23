@@ -43,6 +43,8 @@ def contract(app: FastAPI) -> dict[str, Any]:
                 "/api/moderation-reviews",
                 "/api/listing-challenges",
                 "/api/listing-reviews",
+                "/api/rating-challenges",
+                "/api/rating-reviews",
             } or (path == "/api/moderation-session" and verb == "delete"):
                 operation["security"] = [{"ModeratorSession": []}]
             if path.startswith("/api/support") and (

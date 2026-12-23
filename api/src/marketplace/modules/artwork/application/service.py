@@ -43,8 +43,14 @@ class Artwork:
                 return prior | {"replay": True}
             board = studio.board
             check_tag(value, board_tag(board))
-            versions = decide(board, body)
             proofs = body["proofs"]
+            affected = {p["group"] for p in proofs}
+            for proof in board["proofs"]:
+                if proof["group"] not in affected or not proof["author_is_captain"]:
+                    continue
+                if not publish or (studio.captain and body.get("sponsor") == proof["sponsor"]):
+                    raise AccessDenied
+            versions = decide(board, body)
             if publish:
                 proofs = [
                     item | {"revision": versions[item["group"]]["revision"]} for item in proofs

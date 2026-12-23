@@ -1,5 +1,6 @@
 import type {
   SupportAdjustment,
+  SupportCommand,
   SupportItem,
   SupportLine,
   SupportOrder,
@@ -8,6 +9,11 @@ import type {
 
 type Identity = Pick<SupportItem, "store_id" | "host" | "order_id" | "number">;
 type Permission = Pick<SupportItem, "case_id" | "accessible" | "security" | "access_until">;
+
+export function rateDelivery(stars: number | null, share = false): SupportCommand | null {
+  if (stars === null || !Number.isInteger(stars) || stars < 1 || stars > 5) return null;
+  return { action: "rate", stars, share };
+}
 
 export function sameOrder(left: Identity, right: Identity) {
   return (

@@ -44,7 +44,13 @@ export function validBoard({ board, etag }: Reading) {
   return groups.every((group) => {
     const proof = proofs.find((p) => p.group === group);
     const quantity = counts[group];
-    if (!proof?.id || proof.grid_revision !== grid_revision || !quantity || quantity < 1)
+    if (
+      !proof?.id ||
+      typeof proof.author_is_captain !== "boolean" ||
+      proof.grid_revision !== grid_revision ||
+      !quantity ||
+      quantity < 1
+    )
       return false;
     return group === "kit"
       ? total(board, "blue") + total(board, "green") === quantity &&
@@ -103,7 +109,12 @@ export function approve(reading: Reading, items: Inspection[], group?: string): 
   const { board } = reading;
   if ((board.policy === "joint") !== (group === undefined)) return null;
   const targets = board.proofs.filter((p) => group === undefined || p.group === group);
-  if (!targets.length || targets.every((proof) => proof.approved)) return null;
+  if (
+    !targets.length ||
+    targets.some((proof) => proof.author_is_captain) ||
+    targets.every((proof) => proof.approved)
+  )
+    return null;
   // Preserve object identity even when a reload returns the same ETag.
   const complete = targets.every((proof) =>
     items.some(
@@ -118,13 +129,18 @@ export function approve(reading: Reading, items: Inspection[], group?: string): 
   };
 }
 
-export function publish(reading: Reading, proof: ArtProof, draft: string): ArtCommand | null {
+export function publish(
+  reading: Reading,
+  proof: ArtProof,
+  draft: string,
+  captain = false,
+): ArtCommand | null {
   const sponsor = draft.trim();
   const n = Array.from(sponsor).length;
   if (
     !validBoard(reading) ||
     !reading.board.proofs.includes(proof) ||
-    sponsor === proof.sponsor ||
+    (sponsor === proof.sponsor && (captain || !proof.author_is_captain)) ||
     n < 2 ||
     n > 36 ||
     /\p{Cc}/u.test(sponsor)
