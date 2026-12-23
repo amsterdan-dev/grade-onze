@@ -60,6 +60,7 @@ services:
       retries: 20
     user: "${LOCAL_USER:-1000:1000}"
     environment:
+      GRADE_SIGNALS: stdout
       HOME: /tmp
       ENVIRONMENT: development
       MARKETPLACE_HOST: central.localhost
@@ -72,6 +73,7 @@ services:
     build: *api-build
     init: true
     environment:
+      GRADE_SIGNALS: stdout
       DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
       WORKER_PASSWORD: ${WORKER_PASSWORD:?}
     command: ["python", "-m", "marketplace.bootstrap.worker"]

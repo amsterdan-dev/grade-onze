@@ -96,6 +96,7 @@ from marketplace.modules.support.public import (
     SupportDenied,
     Unavailable,
 )
+from marketplace.observability import classify, journey, signals
 
 from .database import database
 from .openapi import contract
@@ -298,7 +299,9 @@ install_sellers(
 async def privacy(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    response = await call_next(request)
+    with signals.attempt(journey(request.method, request.scope["path"])) as attempt:
+        response = await call_next(request)
+        attempt.result = classify(response.status_code)
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

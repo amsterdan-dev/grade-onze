@@ -5,6 +5,8 @@ import json
 from typing import get_args
 from uuid import UUID, uuid5
 
+from marketplace.observability import signals
+
 from ..application.finance import Notice, Signed
 from ..domain.ledger import FinanceConflict, Simulation, positive
 
@@ -14,6 +16,14 @@ class Simulator:
         self._key = key
 
     def delivery(
+        self, account: UUID, attempt: UUID, action: Simulation, amount: int, event_id: UUID
+    ) -> Signed:
+        with signals.attempt("provider", reference=attempt) as signal:
+            if action in {"timeout", "refund_timeout", "fail_refund"}:
+                signal.result = "failed"
+            return self._deliver(account, attempt, action, amount, event_id)
+
+    def _deliver(
         self, account: UUID, attempt: UUID, action: Simulation, amount: int, event_id: UUID
     ) -> Signed:
         # Re-delivery can change the event ID, never the provider movement.

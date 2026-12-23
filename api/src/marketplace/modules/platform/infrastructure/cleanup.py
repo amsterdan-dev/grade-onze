@@ -2,6 +2,9 @@ from collections.abc import Callable
 from uuid import UUID
 
 from sqlalchemy import Connection, Engine, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from marketplace.observability import signals
 
 from ..application.tasks import Lease, StaleLease, Task, handle
 
@@ -11,6 +14,31 @@ Reconcile = Callable[[Connection, UUID, UUID], bool]
 class Dispatcher:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+
+    def health(self) -> None:
+        try:
+            with self.engine.begin() as db:
+                db.execute(text("SET LOCAL statement_timeout = '1s'"))
+                row = db.execute(text("SELECT * FROM queue_health()")).one()
+                finance = db.execute(text("SELECT * FROM finance_health()")).one()
+        except SQLAlchemyError:
+            signals.send({"signal": "grade.queue.error"})
+            return
+        signals.send(
+            {
+                "signal": "grade.queue",
+                "age_seconds": row.age_seconds,
+                "held": row.held,
+                "exhausted": row.exhausted,
+            }
+        )
+        signals.send(
+            {
+                "signal": "grade.finance",
+                "uncertain": finance.uncertain,
+                "held": finance.held,
+            }
+        )
 
     def schedule(self) -> None:
         with self.engine.begin() as db:
@@ -49,7 +77,7 @@ class Executor:
         self.reconcile = reconcile
 
     def run(self, lease: Lease) -> None:
-        with self.engine.begin() as db:
+        with signals.attempt("task", reference=lease.task) as attempt, self.engine.begin() as db:
             db.execute(text("SET LOCAL statement_timeout = '5s'"))
             bind(db, lease)
             row = db.execute(
@@ -64,6 +92,10 @@ class Executor:
                 raise StaleLease
             task = Task(row.kind, row.actor, row.reference)
             outcome = handle(task, LocalActions(db, lease.store, self.reconcile))
+            if outcome == "held":
+                attempt.result = "held"
+            elif outcome == "revoked":
+                attempt.result = "refused"
             if not db.scalar(text("SELECT finish_task(:outcome)"), {"outcome": outcome}):
                 raise StaleLease
 

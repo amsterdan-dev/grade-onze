@@ -13,6 +13,7 @@ x-backend: &backend
   <<: *runtime
   image: ${API_IMAGE:?}
   environment:
+    GRADE_SIGNALS: stdout
     DB_PASSWORD: ${APP_PASSWORD:?}
     MARKETPLACE_HOST: ${MARKETPLACE_HOST:-}
   depends_on:
@@ -53,6 +54,7 @@ services:
     <<: *backend
     networks: [data]
     environment:
+      GRADE_SIGNALS: stdout
       DISPATCH_PASSWORD: ${DISPATCH_PASSWORD:?}
       WORKER_PASSWORD: ${WORKER_PASSWORD:?}
     command: ["python", "-m", "marketplace.bootstrap.worker"]
