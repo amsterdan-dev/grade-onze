@@ -9,7 +9,7 @@ from .application.orders import Event, Mode, SaleDesk, Sales, SnapshotChanged
 from .application.purchases import BuyerDenied, Checkout, Identity, Journal
 from .application.team_sales import TeamPurchases
 from .domain.cart import Basket, BasketLine, CartConflict, InvalidCart
-from .domain.order import OrderConflict, RefundRequest
+from .domain.order import OrderConflict, RefundRequest, SoldLine
 from .domain.team_sales import TeamConflict, TeamLine, TeamSale
 from .infrastructure.team_sales import TeamJournal
 
@@ -34,6 +34,7 @@ __all__ = [
     "SaleDesk",
     "Sales",
     "SnapshotChanged",
+    "SoldLine",
     "TeamConflict",
     "TeamJournal",
     "TeamLine",
