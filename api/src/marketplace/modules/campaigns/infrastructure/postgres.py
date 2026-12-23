@@ -33,6 +33,9 @@ class CampaignJournal:
         )
 
     def detail(self, mode: str = "read") -> Document:
+        # Revision 0024 introduced the shared lock for concurrent shirt choices.
+        if mode == "shared":
+            mode = "uniform"
         return dict(
             self.db.execute(
                 text("SELECT campaign_detail(:shop,:campaign,:mode)"), self.scope | {"mode": mode}
@@ -45,6 +48,7 @@ class CampaignJournal:
         }
         rules.update(
             name=offer["team"],
+            art_policy=offer.get("art_policy", "joint"),
             policy="joint_refund",
             payment="individual",
             amendments="publisher_before_acceptance",

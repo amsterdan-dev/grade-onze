@@ -341,3 +341,36 @@ def test_campaigns_and_team_purchases_require_a_store_session() -> None:
     view = app.openapi()["components"]["schemas"]["CampaignView"]
     assert "available_numbers" in view["required"]
     assert "email" not in view["properties"]
+
+
+@pytest.mark.parametrize("suffix", ["artwork", "factory"])
+def test_factory_session_and_approval_preconditions(suffix: str) -> None:
+    path = "/api/campaigns/{campaign_id}/" + suffix
+    operations = app.openapi()["paths"][path]
+    for verb, operation in operations.items():
+        assert operation["security"] == [{"StoreSession": []}]
+        required = {field["name"].lower() for field in operation["parameters"] if field["required"]}
+        assert "x-csrf-token" in required
+        if verb == "post":
+            assert "idempotency-key" in required
+            assert "409" in operation["responses"]
+            if suffix == "artwork":
+                assert "if-match" in required
+                assert "ETag" in operations["get"]["responses"]["200"]["headers"]
+                for code in ("400", "412", "428"):
+                    assert "application/problem+json" in operation["responses"][code]["content"]
+            else:
+                assert "201" in operation["responses"]
+
+
+def test_order_issue_extends_the_projection_without_redefining_a_campaign_phase() -> None:
+    view = app.openapi()["components"]["schemas"]["CampaignView"]
+    assert view["properties"]["phase"]["$ref"] == "#/components/schemas/Phase"
+    assert set(app.openapi()["components"]["schemas"]["Phase"]["enum"]) == {
+        "draft",
+        "open",
+        "review",
+        "refunding",
+        "cancelled",
+    }
+    assert "in_production" in view["required"]

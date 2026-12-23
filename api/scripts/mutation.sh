@@ -46,3 +46,11 @@ check_team_rule "$campaigns/domain/window.py" 's/now < deadline/now <= deadline/
   "$campaigns/tests/test_window.py"
 check_team_rule "$commerce/domain/team_sales.py" 's/self.paid and not line.cancelled/self.paid/' \
   "$commerce/tests/test_team_sales.py"
+
+modules=src/marketplace/modules
+check_team_rule "$modules/artwork/domain/proofs.py" 's/value != expected/value == expected/' \
+  "$modules/artwork/tests/test_approval.py"
+check_team_rule "$modules/inventory/domain/capacity.py" 's/per_hour > PER_HOUR/per_hour >= PER_HOUR/' \
+  "$modules/inventory/tests/test_capacity.py"
+check_team_rule "$modules/production/domain/bench.py" 's/len(refs) == len(selected)/len(refs) >= len(selected)/' \
+  "$modules/production/tests/test_cut.py"

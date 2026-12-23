@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, Header, Request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from ..application.service import CampaignService, Credentials
-from ..domain.window import CampaignDenied, Phase
+from ..domain.window import CampaignDenied
 
 type Token = Annotated[str, Header()]
 type OperationKey = Annotated[UUID, Header()]
@@ -18,6 +18,8 @@ type Address = Annotated[str, Field(max_length=120, pattern=r"^[a-z0-9._+-]+@[a-
 type ShirtSize = Literal["P", "M", "G", "GG"]
 type PlayingRole = Literal["player", "keeper"]
 type ProfileName = Literal["shirts", "kit"]
+# Preserve the commercial phase type exported by the 0.16 contract.
+type Phase = Literal["draft", "open", "review", "refunding", "cancelled"]
 
 
 class StrictInput(BaseModel):
@@ -25,6 +27,7 @@ class StrictInput(BaseModel):
 
 
 class CampaignProposal(StrictInput):
+    art_policy: Literal["group", "joint"] = "joint"
     team: Label
     captain_email: Address
     closes_at: AwareDatetime
@@ -181,9 +184,13 @@ class CampaignReceipt(BaseModel):
 
 
 class CampaignView(CampaignChoice):
+    art_policy: Literal["group", "joint"]
     model: str
     profile: ProfileName
     phase: Phase
+    in_production: bool = Field(
+        description="Ordem emitida. Consulte a bancada para confirmar a autorização de corte."
+    )
     exclusive: bool
     closes_at: datetime
     accepted_at: datetime | None

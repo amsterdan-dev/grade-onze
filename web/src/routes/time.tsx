@@ -4,7 +4,9 @@ import { ApiError } from "@/api/transport";
 import { useEffect, useEffectEvent, useState } from "react";
 import { hasCollection, displayOffer, storefront } from "@/features/storefront";
 import { ShopHeader, useAccount } from "@/features/shop";
-import { Campaigns, campaignKey } from "@/features/campaigns";
+import { Factory } from "@/features/factory";
+import { Artwork } from "@/features/artwork";
+import { Campaigns, campaignKey, type CampaignView } from "@/features/campaigns";
 import { ProposalForm } from "@/features/proposals";
 import { TeamPayments } from "@/features/team-payments";
 import { PendingCommands, CampaignOffice, useDirectory } from "@/features/campaign-office";
@@ -154,11 +156,27 @@ function Desk({ host, csrf, onEnd }: { host: string; csrf: string; onEnd: () => 
                   />
                 )}
                 <TeamPayments view={view} act={act} busy={busy} />
+                {view.phase === "review" && (view.editor || view.captain) && (
+                  <Workshop view={view} csrf={csrf} refresh={refresh} />
+                )}
               </>
             )}
           </CampaignOffice>
         )}
       </Campaigns>
+    </>
+  );
+}
+
+function Workshop(props: { view: CampaignView; csrf: string; refresh: () => Promise<boolean> }) {
+  const [art, changedArt] = useState(0);
+  const [bench, changedBench] = useState(0);
+  return (
+    <>
+      <Artwork {...props} version={bench} onChanged={() => changedArt((value) => value + 1)} />
+      {props.view.editor && (
+        <Factory {...props} version={art} onChanged={() => changedBench((value) => value + 1)} />
+      )}
     </>
   );
 }

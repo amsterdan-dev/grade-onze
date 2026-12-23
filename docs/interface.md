@@ -175,3 +175,19 @@ A [conta da capitã e a da goleira](../web/e2e/team-access-campaign.spec.ts) usa
 Na [revisão de estados](../web/scripts/review.mjs), o tempo e os dados da equipe ficam fixos para a comparação visual. As jornadas funcionais criam as propostas na API com sessões locais e banco temporário.
 
 A revisão inicial do elenco identificou oito ocorrências nas duas larguras. A faixa e as camisas agora têm bases opacas sob as letras e os números. Retiramos a linha acima do título que repetia o nome da loja. Em 22/12/2026, a segunda leitura do Impeccable registrou zero antipadrões nos 27 estados. Cada estado conserva o aviso de listras decorativas ligado à identidade do uniforme. O atalho da versão móvel coloca o foco diretamente no formulário, inclusive em elencos compridos.
+
+
+## Entrega 05 · Ateliê e bancada
+
+A [mesa da capitã](arte-web.md) apresenta frente e costas da mesma prova, com o patrocinador no peito e uma amostra da inscrição nas costas. Na prova visual, as duas imagens precisam terminar de carregar e decodificar. Na descrição, a confirmação fica vinculada à mesma identidade, às mesmas revisões e ao patrocinador atual. O resumo antes do aceite repete os grupos abrangidos. A cor do tecido ajuda a comparar os modelos. Cada grupo também aparece pelo nome.
+
+Na [bancada](bancada-web.md), o número grande permite localizar a camisa. Uma mesma atleta pode ter duas camisas com o mesmo número. O botão de confirmação preserva o identificador da peça, a ordem e a revisão. As respostas com foco na próxima linha não executam outra ação. A impressão mantém os identificadores completos, os tamanhos e o histórico em preto e branco.
+
+| Estado | 320 px | 1.440 px |
+| --- | --- | --- |
+| Uma prova visual e outra textual | [Maré](../web/e2e/visual.spec.ts-snapshots/atelie-320-linux.png) | [Aurora](../web/e2e/visual.spec.ts-snapshots/atelie-1440-linux.png) |
+| Três peças na fila de corte | [Maré](../web/e2e/visual.spec.ts-snapshots/bancada-320-linux.png) | [Aurora](../web/e2e/visual.spec.ts-snapshots/bancada-1440-linux.png) |
+
+Os recortes reproduzíveis usam um time fictício com quantidades e identificadores estáveis. As jornadas com a API exercitam as mudanças na mesma tela durante a visita. A validação humana com leitor de tela e a leitura de uma cópia física ainda exigem participação externa.
+
+Na primeira leitura, o Impeccable encontrou cinco problemas de espaçamento. O contorno da prova passou a acompanhar os dados da camisa. A fila e o histórico ganharam espaço entre o texto e o separador. Na conferência de 22/12/2026, Codex registrou zero antipadrões nos 29 estados avaliados. Permaneceu um aviso por estado pelas listras da marca. As quatro referências do ateliê e da bancada cobrem as duas larguras da tabela.

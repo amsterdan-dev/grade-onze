@@ -1,0 +1,286 @@
+.factory {
+  --sheet-line: #b5c3d7;
+  --gutter: clamp(14px, 3vw, 32px);
+  margin-block: clamp(20px, 4vw, 48px);
+  padding: 0 var(--gutter) var(--gutter);
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--sheet-line);
+  border-top: 6px solid var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.factory > header,
+.factory-actions,
+.factory-filters,
+.factory-jersey,
+.factory-plan,
+.factory-stamp,
+.factory-trail dl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.factory > header {
+  justify-content: space-between;
+  padding-block: 22px;
+  border-bottom: 1px dashed var(--sheet-line);
+}
+
+.factory > header .label {
+  color: var(--blue);
+  margin-bottom: 8px;
+}
+
+.factory > header .label::before {
+  content: "";
+  display: inline-block;
+  width: 32px;
+  height: 10px;
+  margin-right: 8px;
+  background: repeating-linear-gradient(-65deg, var(--coral) 0 5px, transparent 6px 8px);
+}
+
+.factory-stamp {
+  margin-block: 18px;
+  gap: 6px 20px;
+  font-weight: 750;
+}
+
+.factory-stamp span:last-child {
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.factory-notice:not(:empty),
+.factory-blockers,
+.factory-stop {
+  margin-block: 16px;
+  padding: 14px;
+  background: var(--paper);
+  border-left: 5px solid var(--blue);
+}
+
+.factory-blockers,
+.factory-stop {
+  border-color: var(--coral);
+}
+
+.factory-actions,
+.factory-filters {
+  margin-block: 14px;
+}
+
+.factory-heading {
+  margin-top: 28px;
+  font: 800 clamp(1.6rem, 3vw, 2.2rem) / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.factory .action {
+  max-width: 100%;
+  white-space: normal;
+  padding-inline: 16px;
+}
+
+.factory-filters .action[aria-pressed="true"] {
+  box-shadow: inset 0 -4px var(--coral);
+}
+
+.factory-queue {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+}
+
+.factory-queue > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding-block: 18px 8px;
+  border-bottom: 1px dashed var(--sheet-line);
+}
+
+.factory-queue > li:first-child {
+  padding-top: 8px;
+}
+
+.factory-queue .factory-actions {
+  justify-content: end;
+}
+
+.factory-jersey > span {
+  color: var(--blue);
+  font: 800 3.7rem / 1 var(--display);
+  min-width: 1em;
+}
+
+.factory-jersey > div {
+  flex: 1 1 160px;
+}
+
+.factory-queue details {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.factory summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--blue);
+  padding-block: 12px;
+}
+
+.factory-trail {
+  margin-top: 16px;
+}
+
+.factory-trail details {
+  border-top: 1px solid var(--sheet-line);
+  padding: 14px 0 8px;
+}
+
+.factory-trail summary {
+  padding-block: 6px 10px;
+}
+
+.factory-trail dl {
+  align-items: start;
+}
+
+.factory-trail li,
+.factory-trail dl div {
+  padding-block: 14px;
+}
+
+.factory-trail strong,
+.factory-trail dt {
+  font: 750 1rem/1.4 var(--text);
+}
+
+.factory-plan {
+  border-top: 1px dashed var(--sheet-line);
+  padding-block: 18px 8px;
+  align-items: end;
+}
+
+.factory-plan p {
+  flex-basis: 100%;
+}
+
+.factory-plan label,
+.factory-dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.factory-plan input,
+.factory-dialog input:not([type="checkbox"]),
+.factory-dialog textarea {
+  padding: 9px;
+  min-height: 48px;
+  border: 1px solid var(--muted);
+  background: white;
+  width: 100%;
+  min-width: 0;
+}
+
+.factory-dialog {
+  color: var(--ink);
+  background: white;
+  padding: var(--gutter);
+  width: min(34rem, 100% - 24px);
+  max-height: 90dvh;
+  margin: auto;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-top: 6px solid var(--coral);
+}
+
+.factory-dialog::backdrop {
+  background: rgb(12 27 52 / 75%);
+}
+
+.factory-dialog form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.factory-reference {
+  background: var(--paper);
+  padding: 14px;
+}
+
+.factory-dialog .factory-check {
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.factory-check input {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--blue);
+}
+
+.factory-print {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .factory-queue > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .factory-queue .factory-actions {
+    justify-content: start;
+  }
+
+  .factory-plan label {
+    width: 100%;
+  }
+}
+
+@media print {
+  body:has(.factory-print) :not(.factory-print, .factory-print *, :has(.factory-print)) {
+    display: none !important;
+  }
+
+  body:has(.factory-print),
+  body:has(.factory-print) :has(.factory-print) {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    background: white !important;
+  }
+
+  .factory-print {
+    display: block;
+    font: 400 10pt/1.35 sans-serif;
+    color: black;
+    background: white;
+    overflow-wrap: anywhere;
+  }
+
+  .factory-print h2 {
+    font: bold 15pt/1.2 sans-serif;
+  }
+
+  .factory-print section {
+    break-inside: avoid;
+    border: 1pt solid black;
+    padding: 8pt;
+    margin-block: 8pt;
+  }
+}

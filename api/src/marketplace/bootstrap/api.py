@@ -10,6 +10,16 @@ from marketplace.integrations.carts import StoreCarts
 from marketplace.integrations.catalog import StoreCatalog
 from marketplace.integrations.orders import StoreOrders
 from marketplace.integrations.purchases import StorePurchases
+from marketplace.integrations.workshop import Workshop
+from marketplace.modules.artwork.application.service import AccessDenied as ArtworkDenied
+from marketplace.modules.artwork.application.service import Artwork
+from marketplace.modules.artwork.domain.proofs import (
+    ApprovalConflict,
+    InvalidTag,
+    MissingTag,
+    StaleProof,
+)
+from marketplace.modules.artwork.presentation.http import install_artwork
 from marketplace.modules.campaigns.application.ports import Desk
 from marketplace.modules.campaigns.application.service import CampaignService
 from marketplace.modules.campaigns.domain.roster import NumberTaken
@@ -37,7 +47,7 @@ from marketplace.modules.commerce.presentation.carts import install_carts
 from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
 from marketplace.modules.commerce.presentation.orders import install_orders
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
-from marketplace.modules.inventory.public import StockConflict
+from marketplace.modules.inventory.public import CapacityConflict, StockConflict
 from marketplace.modules.payments.public import FinanceConflict
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.listings import Listings
@@ -68,6 +78,9 @@ from marketplace.modules.platform.presentation.recovery import install_recovery
 from marketplace.modules.platform.presentation.sellers import install_sellers
 from marketplace.modules.platform.presentation.team_keys import install_team_keys
 from marketplace.modules.platform.public import StoreAccess
+from marketplace.modules.production.application.service import Factory
+from marketplace.modules.production.domain.bench import Conflict as BenchConflict
+from marketplace.modules.production.presentation.http import install_factory
 
 from .database import database
 from .openapi import contract
@@ -80,13 +93,24 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.16.0")
+app = PlatformAPI(title="Grade Onze", version="0.17.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
 ERRORS.update(
     {
+        MissingTag: (428, "revision_required", "Informe a revisão em If-Match."),
+        InvalidTag: (400, "unsupported_revision", "Use uma única etiqueta em If-Match."),
+        StaleProof: (412, "outdated", "A prova ou a grade mudou. Confira de novo."),
+        ArtworkDenied: (403, "artwork_denied", "Apenas a pessoa responsável pode decidir."),
+        ApprovalConflict: (409, "artwork_conflict", "Confira as provas, quantidades e revisões."),
+        CapacityConflict: (409, "capacity_conflict", "Confira material e vagas da bancada."),
+        BenchConflict: (
+            409,
+            "bench_conflict",
+            "Confira a autorização, a revisão e as peças da ordem.",
+        ),
         CampaignDenied: (403, "campaign_denied", "Sem acesso à campanha nesta loja."),
         CampaignConflict: (409, "campaign_conflict", "Confira a inscrição e a versão da proposta."),
         NumberTaken: (409, "number_taken", "Esse número já foi escolhido. Escolha outro."),
@@ -151,17 +175,34 @@ install_carts(
     mutation_host=lambda request: require_origin(request, local=local),
     problem=Problem,
 )
+campaign_store = StoreCampaigns(
+    engine,
+    access,
+    lambda db, shop, campaign, payments: Desk(
+        CampaignJournal(db, shop, campaign), Roster(db, shop, campaign), payments
+    ),
+)
+workshop = Workshop(campaign_store)
+
+
+def workshop_user(request: Request, csrf: str) -> tuple[str, str, str]:
+    write = request.method == "POST"
+    if (
+        not testing
+        or central != "central.localhost"
+        or len(request.headers.getlist("x-csrf-token")) != 1
+        or (write and len(request.headers.getlist("idempotency-key")) != 1)
+    ):
+        raise CampaignDenied
+    host = require_origin(request, local=local) if write else hostname(request)
+    return host, request.cookies.get("grade_dev" if local else "__Host-grade", ""), csrf
+
+
+install_artwork(app, Artwork(workshop.studio), workshop_user, Problem)
+install_factory(app, Factory(workshop.factory), workshop_user, Problem)
 install_campaigns(
     app,
-    CampaignService(
-        StoreCampaigns(
-            engine,
-            access,
-            lambda db, shop, campaign, payments: Desk(
-                CampaignJournal(db, shop, campaign), Roster(db, shop, campaign), payments
-            ),
-        ).transaction
-    ),
+    CampaignService(campaign_store.transaction),
     enabled=testing and central == "central.localhost",
     cookie="grade_dev" if local else "__Host-grade",
     host=hostname,

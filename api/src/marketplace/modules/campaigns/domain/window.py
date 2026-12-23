@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from unicodedata import normalize
 
-type Phase = Literal["draft", "open", "review", "refunding", "cancelled"]
+type Phase = Literal["draft", "open", "review", "released", "refunding", "cancelled"]
 
 
 class CampaignConflict(Exception):

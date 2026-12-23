@@ -328,6 +328,27 @@ def seed_campaigns(db: Connection, hasher: PasswordHasher) -> None:
             TO grade_app
         """)
         )
+    if db.scalar(text("SELECT to_regclass('public.capacity_reservations') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION capacity_reserve(uuid,uuid,timestamptz,integer,jsonb),
+                capacity_release(uuid,uuid),capacity_status(uuid,uuid) TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.artwork_records') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION artwork_read(uuid,uuid,uuid),
+                artwork_record(uuid,uuid,uuid,jsonb,jsonb) TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.factory_orders') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION factory_revision(uuid,uuid),factory_read(uuid,uuid,uuid),
+                factory_record(uuid,uuid,uuid,jsonb,jsonb,jsonb) TO grade_app
+        """)
+        )
 
 
 def seed() -> None:

@@ -99,7 +99,11 @@ function Selection({ host, roster, view }: { host: string; roster: Roster; view:
         <div className="roster-deadline">
           <p>
             <CalendarDays size={21} aria-hidden="true" />
-            {view.phase === "open" && !open ? "Prazo encerrado" : phase[view.phase]}
+            {view.phase === "open" && !open
+              ? "Prazo encerrado"
+              : view.in_production
+                ? "Ordem emitida"
+                : phase[view.phase]}
           </p>
           <span>Prazo de adesão</span>
           <time dateTime={view.closes_at}>{deadline(view.closes_at)}</time>

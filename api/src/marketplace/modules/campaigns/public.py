@@ -1,5 +1,6 @@
 from .application.ports import Credentials, Desk, Document, Purchase
 from .application.service import SnapshotChanged
+from .application.summary import Summary, current
 from .domain.grid import Group
 from .domain.window import CampaignConflict, CampaignDenied
 
@@ -12,4 +13,6 @@ __all__ = [
     "Group",
     "Purchase",
     "SnapshotChanged",
+    "Summary",
+    "current",
 ]

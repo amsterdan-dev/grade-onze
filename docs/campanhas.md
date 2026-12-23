@@ -33,6 +33,7 @@ stateDiagram-v2
     state "Proposta" as draft
     state "Adesões" as open
     state "Conferência" as review
+    state "Ordem emitida" as released
     state "Devoluções" as refunding
     state "Cancelada" as cancelled
     [*] --> draft
@@ -40,12 +41,14 @@ stateDiagram-v2
     draft --> open: aceite da capitã
     open --> review: encerramento com mínimo
     open --> refunding: prazo e grupo incompleto
+    review --> released: aprovação e reserva da bancada
+    released --> refunding: mínimo inviável e bancada conferida
     review --> refunding: nova conferência com mínimo inviável
     refunding --> refunding: pendência ou disputa
     refunding --> cancelled: obrigações resolvidas
 ```
 
-Uma campanha em conferência ainda depende de arte, material e capacidade na [etapa 05](plano.md). O simulador não envia pedidos à fábrica.
+Ao encerrar as adesões, a equipe passa à [fábrica](fabrica.md). O acordo de entrega conjunta continua valendo mesmo quando a capitã pode aprovar as artes separadamente. Uma ordem emitida pode ficar suspensa. A fila da bancada informa se a revisão está autorizada para corte.
 
 ## Como conferir a mudança
 

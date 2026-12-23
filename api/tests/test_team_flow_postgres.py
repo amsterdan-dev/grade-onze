@@ -149,14 +149,17 @@ def read(client: TestClient, person: Person, path: str) -> Document:
     return data
 
 
-def campaign(client: TestClient, team: Squad) -> tuple[str, tuple[str, ...]]:
+def campaign(
+    client: TestClient, team: Squad, *, policy: str = "joint", minimum: int = 10
+) -> tuple[str, tuple[str, ...]]:
     proposal = {
         "team": "Futebol do bairro",
         "captain_email": "ana@example.test",
         "closes_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
         "model": "Orla",
         "profile": "shirts",
-        "minimum": 10,
+        "minimum": minimum,
+        "art_policy": policy,
         "exclusive": True,
         "prices": {"blue": 10_000, "white": 10_000},
         "art": {"blue": "Titular", "white": "Treino"},

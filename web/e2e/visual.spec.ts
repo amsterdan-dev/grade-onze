@@ -1,4 +1,5 @@
 import { showStatement } from "./order-view.mjs";
+import { showWorkshop } from "./workshop-view.mjs";
 import { showRoster } from "./roster-view.mjs";
 import { showShop } from "./shop-view.mjs";
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "./catalog-view.mjs";
@@ -284,6 +285,34 @@ for (const preference of ["no-preference", "reduce"] as const) {
 }
 
 for (const width of [320, 1440]) {
+  for (const role of ["captain", "editor"] as const) {
+    const atelier = role === "captain";
+    test(
+      "ateliê e bancada em " + width + " px · " + (atelier ? "capitã" : "editora"),
+      async ({ page }) => {
+        await showWorkshop(page, width, role);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+        const panel = page.getByRole("region", {
+          name: atelier ? "Provas de arte" : "Bancada de produção",
+          exact: true,
+        });
+        if (atelier) {
+          await expect(
+            panel.getByRole("checkbox", { name: "Conferi a camisa azul" }),
+          ).toBeChecked();
+          await expect(panel.getByRole("button", { name: "Aprovar conjunto" })).toBeDisabled();
+        } else {
+          await expect(panel.getByRole("button", { name: /Iniciar corte/ })).toHaveCount(3);
+        }
+        await expect(panel).toHaveScreenshot((atelier ? "atelie-" : "bancada-") + width + ".png", {
+          animations: "disabled",
+          maxDiffPixelRatio: 0.002,
+        });
+      },
+    );
+  }
   test("elenco de uniformes em " + width + " px", async ({ page }) => {
     await showRoster(page, width === 320 ? "mare.localhost" : "aurora.localhost", width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

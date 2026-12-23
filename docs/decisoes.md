@@ -275,3 +275,20 @@ Aceita na entrega 04. A loja conta uma unidade elegível por linha paga ainda de
 A revisão da proposta identifica preços e condições. A da inscrição protege a edição individual. A da grade só avança com a mudança de peças devidas. O [teste de duas atendentes](../api/tests/test_team_flow_postgres.py) exige que o segundo cancelamento da mesma linha seja rejeitado, mesmo que haja saldo em outra. Um abatimento reduz o valor disponível, mantendo a peça. Um estorno recusado preserva a dívida e a trava financeira.
 
 No prazo, expirar as cobranças não conciliadas ao conferir, recompor os grupos e cancelar em conjunto quando o mínimo for inviável. Reservar a devolução de cada saldo elegível, respeitando abatimentos e disputas. Esse compromisso obriga a loja a acompanhar cada pendência. A campanha só termina cancelada quando as peças e devoluções estiverem resolvidas. Reavaliar com outra versão de proposta se houver contratação explícita de entregas parciais.
+
+
+## ADR 040 · O aceite pertence à prova e à grade
+
+Aceita na entrega 05. Uma revisão 3 azul e uma revisão 3 branca podem existir ao mesmo tempo. A [decisão de arte](../api/src/marketplace/modules/artwork/domain/proofs.py) confere identidade, grupo, quantidade e revisão de cada prova contra a mesma grade. O servidor produz frente, costas e alternativa textual a partir desse conjunto. O ETag forte cobre a leitura inteira, inclusive a fase e a revisão da ordem. Se a bancada emitir a ordem entre leitura e publicação, a editora terá de conferir novamente e confirmar a suspensão.
+
+Cada nova operação informa o ETag em `If-Match`. A chave de idempotência identifica a intenção inteira, inclusive essa etiqueta. Depois de conferir a permissão atual, um reenvio idêntico pode recuperar o recibo original. O frontend relê a situação vigente. Na aprovação por grupo, uma mudança só de patrocinador invalida o aceite daquele grupo. Na aprovação conjunta, invalida o conjunto. Alterar a grade exige novo aceite.
+
+A sessão da mesma pessoa pode aparecer em três painéis. Cada consulta atualiza a atividade da sessão. Com `Repeatable Read`, a terceira tentativa de abertura ainda podia perder a disputa por essa linha. A [integração](../api/src/marketplace/integrations/workshop.py) usa `Read Committed` para aguardar essa atualização e, após o encerramento das adesões, protege a leitura da campanha com `FOR SHARE`. A prova, a grade e a ordem ficam estáveis contra os escritores da mesma campanha. O comando de autorização exige a trava mais forte e confere os fatos de novo.
+
+## ADR 041 · Reserva, emissão e decisão física
+
+Aceita na entrega 05. Uma ordem original por campanha e loja. A [coordenação](../api/src/marketplace/modules/production/application/service.py) usa a mesma transação para conferir o pagamento e a grade, reservar [material e horas](capacidade.md), registrar a ordem, seu evento e o recibo. A campanha fornece a primeira trava. As travas compartilhadas da agenda impedem que campanhas diferentes ocupem a mesma vaga. O identificador da ordem permanece durante as retomadas.
+
+Uma emissão ou retomada guarda uma cópia da composição na linha do evento. Cada registro de bancada identifica a revisão e as peças selecionadas. Os eventos permitem reconstruir a decisão com data, custo e responsável. Essa escolha exige controlar o tamanho do histórico por campanha e rever a leitura integral da fila antes de ampliar os lotes. Para a primeira confecção, a mesma editora habilitada publica e opera a bancada. Separar essas permissões requer confirmar a divisão de responsabilidades com a loja.
+
+Uma suspensão alcança os inícios e resultados já registrados. Conservar a origem da peça permite decidir se o corte aconteceu, se ainda serve ou se precisa ser refeito. Quando uma peça cortada perde sua linha, registrar perda e custo. Uma refação preserva o consumo anterior e liga a peça nova à anterior. O retorno de um recibo de início nunca concede uma segunda autorização. A [prova de duas estações](../api/tests/test_factory_postgres.py) usa sessões distintas.
