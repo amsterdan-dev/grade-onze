@@ -1,10 +1,19 @@
+/* Match the advance of the condensed headings while the local font loads. */
+@font-face {
+  font-family: "Barlow Fallback";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 800;
+  size-adjust: 73.5%;
+}
+
 :root {
   --paper: #f3f6fa;
   --ink: #0c1b34;
   --blue: #153caa;
   --coral: #ff694d;
   --muted: #4c586e;
-  --display: "Barlow Condensed", Impact, sans-serif;
+  --display: "Barlow Condensed", "Barlow Fallback", Impact, sans-serif;
   --text: "DM Sans Variable", system-ui, sans-serif;
 }
 
