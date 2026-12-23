@@ -12,6 +12,7 @@ from ..application.team_keys import Key, Owner, Trial
 from ..domain.moderation import Suspension, Target
 from .listings import ListingOperations, trial_scope
 from .postgres import digest
+from .ratings import RatingOperations
 
 
 class ModerationJournal:
@@ -37,7 +38,7 @@ def _decision(intent: Suspension | None) -> dict[str, object]:
     }
 
 
-class _Desk(ListingOperations):
+class _Desk(ListingOperations, RatingOperations):
     def __init__(self, db: Connection, journal: ModerationJournal) -> None:
         super().__init__(db)
         self.journal = journal

@@ -82,6 +82,7 @@ class SupportCommand(BaseModel):
     quantity: int = Field(default=0, ge=0, le=10, strict=True)
     amount_cents: int = Field(default=0, ge=0, le=9007199254740991, strict=True)
     stars: int | None = Field(default=None, ge=1, le=5, strict=True)
+    share: bool = Field(default=False, strict=True)
 
     @model_validator(mode="after")
     def check(self) -> Self:
@@ -92,6 +93,7 @@ class SupportCommand(BaseModel):
             or (action == "rate") != (self.stars is not None)
             or (action in {"retry", "refund", "refund_timeout", "fail_refund", "reconcile"})
             != (self.adjustment_id is not None)
+            or (action != "rate" and "share" in self.model_fields_set)
             or (self.verified and action != "access")
             or (action == "adjust") != bool(self.reason)
             or (action == "adjust") != (self.amount_cents > 0)
@@ -255,7 +257,11 @@ def install_support(
             identity,
             store_id,
             order_id,
-            (idempotency_key, body.model_dump(exclude={"password"}), password),
+            (
+                idempotency_key,
+                body.model_dump(exclude={"password"} if body.share else {"password", "share"}),
+                password,
+            ),
         )
         return SupportOrder.model_validate(result)
 
