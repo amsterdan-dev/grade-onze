@@ -292,3 +292,21 @@ Aceita na entrega 05. Uma ordem original por campanha e loja. A [coordenação](
 Uma emissão ou retomada guarda uma cópia da composição na linha do evento. Cada registro de bancada identifica a revisão e as peças selecionadas. Os eventos permitem reconstruir a decisão com data, custo e responsável. Essa escolha exige controlar o tamanho do histórico por campanha e rever a leitura integral da fila antes de ampliar os lotes. Para a primeira confecção, a mesma editora habilitada publica e opera a bancada. Separar essas permissões requer confirmar a divisão de responsabilidades com a loja.
 
 Uma suspensão alcança os inícios e resultados já registrados. Conservar a origem da peça permite decidir se o corte aconteceu, se ainda serve ou se precisa ser refeito. Quando uma peça cortada perde sua linha, registrar perda e custo. Uma refação preserva o consumo anterior e liga a peça nova à anterior. O retorno de um recibo de início nunca concede uma segunda autorização. A [prova de duas estações](../api/tests/test_factory_postgres.py) usa sessões distintas.
+
+## ADR 042 · Autorização de atendimento por ocorrência
+
+**Problema.** Duas empresas podem se chamar Vila FC, ter a mesma titular e emitir o pedido 42. Uma delas pode sofrer um incidente enquanto a outra opera. A sessão da loja suspensa já foi revogada. Atribuir à equipe o acesso geral às contas das clientes aumentaria o alcance de uma credencial comprometida.
+
+**Decisão.** O host central cria sua própria sessão. A fila da titular exige conta da loja de origem. A permissão da responsável inclui loja, pedido, ocorrência e sessão. Ela vence em cinco minutos ou no encerramento da sessão, o que vier antes. Cada acesso exige atribuição, motivo e confirmação de senha. Um incidente também exige o registro da conferência por canal independente. A [política de domínio](../api/src/marketplace/modules/support/domain/case.py) separa os poderes da titular e da equipe e recusa o encerramento com pendência financeira.
+
+A [integração](../api/src/marketplace/integrations/support.py) usa a transação do atendimento até o fim do lançamento. O [banco](../api/migrations/versions/0034_case_payments.py) confere se o acesso ao mesmo pedido foi registrado naquela transação. A autorização financeira da central só vale para consulta e devolução. Repetir uma requisição exige acesso vigente e preserva o vencimento. A resposta à titular omite o motivo interno e a parcela da empresa.
+
+**Consequências.** O número serve para localizar o pedido. A chave estável inclui a empresa. Operações repetidas devolvem a posição vigente, e dois abatimentos de mesmo valor precisam de referências diferentes. As funções financeiras já instaladas conservam assinatura, corpo e permissões, com uma condição adicional de acesso. Se a condição original divergir do esperado a migração falha. O [ensaio de homônimas](../api/tests/test_support_postgres.py) cobre essa fronteira e a revogação por incidente. A conferência humana da identidade continua externa ao software.
+
+## ADR 043 · Separar entrega da peça, estorno e repasse
+
+**Problema.** Uma única linha pode representar três peças. Entregar duas deixa uma obrigação física. Uma devolução parcial depois de um repasse muda quanto cabe à loja, sem desfazer a transferência registrada.
+
+**Decisão.** A [expedição](expedicao.md) identifica cada unidade e registra os protocolos externos de despacho ou retirada. A reposição referencia a unidade anterior. A [regra de repasse](../api/src/marketplace/modules/payments/domain/payouts.py) usa a entrega, o saldo financeiro confirmado, as pendências, as contestações e os lançamentos anteriores. Comissão e parcela são calculadas sobre o total líquido em centavos. Cada confirmação tem sua própria revisão e chave de repetição.
+
+**Consequências.** É possível identificar a peça ausente e conciliar cada diferença depois de uma devolução. O histórico anterior continua legível. A [disputa entre operadoras](../api/tests/test_settlements_postgres.py) permite que só uma confirmação da mesma revisão produza efeito. A restauração precisa abranger tanto as peças quanto os lançamentos. A conferência externa continua indispensável se a entrega física tiver ocorrido depois do último ponto recuperado.
