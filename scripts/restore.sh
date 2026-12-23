@@ -508,7 +508,22 @@ aftercare_history="SELECT
     ) AND NOT EXISTS (
         SELECT FROM support_events e LEFT JOIN payment_adjustments a
         ON (a.store_id,a.order_id,a.id)=(e.store_id,e.order_id,e.operation)
-        WHERE e.action='adjust' AND a.id IS NULL
+        LEFT JOIN direct_cancellations c
+        ON (c.store_id,c.order_id,c.operation)=(e.store_id,e.order_id,e.operation)
+        WHERE e.action='adjust' AND (
+            CASE WHEN (e.details->>'amount_cents')::bigint=0 THEN
+                e.details->>'reason'='cancel' AND a.id IS NULL
+            ELSE
+                a.id IS NOT NULL AND a.amount=(e.details->>'amount_cents')::bigint
+                AND a.reason=e.details->>'reason'
+                AND a.quantity=(e.details->>'quantity')::integer
+                AND a.line_id IS NOT DISTINCT FROM (e.details->>'line_id')::uuid
+            END
+            AND CASE WHEN e.details->>'reason'='cancel' THEN
+                c.operation IS NOT NULL AND c.line_id=(e.details->>'line_id')::uuid
+                AND c.quantity=(e.details->>'quantity')::integer
+            ELSE c.operation IS NULL END
+        ) IS NOT TRUE
     ) AND NOT EXISTS (
         SELECT FROM direct_orders o LEFT JOIN support_numbers n
         ON n.store_id=o.store_id AND n.order_id=o.id WHERE n.number IS NULL
