@@ -19,16 +19,32 @@ export type Measure = SizeGuide;
 export type Filter = Pick<BrowseShopParams, "q" | "color" | "size">;
 export type Change = Omit<CartChange, "intent" | "revision">;
 
-export function shop(host: string, filters: Filter = {}) {
+export function shop(host: string, filters: Filter = {}, exact?: string) {
   return infiniteQueryOptions({
-    queryKey: scoped(host, "public", getBrowseShopQueryKey(filters)),
+    queryKey: scoped(host, "public", [...getBrowseShopQueryKey(filters), exact ?? null]),
     initialPageParam: null as string | null,
     queryFn: async ({ signal, pageParam }) => {
       const request = pageParam ? { ...filters, after: pageParam } : filters;
-      const response = await browseShop(request, { signal });
-      if (response.status !== 200 || response.data.host !== host)
-        throw new Error("Vitrine indisponível");
-      return response.data;
+      // A name can contain another model's SKU. For a direct link, continue
+      // through the ordered results until the exact code is found or passed.
+      const fetchPage = async (params: typeof request) => {
+        const response = await browseShop(params, { signal, cache: "no-store" });
+        if (response.status !== 200 || response.data.host !== host)
+          throw new Error("Vitrine indisponível");
+        return response.data;
+      };
+      let page = await fetchPage(request);
+      if (!exact) return page;
+      while (
+        page.next_after &&
+        page.next_after < exact &&
+        !page.items.some((item) => item.sku === exact)
+      ) {
+        const after = page.next_after;
+        page = await fetchPage({ ...request, after });
+        if (page.next_after && page.next_after <= after) throw new Error("Página inválida");
+      }
+      return { ...page, items: page.items.filter((item) => item.sku === exact), next_after: null };
     },
     getNextPageParam: (page) => page.next_after,
     retry: false,

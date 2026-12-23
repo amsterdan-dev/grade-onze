@@ -1,3 +1,4 @@
+import { showMarketplace } from "../e2e/marketplace-view.mjs";
 import { showFulfillment } from "../e2e/fulfillment-view.mjs";
 import { showSupport } from "../e2e/support-view.mjs";
 import { showSettlements } from "../e2e/settlements-view.mjs";
@@ -51,8 +52,12 @@ try {
     ["repasses", "/repasses", ".payout-board", "aurora"],
     ["atendimento", "/atendimento", ".support-detail", "central"],
     ["ocorrencia", "/atendimento", ".support-detail", "central"],
+    ["colecoes", "/colecoes", ".market-results", "central"],
+    ["camisas", "/colecoes", ".market-results", "central"],
   ]) {
-    if (name === "expedicao") await showFulfillment(page, 320);
+    if (name === "colecoes") await showMarketplace(page, 1440);
+    else if (name === "camisas") await showMarketplace(page, 320);
+    else if (name === "expedicao") await showFulfillment(page, 320);
     else if (name === "repasses") await showSettlements(page, 1440);
     else if (name === "atendimento") await showSupport(page, 320);
     else if (name === "ocorrencia") await showSupport(page, 1440);

@@ -3,7 +3,7 @@
 from typing import Protocol
 from uuid import UUID
 
-from .application.carts import CartDesk, CartJournal
+from .application.carts import CartDesk, CartJournal, Product
 from .application.catalog import CatalogDesk, CatalogJournal
 from .application.orders import Event, Mode, SaleDesk, Sales, SnapshotChanged
 from .application.purchases import BuyerDenied, Checkout, Identity, Journal
@@ -30,6 +30,7 @@ __all__ = [
     "Journal",
     "Mode",
     "OrderConflict",
+    "Product",
     "RefundRequest",
     "SaleDesk",
     "Sales",

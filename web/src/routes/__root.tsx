@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   Link,
+  useLocation,
 } from "@tanstack/react-router";
 import { MotionConfig } from "motion/react";
 import { storeHost, isCentral } from "@/api/scope";
@@ -14,6 +15,7 @@ import "@/shared/design/app.css";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
+    links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width,initial-scale=1" },
@@ -37,6 +39,7 @@ function Unavailable() {
 
 function Layout() {
   const { host } = Route.useRouteContext();
+  const home = useLocation({ select: (location) => location.pathname === "/" });
   return (
     <html lang="pt-BR">
       <head>
@@ -54,7 +57,11 @@ function Layout() {
             <nav aria-label="Principal">
               {isCentral(host) ? (
                 <>
-                  <a href="/#cadastro">Cadastro de vendedor</a>
+                  {home && host === "central.localhost" ? (
+                    <Link to="/colecoes">Coleções</Link>
+                  ) : (
+                    <a href="/#cadastro">Cadastro de vendedor</a>
+                  )}
                   {host === "central.localhost" && <Link to="/atendimento">Atendimento</Link>}
                 </>
               ) : (

@@ -2,7 +2,17 @@
 
 Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
 
-**Em construção.** A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja e confirma o contato com uma [caixa de teste local](docs/desenvolvimento.md#caixa-de-e-mail-local). A [análise local](docs/ativacao.md) permite abrir a vitrine de uma loja fictícia. Após a aprovação, a titular pode [aceitar o convite e entrar para consulta](docs/ativacao.md#primeiro-acesso). Uma loja com titular ativa já pode receber [integrantes da equipe para consulta](docs/ativacao.md#convite-de-equipe) pelo simulador. A titular pode [consultar a equipe](docs/equipe.md#consultar-a-equipe) e [gerir o acesso pelo painel](docs/equipe.md#decidir-pelo-painel). Cada mudança exige a senha atual e uma nova confirmação com a chave de acesso. O [simulador](docs/equipe.md#mudar-o-acesso) permite conferir os recibos e reproduzir as decisões. Quem já aceitou um convite pode [recuperar o acesso à loja](docs/recuperacao.md) pela caixa de teste. A [moderação da plataforma](docs/suspensao.md#moderação-na-central) distingue lojas de mesmo nome e exige confirmação com uma chave própria. A operadora também pode [reter uma única camisa](docs/catalogo.md#como-conferir-a-retenção) sem fechar a loja. A liberação devolve à editora o controle da publicação. O produto ainda não recebe compras reais.
+**Versão de laboratório em aceite técnico.** Compare as camisas da Aurora e da Maré em [Coleções](http://central.localhost:5173/colecoes). Use `./dev acceptance` para simular uma compra e acompanhar doze kits até a reposição de um calção. O pagamento é fictício. A operação com pessoas e a ativação comercial aguardam autorização.
+
+[Resultados e limites](docs/aceite.md) · [Roteiro por perfil](docs/piloto.md) · [Custos por pedido](docs/custos.md) · [Operação e suporte](docs/operacao.md)
+
+![Frente e costas da camisa azul 12 da Aurora, calção e meiões](web/public/images/shop/kit.webp)
+
+A imagem ilustra uma única camisa vista dos dois lados e os acessórios do kit de campanha. Confira as peças de cada oferta antes de personalizar.
+
+## Da abertura da loja à primeira venda
+
+A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no painel e editar o nome publicado. Uma pessoa pode ter [papéis diferentes em duas lojas](docs/lojas.md). A [central de vendedores](docs/vendedores.md) recebe solicitações de loja e confirma o contato com uma [caixa de teste local](docs/desenvolvimento.md#caixa-de-e-mail-local). A [análise local](docs/ativacao.md) permite abrir a vitrine de uma loja fictícia. Após a aprovação, a titular pode [aceitar o convite e entrar para consulta](docs/ativacao.md#primeiro-acesso). Uma loja com titular ativa já pode receber [integrantes da equipe para consulta](docs/ativacao.md#convite-de-equipe) pelo simulador. A titular pode [consultar a equipe](docs/equipe.md#consultar-a-equipe) e [gerir o acesso pelo painel](docs/equipe.md#decidir-pelo-painel). Cada mudança exige a senha atual e uma nova confirmação com a chave de acesso. O [simulador](docs/equipe.md#mudar-o-acesso) permite conferir os recibos e reproduzir as decisões. Quem já aceitou um convite pode [recuperar o acesso à loja](docs/recuperacao.md) pela caixa de teste. A [moderação da plataforma](docs/suspensao.md#moderação-na-central) distingue lojas de mesmo nome e exige confirmação com uma chave própria. A operadora também pode [reter uma única camisa](docs/catalogo.md#como-conferir-a-retenção) sem fechar a loja. A liberação devolve à editora o controle da publicação. O produto ainda não recebe compras reais.
 
 **[Monte o elenco de um time](docs/campanhas.md).** A editora publica uma proposta privada. A capitã aceita as condições e convida cada atleta pela conta da loja. Na [Aurora](http://aurora.localhost:5173/time) ou na [Maré](http://mare.localhost:5173/time), escolha o número uma só vez para as duas camisas ou monte o kit da goleira. Acompanhe o mínimo por grupo e os estornos no simulador.
 
@@ -40,6 +50,8 @@ Depois de `./dev up`, use `./dev probe` para visitar as duas vitrines e conferir
 
 ## Por que o painel também tem direção de arte
 
+Em [Coleções](http://central.localhost:5173/colecoes), duas lojas podem oferecer a mesma camisa. A apresentação mantém a identidade da confecção, seu endereço e preço ao lado da peça. Ao escolher, a pessoa abre a oferta na loja de origem. A tela de destino confere o código e não substitui uma camisa retirada por outro produto. [Decisão sobre o catálogo conjunto](docs/decisoes.md#adr-047--coleções-públicas-entre-lojas).
+
 Quando duas lojas se chamam Campo FC, o endereço precisa continuar legível durante uma suspensão. A [confirmação na central](docs/interface.md#moderação-de-lojas-homônimas) repete o subdomínio junto aos controles em telas baixas. A prova de navegador muda a ordem da fila enquanto a operadora lê o diálogo com zoom de 400%.
 
 Uma camisa que aparece em tela cheia na vitrine reaparece na bancada, pequena, ao lado do número da peça e da revisão da arte. A equipe precisa reconhecer as duas. A numeração esportiva, a composição de uma súmula e a textura do tecido inspiram tanto a loja quanto os painéis. Na central de vendedores, o desenho original de uma camisa mostra o molde com linhas de corte e costura, uma referência ao trabalho de quem abre a loja. O movimento ajuda a entender o que mudou e deve respeitar quem prefere uma interface estática.
@@ -50,7 +62,17 @@ Na [fila de moderação](docs/interface.md#retenção-de-uma-camisa), o endereç
 
 [Produto](PRODUCT.md) · [Design e referências do CSS Design Awards](DESIGN.md) · [Confecção e administração no celular e no desktop](docs/interface.md)
 
-![Vitrine do Aurora com a camisa azul da coleção Orla](web/e2e/visual.spec.ts-snapshots/aurora-linux.png)
+| Vitrine | Painel da confecção | Administração da plataforma |
+| --- | --- | --- |
+| ![Aurora apresenta a camisa azul da coleção Orla](web/e2e/visual.spec.ts-snapshots/aurora-linux.png) | ![Editora confere o catálogo da Aurora](web/e2e/visual.spec.ts-snapshots/catalogo-aurora-linux.png) | ![Operadora distingue ofertas das duas lojas pelo endereço](web/e2e/visual.spec.ts-snapshots/fila-catalogo-1440-linux.png) |
+
+### Da busca à escolha da camisa
+
+[Assistir à gravação no navegador](docs/demonstracao/colecoes.webm) · WebM de 13 segundos, sem áudio. Busque `ORLA-27`, compare os dois endereços e abra a oferta da Maré. Na loja, aplique o nome ANA e o número 12. A gravação termina antes da compra.
+
+![Coleções com ofertas da Aurora e da Maré](web/e2e/visual.spec.ts-snapshots/colecoes-1440-linux.png)
+
+[Ver a busca no celular](web/e2e/visual.spec.ts-snapshots/colecoes-320-linux.png) · [Revisão com Impeccable](docs/interface.md#entrega-08--coleções-das-confecções) · [Origem e limites de uso dos materiais](docs/materiais.md)
 
 No [painel da Maré a 320 px](web/e2e/visual.spec.ts-snapshots/leitura-linux.png), a mesma tipografia distingue o endereço da loja e a permissão de leitura. A pessoa pode voltar à vitrine ou encerrar a sessão pelo teclado. A área de edição só aparece depois da confirmação do acesso pela API.
 

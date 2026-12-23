@@ -12,19 +12,24 @@ import { useInteractive } from "./use-interactive";
 import "./shop.css";
 
 type Props = {
+  initialCode?: string | undefined;
   host: string;
   csrf: string | null;
   onSignIn: () => void;
   onReview: (cart: Cart) => void;
 };
 
-function Filters({ apply }: { apply: (filters: Filter) => void }) {
+function Filters({ apply, initial }: { apply: (filters: Filter) => void; initial: string }) {
   const ready = useInteractive();
+  const [value, setValue] = useState(initial);
   return (
     <form
       className="shop-filters"
       role="search"
-      onReset={() => apply({})}
+      onReset={() => {
+        setValue("");
+        apply({});
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -46,6 +51,8 @@ function Filters({ apply }: { apply: (filters: Filter) => void }) {
           type="search"
           placeholder="Nome ou código da camisa"
           name="q"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
           maxLength={80}
         />
       </label>
@@ -79,11 +86,17 @@ function Filters({ apply }: { apply: (filters: Filter) => void }) {
   );
 }
 
-export function Shop({ host, csrf, onSignIn, onReview }: Props) {
-  const [filters, filter] = useState<Filter>({});
+export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
+  const [exact, selectExact] = useState(initialCode);
+  const [filters, filter] = useState<Filter>(initialCode ? { q: initialCode } : {});
   const [selected, show] = useState<string>();
   const section = useRef<HTMLDivElement>(null);
-  const query = useInfiniteQuery(shop(host, filters));
+  const ready = useInteractive();
+  const query = useInfiniteQuery({
+    ...shop(host, filters, exact),
+    enabled: !exact || ready,
+    ...(exact ? { staleTime: 0, gcTime: 0 } : {}),
+  });
   const first = query.data?.pages[0];
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const item = items.find((entry) => entry.offer_id === selected) ?? items[0];
@@ -104,14 +117,16 @@ export function Shop({ host, csrf, onSignIn, onReview }: Props) {
           )}
         </div>
         <Filters
+          initial={initialCode ?? ""}
           apply={(next) => {
+            selectExact(undefined);
             filter(next);
             show(undefined);
           }}
         />
       </div>
       <div ref={section} tabIndex={-1} className="shop-result">
-        {first && item ? (
+        {first && item && !(exact && query.isError) ? (
           <ProductView
             key={[item.offer_id, filters.color, filters.size].join("/")}
             item={item}
@@ -128,7 +143,9 @@ export function Shop({ host, csrf, onSignIn, onReview }: Props) {
               ? "Consultando a coleção…"
               : query.isError
                 ? "Não foi possível consultar a loja."
-                : "Nenhuma camisa encontrada."}
+                : exact
+                  ? "Esta camisa não está disponível. Limpe os filtros para ver a coleção."
+                  : "Nenhuma camisa encontrada."}
           </p>
         )}
       </div>

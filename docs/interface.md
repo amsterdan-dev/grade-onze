@@ -203,3 +203,20 @@ O código impresso na remessa e o identificador na tela permitem comparar uma pe
 | Repasses | [320 px](../web/e2e/visual.spec.ts-snapshots/repasses-320-linux.png) | [1.440 px](../web/e2e/visual.spec.ts-snapshots/repasses-1440-linux.png) |
 
 Percorra o [roteiro integrado](pos-venda.md) com Tab, Shift+Tab e Enter. Abra uma ocorrência, retorne à fila e confira se o foco volta ao pedido. Compare a decisão antes e depois de desconectar o navegador. A prova automática identifica problemas de nomes acessíveis e de foco. A leitura com tecnologia assistiva e a conferência do comprovante na impressora da loja continuam pendentes.
+
+## Entrega 08 · Coleções das confecções
+
+A compradora abre [Coleções](http://central.localhost:5173/colecoes) pela navegação do cadastro ou por **Todas as coleções** no rodapé da vitrine. A página pública mostra o mesmo código nas lojas Aurora e Maré. Compare domínio, preço e grade de cada uma. Na faixa azul, a camisa branca com o 11 é uma ilustração da marca. As ofertas indicam cores e tamanhos por texto. As camisas são [vetores do projeto](../web/public/images/shop/).
+
+| Perfil e rota | Estados a conferir | Referências |
+| --- | --- | --- |
+| Visitante da central em `/colecoes` | Primeira página sem JavaScript, busca, resultado vazio, falha, nova tentativa e página seguinte | [320 px](../web/e2e/visual.spec.ts-snapshots/colecoes-320-linux.png) e [1440 px](../web/e2e/visual.spec.ts-snapshots/colecoes-1440-linux.png) |
+| Compradora em `/loja` | Código exato, oferta retirada, nome parecido na página anterior e retorno à seleção geral | [Prova de navegação](../web/e2e/marketplace.spec.ts) e [personalização](vitrine.md) |
+
+A [rota pública](../web/src/routes/colecoes.tsx) pede ao servidor somente a página inicial da coleção. Depois da hidratação, o navegador consulta a API por nome ou código e reconfere o resultado ao retornar. Cada link usa o domínio da loja publicado na coleção e a porta do ambiente local. O destino consulta novamente a oferta naquela loja. Se ela saiu da vitrine, a tela orienta a limpar os filtros antes de escolher outra camisa.
+
+Em 23/12/2026, Codex conferiu o catálogo em 320, 360, 768 e 1440 px no Chromium. A [jornada automatizada](../web/e2e/marketplace.spec.ts) cobre teclado, axe e movimento completo e reduzido. Ao pedir outra página, o foco segue para a primeira oferta nova. A preferência de movimento reduzido desativa o deslocamento da camisa.
+
+O [Impeccable](../web/scripts/review.mjs) encontrou oito ocorrências nas duas vistas iniciais. O número da camisa agora tem desenho vetorial com contorno claro. A faixa e as áreas das ilustrações ganharam recuos. A nova análise dessas vistas teve zero antipadrões e conservou o aviso da costura. A comparação do cadastro e do contato isolou a alteração no link do cabeçalho. Na Maré e na visitante, a mudança ficou restrita ao rodapé. O diálogo de revisão da compra conservou a posição anterior.
+
+A equipe de produto ainda precisa observar o uso em celular real, a leitura assistiva das ofertas e a recuperação do foco em caso de falha. O [roteiro de piloto](piloto.md) separa essas provas da revisão automática.

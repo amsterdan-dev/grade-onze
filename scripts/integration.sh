@@ -58,6 +58,16 @@ if [ "$1" = restore-test ]; then
   ci stop previous
 fi
 ci run --rm -T --no-deps prepare
+if [ "$1" = acceptance ] || [ "$1" = restore-test ]; then
+  # A fresh template keeps demonstration orders out of the recovery inventory.
+  ci exec -T db psql -Xq -U setup -d postgres -v ON_ERROR_STOP=1 \
+    -c 'CREATE DATABASE grade_acceptance TEMPLATE grade'
+  ci run --rm -T --no-deps -e DB_NAME=grade_acceptance integration \
+    pytest -q -s --tb=short -m integration tests/last_stock.py tests/acceptance.py
+  ci exec -T db psql -Xq -U setup -d postgres -v ON_ERROR_STOP=1 \
+    -c 'DROP DATABASE grade_acceptance'
+  if [ "$1" = acceptance ]; then exit 0; fi
+fi
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   ci up -d --wait mailpit
   ci run --rm -T --no-deps integration python scripts/fixture_review.py

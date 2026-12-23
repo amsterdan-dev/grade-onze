@@ -32,6 +32,7 @@ from marketplace.modules.campaigns.infrastructure.roster import Roster
 from marketplace.modules.campaigns.presentation.http import install_campaigns
 from marketplace.modules.commerce.application.carts import Carts
 from marketplace.modules.commerce.application.catalog import CatalogDenied, CatalogService
+from marketplace.modules.commerce.application.marketplace import Marketplace
 from marketplace.modules.commerce.application.orders import DirectSales, MissingOrder
 from marketplace.modules.commerce.application.purchases import (
     BuyerDenied,
@@ -48,6 +49,7 @@ from marketplace.modules.commerce.infrastructure.orders import OrderRepository
 from marketplace.modules.commerce.infrastructure.postgres import PurchaseRepository
 from marketplace.modules.commerce.presentation.carts import install_carts
 from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
+from marketplace.modules.commerce.presentation.marketplace import install_marketplace
 from marketplace.modules.commerce.presentation.orders import install_orders
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
 from marketplace.modules.fulfillment.application.service import Fulfillment
@@ -109,7 +111,7 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.18.0")
+app = PlatformAPI(title="Grade Onze", version="0.19.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
@@ -197,9 +199,18 @@ install_purchases(
     mutation_host=lambda request: require_origin(request, local=local),
     problem=Problem,
 )
+cart_store = StoreCarts(engine, access, CartRepository)
+install_marketplace(
+    app,
+    Marketplace(("aurora.localhost", "mare.localhost"), cart_store.shelf),
+    central=central,
+    enabled=testing and central == "central.localhost",
+    host=hostname,
+    problem=Problem,
+)
 install_carts(
     app,
-    Carts(StoreCarts(engine, access, CartRepository).transaction),
+    Carts(cart_store.transaction),
     enabled=testing and central == "central.localhost",
     cookie="grade_dev" if local else "__Host-grade",
     host=hostname,
