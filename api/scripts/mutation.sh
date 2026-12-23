@@ -54,3 +54,10 @@ check_team_rule "$modules/inventory/domain/capacity.py" 's/per_hour > PER_HOUR/p
   "$modules/inventory/tests/test_capacity.py"
 check_team_rule "$modules/production/domain/bench.py" 's/len(refs) == len(selected)/len(refs) >= len(selected)/' \
   "$modules/production/tests/test_cut.py"
+
+check_team_rule "$modules/support/domain/case.py" 's/self.security and not verified/self.security and verified/' \
+  "$modules/support/tests/test_case.py"
+check_team_rule "$modules/fulfillment/domain/shipping.py" 's/body\["revision"\] == board/body["revision"] != board/' \
+  "$modules/fulfillment/tests/test_shipping.py"
+check_team_rule "$modules/payments/domain/payouts.py" 's/or not self.delivered/or self.delivered/' \
+  "$modules/payments/tests/test_payouts.py"
