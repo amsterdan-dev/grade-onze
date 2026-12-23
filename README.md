@@ -2,7 +2,7 @@
 
 Marketplace de uniformes de futebol para confecções independentes. Uma loja vende peças avulsas e organiza campanhas privadas para equipes. A capitã confere a grade de tamanhos e a arte. A confecção decide quando pode cortar o tecido.
 
-**Versão de laboratório em aceite técnico.** Compare as camisas da Aurora e da Maré em [Coleções](http://central.localhost:5173/colecoes). Use `./dev acceptance` para simular uma compra e acompanhar doze kits até a reposição de um calção. O pagamento é fictício. A operação com pessoas e a ativação comercial aguardam autorização.
+**Versão de laboratório em aceite técnico.** Compare as camisas da Aurora e da Maré em [Coleções](http://central.localhost:5173/colecoes). Use `./dev acceptance` para simular uma compra e acompanhar doze kits até a reposição de um calção. Esta entrega usa uma [simulação automatizada](docs/piloto.md#simulação-automatizada) com dados e pagamentos fictícios. O aceite do projeto cabe ao responsável pelo produto. A operação comercial continua bloqueada.
 
 [Resultados e limites](docs/aceite.md) · [Roteiro por perfil](docs/piloto.md) · [Custos por pedido](docs/custos.md) · [Operação e suporte](docs/operacao.md)
 
