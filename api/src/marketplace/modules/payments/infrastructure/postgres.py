@@ -2,6 +2,8 @@ from uuid import UUID
 
 from sqlalchemy import Connection, text
 
+from marketplace.observability import signals
+
 from ..application.finance import Book, Notice
 from ..domain.ledger import Adjustment, Balance, FinanceConflict, Refund
 
@@ -70,14 +72,15 @@ class Postgres:
         self._execute("SELECT payment_suspend(:shop,:order_id,:security)", order, security=security)
 
     def apply(self, order: UUID, adjustment: UUID | None, notice: Notice) -> None:
-        self._execute(
-            "SELECT payment_simulate(:shop,:order_id,:action,:event,:claim,"
-            ":attempt,:movement,:amt)",
-            order,
-            action=notice.action,
-            event=notice.event_id,
-            claim=adjustment,
-            attempt=notice.attempt_id,
-            movement=notice.movement_id,
-            amt=notice.amount,
-        )
+        with signals.attempt("notice", reference=notice.attempt_id):
+            self._execute(
+                "SELECT payment_simulate(:shop,:order_id,:action,:event,:claim,"
+                ":attempt,:movement,:amt)",
+                order,
+                action=notice.action,
+                event=notice.event_id,
+                claim=adjustment,
+                attempt=notice.attempt_id,
+                movement=notice.movement_id,
+                amt=notice.amount,
+            )

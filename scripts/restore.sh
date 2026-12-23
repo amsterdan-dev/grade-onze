@@ -2,12 +2,21 @@
 # Runs as postgres inside the isolated integration container, on local sockets only.
 set -eu
 test -n "$POSTGRES_DB"
-work="$(mktemp -d)"
+umask 077
+work=/tmp/grade-restore
+. /opt/grade-recovery/archive.sh
 data="$work/base"
 source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
+if [ "${1:-}" = seed ]; then
+  archive_seed
+  exit 0
+fi
+. /opt/grade-recovery/access.sh
+. /opt/grade-recovery/finance.sh
+. /opt/grade-recovery/physical.sh
 test "$(source_sql 'SELECT count(*) FROM stores')" = 15
 decision="SELECT count(*) FROM moderation_receipts r
     JOIN store_hosts h USING (store_id)
@@ -479,7 +488,9 @@ test "$(source_sql "$aftercare_access")" = t || { echo "Privilégio de pós-vend
 test "$(source_sql "$aftercare_history")" = t || { echo "Histórico de pós-venda incompleto" >&2; exit 1; }
 expected_aftercare="$(source_sql "$aftercare_digest")"
 test -n "$expected_aftercare"
-pg_basebackup -U setup -D "$data" -X stream -c fast
+finance_before
+access_before
+physical_before
 pg_verifybackup "$data"
 
 # This transaction isn't in the base. Reaching it requires WAL from the archive.
@@ -490,23 +501,23 @@ snapshot="SELECT string_agg(store_id::text || name || revision::text, ',' ORDER 
 expected="$(source_sql "$snapshot")"
 receipts="$(source_sql 'SELECT count(*) FROM rename_receipts')"
 test "$receipts" -ge 3
-source_sql "SELECT pg_create_restore_point('grade_recovery')" >/dev/null
+source_sql "SELECT pg_create_restore_point('grade_recovery')" > "$work/last-lsn"
+echo $((10*3600)) > "$work/grade_recovery.seconds"
+seal_archive
+finance_loss
+access_loss
+physical_loss
 source_sql "UPDATE stores SET name='Depois do ponto',revision=revision+1"
-segment="$(source_sql 'SELECT pg_walfile_name(pg_switch_wal())')"
-attempt=0
-until test -f "$PGDATA/pg_wal/archive_status/$segment.done"; do
-  attempt=$((attempt+1))
-  test "$attempt" -lt 45 || { echo "WAL não arquivado a tempo" >&2; exit 1; }
-  sleep 1
-done
-
+agent_offline
 start="$(date +%s)"
+exercise_archive
+prove_prior
 cat >> "$data/postgresql.auto.conf" <<EOF
 listen_addresses = ''
 unix_socket_directories = '$work'
 port = 55432
 archive_mode = off
-restore_command = 'cp /tmp/archive/%f %p'
+restore_command = 'cp $work/vault/%f %p'
 recovery_target_name = 'grade_recovery'
 recovery_target_action = 'promote'
 EOF
@@ -521,6 +532,10 @@ while [ "$(restored 'SELECT pg_is_in_recovery()')" = t ]; do
   sleep 1
 done
 test "$(restored 'SELECT pg_is_in_recovery()')" = f
+expected_art restored > "$work/recovered-art"
+LC_ALL=C sort "$work/recovered-art" > "$work/expected-art"
+inventory_matches
+valid_copy "$work/vault" "$work/latest"
 test "$(restored "$ownership")" = 1
 test "$(restored "$changes")" = 7
 test "$(restored "$removed AND c.operator='grade_app'")" = 1
@@ -543,7 +558,7 @@ pending_team="SELECT count(*) FROM team_invites WHERE proof IS NOT NULL"
 accepted_team="SELECT count(*) FROM team_invites i JOIN members m
     ON m.store_id=i.store_id AND m.actor=i.member_id
     WHERE i.reason='accepted' AND i.proof IS NULL AND m.active AND NOT m.can_edit"
-test "$(restored "$pending_team")" = 1
+test "$(restored "$pending_team")" = 2
 test "$(restored "$accepted_team")" = 2
 test "$(restored "$trial")" = 2
 test "$(restored "$transfer")" = 1
@@ -585,7 +600,7 @@ test "$(restored "SELECT count(*) FROM password_recoveries WHERE reason='restore
 echo "Recuperação de acesso pendente invalidada. Consumo preservado."
 test "$(restored "$pending_team")" = 0
 test "$(restored "$accepted_team")" = 2
-test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 1
+test "$(restored "SELECT count(*) FROM team_invites WHERE reason='restored'")" = 2
 echo "Convite de equipe pendente invalidado. Vínculo aceito preservado para leitura."
 test "$(restored "$pending_invites")" = 0
 test "$(restored "SELECT count(*) FROM owner_invites WHERE reason='accepted' AND proof IS NULL")" = 5
@@ -654,4 +669,17 @@ test "$(restored "$panel")" = 1
 test "$(restored 'SELECT count(*) FROM team_previews')" = 0
 echo "Decisão do painel preservada e transferência pendente descartada."
 echo "Desafio invalidado com a sessão e contador da chave preservado."
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 15 lojas e $receipts recibos. Sessões revogadas."
+test "$(restored "SELECT count(*) FROM rehearsal_log.marker")" = 1
+test "$(restored 'SELECT count(*) FROM stores')" = 17
+finance_recover
+access_recover
+echo "Acessos verificados em $(($(date +%s)-start)) s, expedição ainda em conferência."
+physical_recover
+# Transport the recovered database, including reconciliations, to a new
+# application database. Keep both source and private PITR socket untouched.
+pg_dump -Fc -h "$work" -p 55432 -U setup -d grade -f "$work/verified.dump"
+createdb -U setup grade_resumed
+pg_restore --exit-on-error --single-transaction -U setup -d grade_resumed "$work/verified.dump"
+test "$(psql -XqAt -U setup -d grade_resumed -v ON_ERROR_STOP=1 -c "
+    SELECT count(*)=17 AND bool_and(name<>'Depois do ponto') FROM stores")" = t
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 17 lojas e $receipts recibos. Sessões revogadas."

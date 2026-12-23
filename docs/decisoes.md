@@ -310,3 +310,27 @@ A [integração](../api/src/marketplace/integrations/support.py) usa a transaç�
 **Decisão.** A [expedição](expedicao.md) identifica cada unidade e registra os protocolos externos de despacho ou retirada. A reposição referencia a unidade anterior. A [regra de repasse](../api/src/marketplace/modules/payments/domain/payouts.py) usa a entrega, o saldo financeiro confirmado, as pendências, as contestações e os lançamentos anteriores. Comissão e parcela são calculadas sobre o total líquido em centavos. Cada confirmação tem sua própria revisão e chave de repetição.
 
 **Consequências.** É possível identificar a peça ausente e conciliar cada diferença depois de uma devolução. O histórico anterior continua legível. A [disputa entre operadoras](../api/tests/test_settlements_postgres.py) permite que só uma confirmação da mesma revisão produza efeito. A restauração precisa abranger tanto as peças quanto os lançamentos. A conferência externa continua indispensável se a entrega física tiver ocorrido depois do último ponto recuperado.
+
+## ADR 044 · Recuperação por jornada
+
+**Problema.** A consulta de um pedido pode funcionar enquanto o servidor antigo ainda envia mensagens, uma conta recupera poderes revogados ou um lote volta duas vezes à bancada.
+
+**Decisão.** A entrega 07 retoma a [ADR 015](#adr-015--primeiro-ensaio-de-recuperação). Isolar a instalação anterior por um controle externo, buscar um ponto comum entre PostgreSQL e cada revisão das artes e restaurar em ambiente auxiliar. A [operação](operacao.md) exige provas independentes de identidade, movimentação financeira, trabalho físico e expedição antes de liberar cada jornada. Conservar o bloqueio quando a evidência faltar. Recuperar a proposta ausente de uma loja por chave e conteúdo verificados, mantendo as vendas posteriores.
+
+**Limites.** O ensaio usa relógio de negócio simulado e cópias locais descartáveis. A guarda independente, a retenção fora do servidor, a decisão humana e os custos precisam de validação antes de assumir compromisso comercial. Reabrir esta decisão se a arte passar a aceitar anexos, o provedor mudar ou houver mais de uma região.
+
+## ADR 045 · Medidas de operação sem informação de cliente
+
+**Problema.** A indisponibilidade do provedor pode gerar uma resposta bem formada. A fila pode parar sem haver nova chamada HTTP. Ambos exigem uma forma de distinguir recusa comercial de falha técnica.
+
+**Decisão.** Instrumentar os adaptadores e os pontos de entrada com [OpenTelemetry](https://opentelemetry.io/docs/languages/python/instrumentation/). Restringir a saída a eventos de formato fixo. Medir os pedidos elegíveis, as recusas, o atraso vencido e as tentativas esgotadas separadamente. Um registro de integração incerta dispara o alerta mesmo se a API tiver respondido. A rotina de leitura da [fila](../api/migrations/versions/0035_queue_health.py) só entrega agregados ao despachante.
+
+**Consequências.** Uma pessoa consegue investigar pelo identificador de rastreio sem enviar o conteúdo da compra ao monitor. É necessário proteger também os registros operacionais. A observação externa continua necessária durante uma pane que silencie a aplicação. Reavaliar ao adotar coletor remoto ou receber notificações externas.
+
+## ADR 046 · Participação explícita no simulador de carga
+
+**Problema.** O piloto de dez lojas devolveu conflito nas 100 tentativas de compra. A política de pagamento só reconhecia os dois endereços de demonstração.
+
+**Decisão.** Preservar o comportamento padrão. A [revisão 0036](../api/migrations/versions/0036_payment_labs.py) permite à preparação vincular explicitamente uma loja e um dos dez endereços internos à simulação. A tabela nasce vazia, com isolamento por loja. Exigir o par exato e os controles anteriores de sessão, papel e identidade. O cliente HTTP, o despachante e o trabalhador não podem efetuar o cadastro.
+
+**Consequências.** O [ensaio](carga.md) chega ao mesmo código de compra com dez lojas. Nada autoriza uma conta de pagamento real. Uma integração comercial exige uma decisão própria sobre credenciais, eventos, disputa de valores e evidência do provedor.

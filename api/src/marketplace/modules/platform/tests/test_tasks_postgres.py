@@ -269,3 +269,28 @@ def test_role_return_does_not_authorize_an_old_export() -> None:
         assert not db.scalar(
             text("SELECT EXISTS(SELECT FROM store_exports WHERE task_id=:id)"), {"id": key}
         )
+
+
+def test_dispatch_health_only_discloses_aggregate_backlog() -> None:
+    item = request_export()
+    with schema.begin() as db:
+        db.execute(
+            text("UPDATE platform_tasks SET due=now()-interval '3 minutes' WHERE id=:id"),
+            {"id": item},
+        )
+    with dispatch.begin() as db:
+        row = db.execute(text("SELECT * FROM queue_health()")).one()
+        assert tuple(row._mapping) == ("age_seconds", "held", "exhausted")
+        assert row.age_seconds >= 180
+    with schema.begin() as db:
+        db.execute(
+            text("UPDATE platform_tasks SET state='held',attempts=3 WHERE id=:id"), {"id": item}
+        )
+    with dispatch.begin() as db:
+        row = db.execute(text("SELECT * FROM queue_health()")).one()
+        assert row.held >= 1
+        assert row.exhausted >= 1
+    for role in (application, worker):
+        with role.begin() as db, pytest.raises(DBAPIError) as denial:
+            db.execute(text("SELECT * FROM queue_health()"))
+        assert getattr(denial.value.orig, "sqlstate", None) == "42501"

@@ -34,6 +34,10 @@ Se mudou apenas o README ou um guia em `docs/`, rode `./dev docs`. A [CI de docu
 
 Rode `./dev up` ou `.\dev.cmd up` com Git e Docker Compose. Abra o [cadastro de vendedor](http://central.localhost:5173/), acesse os [estudos locais](http://localhost:5173/studies/) e rode `./dev check`. [Guia de desenvolvimento](docs/desenvolvimento.md) · [Decisões de arquitetura](docs/decisoes.md) · [Checks, imagens e ensaio](docs/entrega.md).
 
+## Ensaiar a operação
+
+Depois de `./dev up`, use `./dev probe` para visitar as duas vitrines e conferir a API de outro contêiner. `./dev signals` resume os dois minutos mais recentes. O [guia da operação](docs/operacao.md) mostra como investigar atrasos, recuperar uma campanha durante uma venda e reverter uma versão que já criou obrigações. Os [testes de carga](docs/carga.md) usam uma instalação separada.
+
 ## Por que o painel também tem direção de arte
 
 Quando duas lojas se chamam Campo FC, o endereço precisa continuar legível durante uma suspensão. A [confirmação na central](docs/interface.md#moderação-de-lojas-homônimas) repete o subdomínio junto aos controles em telas baixas. A prova de navegador muda a ordem da fila enquanto a operadora lê o diálogo com zoom de 400%.

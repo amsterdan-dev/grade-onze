@@ -133,3 +133,11 @@ A primeira alteração da estrutura de uma tabela existente é a adição do mot
 O lançador de migração limita a operação a 20 s no contêiner Linux. Na transação, o PostgreSQL limita a espera por bloqueio a 180 ms, uma instrução a 5 s e a transação a 15 s. São limites do ensaio inicial, sujeitos à medição em dados representativos. Consulte os [tempos do PostgreSQL](https://www.postgresql.org/docs/current/runtime-config-client.html) e os [bloqueios de tabela](https://www.postgresql.org/docs/current/explicit-locking.html).
 
 Em caso de disputa, manter o conjunto anterior sem promover os novos processos. Verificar a revisão e identificar o responsável pela transação em andamento. Não encerrar sessões alheias. Repetir após a liberação. Um timeout durante o commit exige verificar o estado persistido antes de agir. Se já houver uma suspensão, preservar o motivo e as revogações na volta da aplicação. Suspender novas decisões de moderação até a confirmação da versão compatível.
+
+## Entrega 07 e recuperação
+
+A verificação do conjunto inclui a [contraprova I5 e a reversão após a primeira escrita](reversao.md#correção-pelo-fluxo-protegido). A API pode conservar a mesma versão de contrato e receber outra revisão de banco. Use o SHA do squash, o manifesto selado, a revisão do Alembic e os digests dos processos para identificar cada entrega.
+
+O job Integration mantém os ensaios de migração e recuperação no mesmo banco descartável. A [carga de trinta minutos](carga.md) e o ensaio de duas entregas assinadas ficam fora do gatilho a cada PR. O ensaio de carga consome uma janela e uma máquina controladas. A comparação de versões assinadas também exige que o CD da nova revisão esteja concluído. Os nove checks protegidos continuam obrigatórios. Mantenha as evidências operacionais com a revisão verificada.
+
+Uma falha de disponibilidade pode não produzir erro no banco. Consulte [diagnóstico e alertas](operacao.md#diagnóstico-de-uma-loja), [isolamento](isolamento.md) e [reparação seletiva](operacao.md#recuperar-uma-campanha-sem-desfazer-uma-venda) antes de liberar qualquer fluxo.
