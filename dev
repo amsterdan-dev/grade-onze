@@ -10,7 +10,7 @@ help() {
   echo "Uso: ./dev help | doctor | up | review | invite | team-invite | team | reconcile LOJA [DATA] | down | versions | fmt | lint | arch | test [api|web] | check"
   echo "CI: docs | quality | unit | contract-ci | smoke | scan | mutation"
   echo "Operação: signals | probe | fence-test | rollback-test [SHA] | load [pilot]"
-  echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
+  echo "Banco e contrato: migrate | integration | acceptance | restore-test | ui-check | e2e | contract | contract-check"
 }
 
 compose() {
@@ -110,7 +110,7 @@ case "$cmd" in
     ;;
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
-  integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
+  integration|acceptance|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
   signals|probe|quality|unit|contract-ci|mutation|up|review|reconcile|invite|team-invite|team|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
