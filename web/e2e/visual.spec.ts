@@ -1,4 +1,5 @@
 import { showStatement } from "./order-view.mjs";
+import { showRoster } from "./roster-view.mjs";
 import { showShop } from "./shop-view.mjs";
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "./catalog-view.mjs";
 import { showConfirmation, showListingQueue, showHold } from "./moderation-view.mjs";
@@ -283,6 +284,17 @@ for (const preference of ["no-preference", "reduce"] as const) {
 }
 
 for (const width of [320, 1440]) {
+  test("elenco de uniformes em " + width + " px", async ({ page }) => {
+    await showRoster(page, width === 320 ? "mare.localhost" : "aurora.localhost", width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page).toHaveScreenshot("elenco-" + width + ".png", {
+      fullPage: true,
+      animations: "disabled",
+      maxDiffPixelRatio: 0.002,
+    });
+  });
   test("venda direta e estampa em " + width + " px", async ({ page }) => {
     await showShop(page, width === 320 ? "mare.localhost" : "aurora.localhost", width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
