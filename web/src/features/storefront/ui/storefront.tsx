@@ -1,3 +1,5 @@
+import { publicPort } from "@/api/scope";
+import { centralHref } from "@/shared/collection-links";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useRef, useState } from "react";
@@ -118,7 +120,9 @@ function Collection({ name, host }: { name: string; host: string }) {
       </main>
       {enabled && (
         <footer className="shop-launch">
-          <span>Coleção Orla · {host}</span>
+          <span>
+            <a href={centralHref(publicPort())}>Todas as coleções</a> · {host}
+          </span>
           <Link to="/time">
             Uniformes do time <ArrowUpRight aria-hidden="true" />
           </Link>

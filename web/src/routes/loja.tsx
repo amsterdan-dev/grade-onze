@@ -2,21 +2,26 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { hasCollection, storefront } from "@/features/storefront";
+import { selectedCode } from "@/shared/collection-links";
 import { Shop, ShopHeader, shop, useAccount } from "@/features/shop";
 import { Orders, ResumeOrder, type OrderReview } from "@/features/orders";
 
-type Search = { area?: "pedidos" | "vendas" | "revisao" };
+type Search = { camisa?: string; area?: "pedidos" | "vendas" | "revisao" };
 
 export const Route = createFileRoute("/loja")({
-  validateSearch: ({ area }: Record<string, unknown>): Search =>
-    area === "pedidos" || area === "vendas" || area === "revisao" ? { area } : {},
-  loader: async ({ context: { host, queryClient } }) => {
+  validateSearch: ({ area, camisa }: Record<string, unknown>): Search => {
+    if (area === "pedidos" || area === "vendas" || area === "revisao") return { area };
+    const sku = selectedCode(camisa);
+    return sku ? { camisa: sku } : {};
+  },
+  loaderDeps: ({ search }) => ({ camisa: search.camisa }),
+  loader: async ({ context: { host, queryClient }, deps }) => {
     if (!hasCollection(host)) throw notFound();
     try {
       // Hydrate only public data. Private reads wait for a verified session.
       await Promise.all([
         queryClient.ensureQueryData(storefront(host)),
-        queryClient.prefetchInfiniteQuery(shop(host)),
+        !deps.camisa && queryClient.prefetchInfiniteQuery(shop(host)),
       ]);
     } catch {
       throw notFound();
@@ -31,7 +36,7 @@ function Page() {
 }
 
 function StorePage({ host }: { host: string }) {
-  const { area } = Route.useSearch();
+  const { area, camisa } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(storefront(host));
   const [review, setReview] = useState<OrderReview | null>(null);
@@ -81,6 +86,8 @@ function StorePage({ host }: { host: string }) {
           onOpen={() => history("personal")}
         >
           <Shop
+            key={camisa}
+            initialCode={camisa}
             host={host}
             csrf={session?.csrf ?? null}
             onSignIn={account.signIn}

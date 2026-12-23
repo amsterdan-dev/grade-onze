@@ -12,3 +12,7 @@ export function scoped(host: string, scope: "public" | "private", resource: read
 export function isCentral(host: string) {
   return host.startsWith("central.");
 }
+
+export const publicPort = createIsomorphicFn()
+  .server(() => getRequestHeader("host")?.match(/:(\d+)$/)?.[1] ?? "")
+  .client(() => window.location.port);

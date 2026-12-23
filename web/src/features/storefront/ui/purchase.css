@@ -286,3 +286,15 @@
 .shop-launch a:is(:hover, :focus-visible) {
   border-color: var(--coral);
 }
+.shop-launch span a {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shop-launch span a:is(:hover, :focus-visible) {
+  text-decoration-color: var(--coral);
+}

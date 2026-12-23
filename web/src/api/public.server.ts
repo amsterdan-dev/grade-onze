@@ -11,7 +11,8 @@ export function publicRequest(path: string, init: RequestInit): Promise<Response
         path === "/api/display-offer" ||
         path === "/api/shop" ||
         path === "/api/collection")) ||
-      (host === process.env.MARKETPLACE_HOST && path === "/api/seller-intake"));
+      (host === process.env.MARKETPLACE_HOST &&
+        (path === "/api/seller-intake" || path === "/api/marketplace")));
   if (!allowed || init.method !== "GET") throw new Error("Loja indisponível");
   return new Promise((resolve, reject) => {
     const call = request(

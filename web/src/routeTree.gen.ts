@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AtendimentoRouteImport } from './routes/atendimento'
+import { Route as ColecoesRouteImport } from './routes/colecoes'
 import { Route as ExpedicaoRouteImport } from './routes/expedicao'
 import { Route as LojaRouteImport } from './routes/loja'
 import { Route as ModeracaoRouteImport } from './routes/moderacao'
@@ -28,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const AtendimentoRoute = AtendimentoRouteImport.update({
   id: '/atendimento',
   path: '/atendimento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColecoesRoute = ColecoesRouteImport.update({
+  id: '/colecoes',
+  path: '/colecoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExpedicaoRoute = ExpedicaoRouteImport.update({
@@ -74,6 +80,7 @@ const TimeRoute = TimeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/atendimento': typeof AtendimentoRoute
+  '/colecoes': typeof ColecoesRoute
   '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/atendimento': typeof AtendimentoRoute
+  '/colecoes': typeof ColecoesRoute
   '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/atendimento': typeof AtendimentoRoute
+  '/colecoes': typeof ColecoesRoute
   '/expedicao': typeof ExpedicaoRoute
   '/loja': typeof LojaRoute
   '/moderacao': typeof ModeracaoRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/atendimento'
+    | '/colecoes'
     | '/expedicao'
     | '/loja'
     | '/moderacao'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/atendimento'
+    | '/colecoes'
     | '/expedicao'
     | '/loja'
     | '/moderacao'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/atendimento'
+    | '/colecoes'
     | '/expedicao'
     | '/loja'
     | '/moderacao'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AtendimentoRoute: typeof AtendimentoRoute
+  ColecoesRoute: typeof ColecoesRoute
   ExpedicaoRoute: typeof ExpedicaoRoute
   LojaRoute: typeof LojaRoute
   ModeracaoRoute: typeof ModeracaoRoute
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/atendimento'
       fullPath: '/atendimento'
       preLoaderRoute: typeof AtendimentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colecoes': {
+      id: '/colecoes'
+      path: '/colecoes'
+      fullPath: '/colecoes'
+      preLoaderRoute: typeof ColecoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/expedicao': {
@@ -238,6 +258,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AtendimentoRoute: AtendimentoRoute,
+  ColecoesRoute: ColecoesRoute,
   ExpedicaoRoute: ExpedicaoRoute,
   LojaRoute: LojaRoute,
   ModeracaoRoute: ModeracaoRoute,
