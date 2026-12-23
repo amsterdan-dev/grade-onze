@@ -281,6 +281,29 @@ expected_direct="$(source_sql "$direct_digest")"
 test -n "$expected_direct"
 # Keep invitations, accepted choices and released numbers with their original sales.
 # Compare durable state. The clock may pass a campaign's deadline during recovery.
+factory_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'acceptance',(SELECT jsonb_agg(a ORDER BY store_id,campaign_id,seq) FROM artwork_records a),
+    'orders',(SELECT jsonb_agg(o ORDER BY store_id,campaign_id) FROM factory_orders o),
+    'history',(SELECT jsonb_agg(e ORDER BY store_id,campaign_id,seq) FROM factory_events e),
+    'calendar',(SELECT jsonb_agg(r ORDER BY store_id,campaign_id) FROM capacity_reservations r),
+    'usage',(SELECT jsonb_agg(h ORDER BY store_id,campaign_id,sequence_no) FROM capacity_history h)
+    )::text,'UTF8')),'hex')"
+factory_history="SELECT EXISTS (SELECT FROM artwork_records WHERE receipt->>'action'='approve')
+    AND EXISTS (SELECT FROM factory_events WHERE action='remake' AND cents>0)
+    AND EXISTS (SELECT FROM factory_events WHERE action='start' AND actor IS NOT NULL)
+    AND EXISTS (SELECT FROM factory_orders WHERE compensated AND state='suspended')
+    AND EXISTS (SELECT FROM factory_orders o, jsonb_array_elements(o.pieces) piece
+        WHERE piece->>'source' IS NOT NULL AND piece->>'origin'='2')
+    AND NOT EXISTS (
+        SELECT FROM factory_orders o LEFT JOIN capacity_reservations r USING(store_id,campaign_id)
+        WHERE o.compensated IS DISTINCT FROM (r.campaign_id IS NULL)
+        OR NOT EXISTS (SELECT FROM factory_events e WHERE e.store_id=o.store_id
+            AND e.campaign_id=o.campaign_id AND e.revision=o.revision
+            AND e.action IN ('release','resume') AND e.snapshot->>'order_id'=o.id::text))"
+test "$(source_sql "$factory_history")" = t || { echo "Ordem sem lastro" >&2; exit 1; }
+expected_factory="$(source_sql "$factory_digest")"
+test -n "$expected_factory"
+
 campaign_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
     'campaigns',(SELECT jsonb_agg(c ORDER BY store_id,id) FROM campaigns c),
     'proposals',(SELECT jsonb_agg(p ORDER BY store_id,campaign_id,revision) FROM campaign_proposals p),
@@ -317,21 +340,29 @@ campaign_history="SELECT EXISTS (SELECT FROM roster_assignments WHERE released_a
     )"
 campaign_access="WITH clients(role_name) AS (
         VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
-    ) SELECT (SELECT count(DISTINCT c.oid)=9 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+    ) SELECT (SELECT count(DISTINCT c.oid)=14 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
         AND NOT has_table_privilege(role_name,c.oid,
             'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
         FROM clients CROSS JOIN pg_class c WHERE c.oid IN
-        ('campaigns'::regclass,'campaign_members'::regclass,'campaign_proposals'::regclass,
+        ('artwork_records'::regclass,'factory_orders'::regclass,'factory_events'::regclass,
+         'capacity_reservations'::regclass,'capacity_history'::regclass,
+         'campaigns'::regclass,'campaign_members'::regclass,'campaign_proposals'::regclass,
          'campaign_invitations'::regclass,'campaign_commands'::regclass,'roster_assignments'::regclass,
          'team_orders'::regclass,'team_lines'::regclass,'team_cancellations'::regclass))
-    AND (SELECT count(DISTINCT p.oid)=21 AND bool_and(p.prosecdef AND
+    AND (SELECT count(DISTINCT p.oid)=34 AND bool_and(p.prosecdef AND
         has_function_privilege(role_name,p.oid,'EXECUTE') = (role_name='grade_app'
-            AND p.proname IN ('campaign_directory','roster_numbers','roster_assign',
+            AND p.proname IN ('capacity_reserve','capacity_release','capacity_status',
+                'artwork_read','artwork_record','factory_read','factory_record','factory_revision',
+                'campaign_directory','roster_numbers','roster_assign',
                 'campaign_detail','campaign_prior','campaign_record','campaign_offer',
                 'campaign_enroll','campaign_choice','campaign_advance',
                 'roster_release','team_open','team_sales_for','team_void','team_expire_due')))
         FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
-        AND p.proname IN ('campaign_directory','roster_numbers','roster_assign','roster_release',
+        AND p.proname IN ('capacity_reserve','capacity_release','capacity_status',
+            'capacity_stock','capacity_remaining','capacity_lock',
+            'artwork_read','artwork_record','factory_read','factory_record','factory_revision',
+            'factory_interrupt','protect_material',
+            'campaign_directory','roster_numbers','roster_assign','roster_release',
             'campaign_detail','campaign_prior','campaign_record','campaign_offer',
             'campaign_enroll','campaign_choice','campaign_advance',
             'team_open','team_sales_for','team_void','team_expire_due','require_campaign_actor',
@@ -534,6 +565,12 @@ test "$(restored "$payment_digest")" = "$expected_payments" || {
   exit 1
 }
 echo "Recebimentos, ajustes e fila preservados. Estorno incerto sem nova emissão."
+test "$(restored "$factory_history")" = t
+test "$(restored "$factory_digest")" = "$expected_factory" || {
+    echo "Aceites, peças ou reservas divergiram da origem" >&2
+    exit 1
+}
+echo "Artes, aceites, bancada e peças recuperados com as revisões e origens."
 test "$(restored "$campaign_access")" = t
 test "$(restored "$campaign_history")" = t
 test "$(restored "$campaign_digest")" = "$expected_campaigns" || {
