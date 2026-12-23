@@ -1,0 +1,204 @@
+.dispatch-page {
+  max-width: 1200px;
+  margin: auto;
+  padding: clamp(24px, 4vw, 56px) 5%;
+  overflow-wrap: anywhere;
+}
+
+.dispatch-page[data-store="mare.localhost"] {
+  --blue: #005647;
+}
+
+.dispatch-page h1 {
+  font: 900 clamp(3rem, 8vw, 6rem)/0.96 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+}
+
+.dispatch {
+  --pad: clamp(14px, 3vw, 34px);
+  --rule: #b2bed0;
+  margin-block: 24px;
+  padding: var(--pad);
+  overflow-wrap: anywhere;
+  border-top: 6px solid var(--ink);
+  background: white;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dispatch[data-store="mare.localhost"] {
+  --blue: #005647;
+}
+.dispatch header,
+.dispatch-actions,
+.dispatch-focus,
+.dispatch li label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dispatch header {
+  justify-content: space-between;
+}
+.dispatch .label {
+  color: var(--blue);
+}
+.dispatch .label::before {
+  content: "";
+  display: inline-block;
+  width: 30px;
+  height: 10px;
+  margin-right: 10px;
+  background: repeating-linear-gradient(-65deg, var(--coral) 0 5px, transparent 6px 8px);
+}
+.dispatch h2,
+.dispatch h3 {
+  font: 800 clamp(2rem, 5vw, 4rem)/0.98 var(--display);
+  text-transform: uppercase;
+  margin-block: 10px;
+}
+.dispatch h3,
+.dispatch-dialog h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.dispatch strong,
+.dispatch span {
+  display: block;
+}
+.dispatch strong {
+  font: 800 clamp(1.32rem, 2vw, 1.72rem)/1.2 var(--display);
+}
+.dispatch-focus {
+  padding: 18px;
+  margin-block: 20px;
+  color: white;
+  background: var(--blue);
+  border-left: 5px solid var(--coral);
+}
+.dispatch-focus > div {
+  flex: 1 1 160px;
+}
+.dispatch-notice:not(:empty) {
+  padding: 14px 16px;
+  margin-block: 14px;
+  border-left: 5px solid var(--blue);
+  background: var(--paper);
+}
+.dispatch li,
+.dispatch-history {
+  padding: 16px 12px;
+  margin-inline: -12px;
+}
+.dispatch li {
+  border-top: 1px dashed var(--rule);
+}
+.dispatch ul,
+.dispatch-history {
+  margin-top: 22px;
+}
+.dispatch li label {
+  width: fit-content;
+  cursor: pointer;
+  min-height: 48px;
+}
+.dispatch li label > span {
+  flex: 1 1 142px;
+}
+.dispatch li label > span > span,
+.dispatch details p {
+  color: var(--muted);
+}
+.dispatch input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--blue);
+}
+.dispatch summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 700;
+  padding-block: 12px;
+  min-height: 48px;
+}
+.dispatch .action {
+  max-width: 100%;
+  white-space: normal;
+}
+.dispatch-actions {
+  margin-block: 12px;
+}
+.dispatch-history {
+  border-top: 3px solid var(--ink);
+}
+.dispatch-history strong {
+  margin-block: 6px;
+}
+.dispatch-dialog {
+  margin: auto;
+  width: min(34rem, 100% - 24px);
+  max-height: 90dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border-top: 6px solid var(--coral);
+  padding: var(--pad);
+  background: white;
+  color: var(--ink);
+}
+.dispatch-dialog::backdrop {
+  background: rgb(12 27 52 / 75%);
+}
+.dispatch-dialog form,
+.dispatch-dialog label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.dispatch-dialog label {
+  font-weight: 700;
+  gap: 6px;
+}
+.dispatch-dialog input,
+.dispatch-dialog textarea,
+.dispatch-dialog select {
+  padding: 9px;
+  border: 1px solid var(--muted);
+  min-height: 48px;
+  width: 100%;
+  min-width: 0;
+}
+.dispatch-paper {
+  display: none;
+}
+@media print {
+  body:has(.dispatch-paper) :not(.dispatch-paper, .dispatch-paper *, :has(.dispatch-paper)) {
+    display: none !important;
+  }
+  body:has(.dispatch-paper),
+  body:has(.dispatch-paper) :has(.dispatch-paper) {
+    display: block !important;
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+  }
+  .dispatch-paper {
+    display: block;
+    color: black;
+    background: white;
+    overflow-wrap: anywhere;
+    font: 400 10pt/1.4 sans-serif;
+  }
+  .dispatch-paper h2,
+  .dispatch-paper strong {
+    font: bold 14pt/1.2 sans-serif;
+  }
+  .dispatch-paper section {
+    break-inside: avoid;
+    padding: 9pt;
+    margin-block: 10pt;
+    border: 1pt solid black;
+  }
+}
