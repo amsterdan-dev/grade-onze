@@ -22,6 +22,7 @@ class Purchase:
     member: UUID
     active: tuple[tuple[UUID, Group], ...]
     blocked: bool
+    paid: bool
 
 
 class Revenue(Protocol):

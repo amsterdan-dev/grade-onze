@@ -55,9 +55,13 @@ def preview(
     versions: Data,
 ) -> Data:
     proofs = []
+    joint_conflict = policy == "joint" and any(
+        versions.get(group, {}).get("author_is_captain", False) for group in titles
+    )
     for group, title in sorted(titles.items()):
         key = str(uuid5(campaign, "artwork/" + group))
         saved = versions.get(group, {})
+        self_authored = saved.get("author_is_captain", False)
         revision = saved.get("revision", 1)
         sponsor = saved.get("sponsor", "Grade Onze")
         identity = f"{key[:8]} · ARTE {revision} · GRADE {grid}"
@@ -82,7 +86,9 @@ def preview(
                 "description_grid_revision": grid,
                 "front": panel(group, sponsor, title, identity, False),
                 "back": panel(group, sponsor, title, identity, True),
-                "approved": saved.get("accepted") == [grid, counts[group], key, revision],
+                "author_is_captain": self_authored,
+                "approved": not (self_authored or joint_conflict)
+                and saved.get("accepted") == [grid, counts[group], key, revision],
             }
         )
     return {
@@ -120,12 +126,18 @@ def decide(board: Data, command: Data) -> Data:
     joint = board["policy"] == "joint"
     sponsor = command.get("sponsor")
     if publish:
-        if len(groups) != 1 or not sponsor or sponsor == grouped[requested[0]["group"]]["sponsor"]:
+        target = grouped[requested[0]["group"]]
+        if (
+            len(groups) != 1
+            or not sponsor
+            or (sponsor == target["sponsor"] and not target["author_is_captain"])
+        ):
             raise ApprovalConflict
     elif (
         command["action"] != "approve"
         or sponsor
         or (groups != grouped.keys() if joint else len(groups) != 1)
+        or any(grouped[g]["author_is_captain"] for g in groups)
         or any(grouped[g]["approved"] or not board["counts"][g] for g in groups)
     ):
         raise ApprovalConflict

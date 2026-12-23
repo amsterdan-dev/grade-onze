@@ -15,6 +15,7 @@ from marketplace.modules.campaigns.public import (
     Document,
     Summary,
     current,
+    size_matrix,
 )
 from marketplace.modules.inventory.public import Capacity
 from marketplace.modules.production.public import Bench, OrderJournal
@@ -73,6 +74,27 @@ def proof_board(state: Summary, campaign: UUID, journal: ArtworkJournal) -> Docu
     )
 
 
+def creator_board(data: Document, campaign: UUID, journal: ArtworkJournal) -> Document:
+    sizes = size_matrix(data["profile"])
+    for item in data["totals"]:
+        sizes[item["component"]][item["size"]] = item["units"]
+    if data["profile"] == "kit":
+        counts = {"kit": sum(sizes["blue"].values()) + sum(sizes["green"].values())}
+    else:
+        counts = {color: sum(row.values()) for color, row in sizes.items()}
+    board = preview(
+        campaign,
+        data["grid_revision"],
+        data["policy"],
+        data["art"],
+        counts,
+        sizes,
+        journal.read(),
+    )
+    board.update(released=data["phase"] == "released", order_revision=data["order_revision"])
+    return board
+
+
 class Workshop:
     def __init__(self, stores: StoreCampaigns) -> None:
         self.stores = stores
@@ -83,17 +105,23 @@ class Workshop:
     @contextmanager
     def studio(self, user: User, campaign: UUID, write: bool) -> Iterator[Studio]:
         with self.stores.checkout(Credentials(*user), campaign, snapshot=False) as (desk, db, shop):
-            state = current(desk, "write" if write else "shared")
-            if not (state.data["editor"] or state.data["captain"]):
-                raise CampaignDenied
-            if state.phase not in ("review", "released"):
-                raise CampaignConflict
             journal = ArtworkJournal(db, shop, campaign)
 
             def save(key: UUID, digest: str, receipt: Document, versions: Document) -> None:
                 desk.journal.record(key, digest, receipt["action"])
                 journal.record(key, receipt, versions)
 
+            context = journal.context(write)
+            if context is not None:
+                board = creator_board(context, campaign, journal)
+                yield Studio(board, True, False, retry(desk, journal.read), save)
+                return
+
+            state = current(desk, "write" if write else "shared")
+            if not (state.data["editor"] or state.data["captain"]):
+                raise CampaignDenied
+            if state.phase not in ("review", "released"):
+                raise CampaignConflict
             board = proof_board(state, campaign, journal)
             revision = OrderJournal(db, shop, campaign).revision()
             board.update(released=state.phase == "released", order_revision=revision)

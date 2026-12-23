@@ -18,10 +18,11 @@ class Summary:
         self.registrations: dict[UUID, Document] = {UUID(m["id"]): m for m in data["members"]}
         self.me = UUID(data["registration_id"]) if data["registration_id"] else None
         self.own = self.registrations.get(self.me, {}) if self.me else {}
-        self.ordered = any(sale.member == self.me for sale in sales)
+        self.purchases = {sale.member: sale for sale in sales}
+        self.ordered = self.me in self.purchases
         self.blocked = any(sale.blocked for sale in sales)
         self.obligations = {s.member for s in sales if s.active or s.blocked}
-        self.buyers = {s.member for s in sales}
+        self.buyers = set(self.purchases)
         self.lines = frozenset(line for sale in sales for line, _ in sale.active)
         self.grade = self.calculate(sales)
 
@@ -43,6 +44,27 @@ class Summary:
                     )
                 )
         return grid(self.rules["profile"], self.rules["minimum"], pieces)
+
+    def follow_up(self, numbers: dict[UUID, int]) -> list[Document]:
+        if not self.data["captain"] or self.phase in ("draft", "cancelled"):
+            return []
+        accepting = self.phase == "open" and self.now < self.deadline
+        tasks = []
+        # campaign_detail orders ALL accepted registrations by joined_at, then id.
+        # Number the full roster before filtering so resolved tasks never
+        # renumber other members. A shirt number need not be exclusive.
+        for seat, member in enumerate(self.registrations, start=1):
+            sale = self.purchases.get(member)
+            number = numbers.get(member)
+            if sale is None and accepting:
+                step = "choose_uniform" if number is None else "place_order"
+            elif sale and sale.blocked:
+                can_act = accepting and not sale.paid and number is not None
+                step = "check_order" if can_act else "store_review"
+            else:
+                continue
+            tasks.append({"seat": seat, "number": number, "next_step": step})
+        return tasks
 
     def view(self, desk: Desk) -> Document:
         registered = self.me is not None or self.data["editor"] or self.data["captain"]
@@ -87,6 +109,7 @@ class Summary:
             sizes=self.grade.sizes,
             available_numbers=[n for n in range(1, 100) if n not in taken],
             roster=roster,
+            follow_up=self.follow_up(numbers),
             member_revision=self.own.get("revision", 0),
             choice=self.own.get("choice") or None,
             ordered=self.ordered,

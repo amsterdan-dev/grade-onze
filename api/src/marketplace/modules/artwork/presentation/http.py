@@ -55,6 +55,7 @@ class ArtProof(BaseModel):
     description_proof_id: UUID
     description_sponsor: str
     approved: bool
+    author_is_captain: bool
 
 
 class ArtBoard(BaseModel):

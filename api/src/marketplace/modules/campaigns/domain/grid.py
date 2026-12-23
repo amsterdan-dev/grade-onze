@@ -71,12 +71,18 @@ class Grid:
         return not any(self.missing.values())
 
 
+def size_matrix(profile: Profile) -> dict[str, dict[Size, int]]:
+    if profile not in ("shirts", "kit"):
+        raise InvalidGrid
+    components = ("blue", "green", "shorts", "socks") if profile == "kit" else ("blue", "white")
+    return {component: dict.fromkeys(SIZES, 0) for component in components}
+
+
 def grid(profile: Profile, minimum: int, pieces: Iterable[Piece]) -> Grid:
-    if profile not in ("shirts", "kit") or type(minimum) is not int or minimum < 1:
+    if type(minimum) is not int or minimum < 1:
         raise InvalidGrid
     counts: dict[Group, int] = {"kit": 0} if profile == "kit" else {"blue": 0, "white": 0}
-    components = ("blue", "green", "shorts", "socks") if profile == "kit" else ("blue", "white")
-    sizes = {component: dict.fromkeys(SIZES, 0) for component in components}
+    sizes = size_matrix(profile)
     lines: dict[UUID, Piece] = {}
     roles: dict[UUID, Role] = {}
     for piece in pieces:

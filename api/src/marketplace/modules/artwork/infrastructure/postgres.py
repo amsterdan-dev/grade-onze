@@ -11,6 +11,13 @@ class ArtworkJournal:
         self.db = db
         self.scope = {"shop": shop, "campaign": campaign}
 
+    def context(self, writing: bool) -> Data | None:
+        data = self.db.scalar(
+            text("SELECT artwork_context(:shop,:campaign,:writing)"),
+            self.scope | {"writing": writing},
+        )
+        return dict(data) if data is not None else None
+
     def read(self, key: UUID | None = None) -> Data:
         data = self.db.scalar(
             text("SELECT artwork_read(:shop,:campaign,:key)"), self.scope | {"key": key}

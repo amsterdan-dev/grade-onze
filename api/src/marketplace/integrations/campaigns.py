@@ -34,6 +34,7 @@ class Payments:
                 s.member_id,
                 tuple((line.id, cast(Group, line.group)) for line in s.active),
                 s.blocked,
+                s.paid,
             )
             for s in self.sales.facts()
         )
