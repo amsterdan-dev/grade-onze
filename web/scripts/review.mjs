@@ -1,3 +1,6 @@
+import { showFulfillment } from "../e2e/fulfillment-view.mjs";
+import { showSupport } from "../e2e/support-view.mjs";
+import { showSettlements } from "../e2e/settlements-view.mjs";
 import { showStatement } from "../e2e/order-view.mjs";
 import { showWorkshop } from "../e2e/workshop-view.mjs";
 import { showRoster } from "../e2e/roster-view.mjs";
@@ -44,8 +47,16 @@ try {
     ["extrato", "/loja", ".sale-ticket", "aurora"],
     ["atelie", "/time", ".art-reading", "aurora"],
     ["bancada", "/time", ".factory-queue", "mare"],
+    ["expedicao", "/expedicao", ".dispatch", "aurora"],
+    ["repasses", "/repasses", ".payout-board", "aurora"],
+    ["atendimento", "/atendimento", ".support-detail", "central"],
+    ["ocorrencia", "/atendimento", ".support-detail", "central"],
   ]) {
-    if (name === "suspensao") await showConfirmation(page);
+    if (name === "expedicao") await showFulfillment(page, 320);
+    else if (name === "repasses") await showSettlements(page, 1440);
+    else if (name === "atendimento") await showSupport(page, 320);
+    else if (name === "ocorrencia") await showSupport(page, 1440);
+    else if (name === "suspensao") await showConfirmation(page);
     else if (name === "catalogo") await openCatalog(page);
     else if (name === "fila-catalogo") await showListingQueue(page);
     else if (name === "retencao") await showHold(page);

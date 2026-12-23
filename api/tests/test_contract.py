@@ -374,3 +374,26 @@ def test_order_issue_extends_the_projection_without_redefining_a_campaign_phase(
         "cancelled",
     }
     assert "in_production" in view["required"]
+
+
+def test_b4_is_separate_from_a_shop_or_moderation_and_binds_both_ids() -> None:
+    spec = app.openapi()
+    for path in ["/api/support", "/api/support-session", "/api/support/{store_id}/{order_id}"]:
+        assert spec["paths"][path]["get"]["security"] == [{"SupportSession": []}]
+    action = spec["paths"]["/api/support/{store_id}/{order_id}"]["post"]
+    assert {p["name"].lower() for p in action["parameters"] if p["required"]} == {
+        "x-csrf-token",
+        "idempotency-key",
+        "store_id",
+        "order_id",
+    }
+    assert "202" in action["responses"]
+    assert spec["components"]["schemas"]["SupportCommand"]["additionalProperties"] is False
+    assert "password" not in spec["components"]["schemas"]["SupportSession"]["properties"]
+    incident = spec["paths"]["/api/support/incident"]["post"]
+    assert incident["security"] == [{"SupportSession": []}]
+    assert "202" in incident["responses"]
+    assert {p["name"].lower() for p in incident["parameters"] if p["required"]} == {
+        "x-csrf-token",
+        "idempotency-key",
+    }

@@ -1,3 +1,6 @@
+import { showFulfillment } from "./fulfillment-view.mjs";
+import { showSupport } from "./support-view.mjs";
+import { showSettlements } from "./settlements-view.mjs";
 import { showStatement } from "./order-view.mjs";
 import { showWorkshop } from "./workshop-view.mjs";
 import { showRoster } from "./roster-view.mjs";
@@ -185,6 +188,7 @@ test("a oferta da Maré e a revisão da compra exibem o preço da loja", async (
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Confira sua compra" })).toBeFocused();
   await expect(dialog).toContainText(/R\$\s*319,80/);
+  await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("compra-revisao-320.png", {
     animations: "disabled",
@@ -346,4 +350,24 @@ for (const width of [320, 1440]) {
       maxDiffPixelRatio: 0.002,
     });
   });
+}
+
+for (const [name, open] of [
+  ["expedicao", showFulfillment],
+  ["atendimento", showSupport],
+  ["repasses", showSettlements],
+] as const) {
+  for (const width of [320, 1440] as const) {
+    test("pós-venda · " + name + " em " + width + " px", async ({ page }) => {
+      await open(page, width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      await expect(page).toHaveScreenshot(name + "-" + width + ".png", {
+        fullPage: true,
+        animations: "disabled",
+        maxDiffPixelRatio: 0.002,
+      });
+    });
+  }
 }

@@ -1,0 +1,327 @@
+.payouts {
+  --rule: #bac6d8;
+  --stamp: #ffae97;
+  width: min(100% - 2rem, 1120px);
+  margin: clamp(20px, 4.5vw, 72px) auto;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-store^="mare"] .payouts {
+  --blue: #005647;
+}
+.payouts > header,
+.payout-tools,
+.payout-controls,
+.payout-controls > div > div,
+.payout-issues,
+.payout-reverse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.payouts > header {
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 24px;
+}
+.payouts h1,
+.payouts h2,
+.payouts h3,
+.payout-big {
+  font: 800 clamp(1.75rem, 3.5vw, 2.7rem)/1 var(--display);
+  text-transform: uppercase;
+}
+.payouts h1 {
+  font-size: clamp(3.6rem, 10vw, 7.4rem);
+  line-height: 0.9;
+}
+.payout-demo {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.payouts h1 span {
+  color: var(--coral);
+}
+.payout-tools {
+  align-items: end;
+}
+.payout-tools label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.87rem;
+  font-weight: 750;
+}
+.payout-tools input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 1px solid var(--ink);
+  background: white;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.payouts .action {
+  padding-inline: 16px;
+  white-space: normal;
+  max-width: 100%;
+  min-height: 48px;
+}
+.payout-board,
+.payout-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.payout-board > section {
+  padding: clamp(18px, 3.2vw, 42px);
+}
+.payout-current {
+  background: linear-gradient(120deg, #0c1b34 50%, #183462);
+  color: white;
+  position: relative;
+  isolation: isolate;
+}
+.payout-current:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 34%;
+  height: 30%;
+  z-index: -1;
+  background: repeating-linear-gradient(-59deg, #94beff27 0 9px, transparent 10px 20px);
+  mask-image: linear-gradient(230deg, black, transparent 70%);
+}
+.payouts h2 {
+  margin-block: 8px 14px;
+}
+.payout-current h2,
+.payout-daily h2 {
+  font: 650 1.625rem/1.15 var(--text);
+  text-transform: none;
+  margin: 0 0 8px;
+}
+.payout-big {
+  font-size: clamp(2.65rem, 5.6vw, 5rem);
+  letter-spacing: -0.02em;
+}
+.payout-bar {
+  display: flex;
+  background: #ffffff22;
+  overflow: hidden;
+  height: 15px;
+  margin: 21px 0 16px;
+}
+.payout-bar i,
+.payout-current th i {
+  background: #96ebdc;
+}
+.payout-current th i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 9px;
+}
+.payout-current tr:nth-child(2) i,
+.payout-bar i:nth-child(2) {
+  background: var(--stamp);
+}
+.payout-current tr:nth-child(3) i,
+.payout-bar i:nth-child(3) {
+  background: #9abaff;
+}
+.payouts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.payouts th,
+.payouts td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.payouts th {
+  text-align: left;
+  font-weight: 550;
+}
+.payouts td {
+  text-align: right;
+  font-weight: 800;
+  padding-left: 8px;
+}
+.payout-current th,
+.payout-current td {
+  border-color: #ffffff42;
+}
+.payout-reverse {
+  margin-top: 14px;
+  color: var(--stamp);
+}
+.payout-reverse strong {
+  margin-left: auto;
+}
+.payout-daily {
+  border: 1px solid var(--rule);
+  background: white;
+}
+.payout-daily h2 {
+  color: var(--blue);
+}
+.payout-daily p:last-child,
+.payout-orders > p:not(.payout-response) {
+  color: var(--muted);
+  margin-top: 16px;
+  max-width: 72ch;
+}
+.payout-daily h2 {
+  margin-bottom: 20px;
+}
+.payout-daily tr:last-child {
+  font-size: 1.1rem;
+  color: var(--blue);
+}
+.payout-orders {
+  margin-top: clamp(30px, 5vw, 60px);
+}
+.payout-orders > p {
+  margin-bottom: 20px;
+}
+.payout-response:empty {
+  margin-bottom: 0;
+}
+.payout-response:not(:empty),
+.payouts > [role="alert"] {
+  padding: 14px;
+  background: white;
+  border-left: 5px solid var(--blue);
+  font-weight: 700;
+}
+.payout-entry {
+  border-top: 1px solid var(--rule);
+  background: white;
+}
+.payout-entry:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.payout-entry summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) 20px;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 750;
+  padding: 17px clamp(12px, 2vw, 24px);
+}
+.payout-entry summary::-webkit-details-marker {
+  display: none;
+}
+.payout-entry[open] summary {
+  background: var(--blue);
+  color: white;
+}
+.payout-entry summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  position: relative;
+  z-index: 1;
+}
+.payout-entry[open] summary svg {
+  transform: rotate(180deg);
+}
+.payout-entry summary span:nth-child(n + 3) {
+  text-align: right;
+}
+.payout-entry summary small,
+.payout-number b {
+  display: block;
+  font-size: 0.77rem;
+  font-weight: 600;
+}
+.payout-status {
+  font-size: 0.94rem;
+}
+.payout-entry > section {
+  padding: clamp(14px, 2.6vw, 30px);
+}
+.payout-entry h3 {
+  margin: 2px 0 14px;
+}
+.payout-entry h4,
+.payouts caption:not(.sr-only) {
+  text-align: left;
+  font-weight: 800;
+  font-size: 1.25rem;
+  margin-bottom: 10px;
+}
+.payout-issues {
+  gap: 8px;
+  margin-block: 14px;
+}
+.payout-issues li {
+  background: #fbe2d7;
+  color: #712a18;
+  padding: 5px 10px;
+  font-weight: 750;
+  font-size: 0.88rem;
+}
+.payout-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3.5vw, 42px);
+  align-items: start;
+  margin: 20px 0;
+}
+.payout-activity li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 13px 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.payout-activity li :is(time, small) {
+  grid-column: 1/-1;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.payout-controls > div {
+  padding: 18px;
+  border: 2px solid var(--blue);
+  background: var(--paper);
+  width: 100%;
+}
+.payout-controls > div > div {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .payout-board,
+  .payout-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .payout-entry summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px;
+    gap: 10px 8px;
+  }
+  .payout-entry summary svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .payout-entry summary span:nth-child(3) {
+    text-align: left;
+  }
+}
+@media (max-width: 420px) {
+  .payouts {
+    width: calc(100% - 24px);
+  }
+  .payouts .action {
+    padding-inline: 10px;
+  }
+  .payout-controls .action {
+    width: 100%;
+  }
+  .payout-activity li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

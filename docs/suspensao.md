@@ -15,7 +15,7 @@ O cadastro de hosts decide se uma loja pode atender. A suspensão de Aurora fech
 
 `grade_app` não acessa diretamente a tabela de hosts ou o motivo. A central usa autorização própria e confirma o identificador, o nome, o subdomínio, a revisão e o motivo. O ensaio de baixo nível usa a credencial da montagem da base para simular a reabertura. Essa credencial fica fora da API. A função de resolução de host devolve somente o identificador ativo.
 
-**Entregas seguintes.** A retirada de listagens e prévias acompanha o catálogo na 02. A recusa de pedidos e a conciliação entram na 03. Na 06, o canal central terá sessão do próprio host, autorização por loja, pedido e titular, e registro de acesso por caso. A prova usa o pedido 42 em duas lojas da mesma titular e uma conta sem relação com a compra. Só a ocorrência da loja suspensa pode ser alterada.
+**Atendimento da compra anterior.** A [central](atendimento-web.md) tem sessão própria. O [teste de integração](../api/tests/test_support_postgres.py) cria duas lojas homônimas, ambas com um pedido 42 da mesma titular. A sessão de outra conta não dá acesso ao pedido. O atendimento exige designação, motivo, confirmação da senha e permissão temporária para a ocorrência. Um incidente revoga as autorizações afetadas. O simulador registra a declaração de conferência independente pela equipe. A conferência humana faz parte do piloto.
 
 ## D2 · cobrança de pedido anterior
 
@@ -30,7 +30,7 @@ A política está em [suspension.py](../api/src/marketplace/modules/platform/dom
 | Expiração confirmada sem captura | Manter o saldo e liberar a reserva conforme os termos da oferta |
 | Captura confirmada, inclusive aviso atrasado | Registrar uma vez, verificar disponibilidade e abrir resolução se houver impedimento de entrega |
 
-Retomar uma venda interrompida por incidente exige liberação do responsável e nova conferência da compra. A ordem de chegada dos avisos não decide qual fato financeiro ocorreu primeiro. Na 03, inverter captura e expiração no simulador e reenviar o aviso. Na 06, resolver com a titular sem iniciar uma segunda cobrança. A implementação atual não movimenta dinheiro nem invalida links externos.
+Retomar uma venda interrompida por incidente exige liberação do responsável e nova conferência da compra. A ordem de chegada dos avisos não decide qual fato financeiro ocorreu primeiro. O simulador inverte captura e expiração e repete o aviso. A [central](pos-venda.md) permite resolver o caso com a titular sem gerar uma segunda cobrança. O exercício não movimenta dinheiro nem invalida links externos.
 
 ## Como conferir
 

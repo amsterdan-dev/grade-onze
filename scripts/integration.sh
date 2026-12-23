@@ -39,7 +39,7 @@ trap cleanup EXIT
 trap 'exit 1' INT TERM
 docker run --rm --network none python:3.15.3-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 python -c '
 import secrets
-for k in ("TEST_DB","TEST_SCHEMA","TEST_APP","TEST_DEMO","TEST_MODERATOR","TEST_DISPATCH","TEST_WORKER","TEST_REVIEW"):
+for k in ("TEST_DB","TEST_SCHEMA","TEST_APP","TEST_DEMO","TEST_MODERATOR","TEST_SUPPORT","TEST_DISPATCH","TEST_WORKER","TEST_REVIEW"):
     print(k+"="+secrets.token_hex(32))' > "$temp"
 if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   ci build -q prepare integration api web browser

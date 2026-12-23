@@ -1,5 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ApiError } from "@/api/transport";
 import { useEffect, useEffectEvent, useState } from "react";
 import { hasCollection, displayOffer, storefront } from "@/features/storefront";
@@ -156,6 +156,17 @@ function Desk({ host, csrf, onEnd }: { host: string; csrf: string; onEnd: () => 
                   />
                 )}
                 <TeamPayments view={view} act={act} busy={busy} />
+                {view.in_production && (view.editor || view.ordered) && (
+                  <div className="actions">
+                    <Link
+                      className="action secondary"
+                      to="/expedicao"
+                      search={{ kind: "campaign", id: view.id }}
+                    >
+                      Acompanhar entrega do time
+                    </Link>
+                  </div>
+                )}
                 {view.phase === "review" && (view.editor || view.captain) && (
                   <Workshop view={view} csrf={csrf} refresh={refresh} />
                 )}

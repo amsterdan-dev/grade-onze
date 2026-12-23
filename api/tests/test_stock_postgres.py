@@ -110,6 +110,7 @@ def test_final_thirty_units_have_one_winner_and_the_size_leaves_the_shelf() -> N
             context(db)
             for ref in orders:
                 db.execute(text("DELETE FROM stock_allocations WHERE order_id=:id"), {"id": ref})
+                db.execute(text("DELETE FROM support_numbers WHERE order_id=:id"), {"id": ref})
                 db.execute(text("DELETE FROM direct_orders WHERE id=:id"), {"id": ref})
 
 
@@ -226,6 +227,7 @@ def test_capture_waiting_for_the_bin_rechecks_the_deadline_under_lock() -> None:
         with schema.begin() as db:
             context(db)
             db.execute(text("DELETE FROM stock_allocations WHERE order_id=:id"), {"id": order})
+            db.execute(text("DELETE FROM support_numbers WHERE order_id=:id"), {"id": order})
             db.execute(text("DELETE FROM direct_orders WHERE id=:id"), {"id": order})
 
 

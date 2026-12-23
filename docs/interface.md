@@ -191,3 +191,15 @@ Na [bancada](bancada-web.md), o número grande permite localizar a camisa. Uma m
 Os recortes reproduzíveis usam um time fictício com quantidades e identificadores estáveis. As jornadas com a API exercitam as mudanças na mesma tela durante a visita. A validação humana com leitor de tela e a leitura de uma cópia física ainda exigem participação externa.
 
 Na primeira leitura, o Impeccable encontrou cinco problemas de espaçamento. O contorno da prova passou a acompanhar os dados da camisa. A fila e o histórico ganharam espaço entre o texto e o separador. Na conferência de 22/12/2026, Codex registrou zero antipadrões nos 29 estados avaliados. Permaneceu um aviso por estado pelas listras da marca. As quatro referências do ateliê e da bancada cobrem as duas larguras da tabela.
+
+## Entrega 06 · Expedição, atendimento e repasses
+
+O código impresso na remessa e o identificador na tela permitem comparar uma peça com o registro. A central mantém loja, pedido e autorização visíveis durante a decisão. Em repasses, o saldo atual aparece separado dos movimentos da data consultada. A barra de distribuição acompanha valores em texto. Na faixa de 320 px, a coluna única conserva a ordem de leitura. A cor acompanha o texto do estado.
+
+| Área | Celular | Painel |
+| --- | --- | --- |
+| Expedição | [320 px](../web/e2e/visual.spec.ts-snapshots/expedicao-320-linux.png) | [1.440 px](../web/e2e/visual.spec.ts-snapshots/expedicao-1440-linux.png) |
+| Atendimento | [320 px](../web/e2e/visual.spec.ts-snapshots/atendimento-320-linux.png) | [1.440 px](../web/e2e/visual.spec.ts-snapshots/atendimento-1440-linux.png) |
+| Repasses | [320 px](../web/e2e/visual.spec.ts-snapshots/repasses-320-linux.png) | [1.440 px](../web/e2e/visual.spec.ts-snapshots/repasses-1440-linux.png) |
+
+Percorra o [roteiro integrado](pos-venda.md) com Tab, Shift+Tab e Enter. Abra uma ocorrência, retorne à fila e confira se o foco volta ao pedido. Compare a decisão antes e depois de desconectar o navegador. A prova automática identifica problemas de nomes acessíveis e de foco. A leitura com tecnologia assistiva e a conferência do comprovante na impressora da loja continuam pendentes.

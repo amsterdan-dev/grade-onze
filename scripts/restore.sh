@@ -8,7 +8,7 @@ source_sql() { psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 restored() { psql -XqAt -p 55432 -h "$work" -U setup -d grade -v ON_ERROR_STOP=1 -c "$1"; }
 
 test "$(source_sql 'SHOW archive_mode')" = on
-test "$(source_sql 'SELECT count(*) FROM stores')" = 13
+test "$(source_sql 'SELECT count(*) FROM stores')" = 15
 decision="SELECT count(*) FROM moderation_receipts r
     JOIN store_hosts h USING (store_id)
     JOIN moderators m ON m.actor=r.actor
@@ -383,7 +383,9 @@ payment_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
     'events',(SELECT jsonb_agg(e ORDER BY account,event_id) FROM payment_events e),
     'movements',(SELECT jsonb_agg(m ORDER BY store_id,movement_id) FROM payment_movements m)
     )::text,'UTF8')),'hex')"
-payment_history="SELECT (SELECT count(DISTINCT store_id)=2 FROM payment_accounts)
+payment_history="SELECT (SELECT count(DISTINCT a.store_id)=4 AND
+        bool_and(h.host IN ('aurora.localhost','mare.localhost','oeste.localhost','leste.localhost'))
+        FROM payment_accounts a JOIN store_hosts h USING(store_id))
     AND EXISTS (SELECT FROM payment_movements WHERE action='excess')
     AND EXISTS (SELECT FROM payment_adjustments WHERE reason='undeliverable')
     AND EXISTS (SELECT FROM payment_movements WHERE action='refund')
@@ -425,6 +427,58 @@ test "$(source_sql "$payment_access")" = t || { echo "Privilégio financeiro ind
 test "$(source_sql "$payment_history")" = t || { echo "Histórico financeiro inválido" >&2; exit 1; }
 expected_payments="$(source_sql "$payment_digest")"
 test -n "$expected_payments"
+aftercare_access="WITH clients(role_name) AS (
+    VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    ) SELECT (SELECT count(DISTINCT c.oid)=13 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN
+        ('support_agents'::regclass,'support_sessions'::regclass,'support_roster'::regclass,
+        'support_counters'::regclass,'support_numbers'::regclass,'support_cases'::regclass,
+        'support_access'::regclass,'support_events'::regclass,'support_ratings'::regclass,
+        'fulfillment_units'::regclass,'fulfillment_events'::regclass,
+        'settlement_events'::regclass,'settlement_operators'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=25 AND bool_and(p.prosecdef AND
+        has_function_privilege(role_name,p.oid,'EXECUTE')=(role_name='grade_app'
+           AND p.proname NOT IN ('support_number','support_revoke','support_permit',
+                'settlement_actor','settlement_item','fulfillment_guard','fulfillment_protect',
+                'fulfillment_delivered','fulfillment_shipped')))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+           AND p.proname ~ '^(support|fulfillment|settlement)_')"
+aftercare_history="SELECT
+    (SELECT count(DISTINCT action)=4 FROM settlement_events)
+    AND EXISTS (SELECT FROM fulfillment_events WHERE proof IS NOT NULL)
+    AND EXISTS (SELECT FROM fulfillment_units WHERE state='superseded')
+    AND EXISTS (SELECT FROM support_cases WHERE resolved_at IS NOT NULL)
+    AND EXISTS (SELECT FROM support_events WHERE action='read' AND case_id IS NOT NULL)
+    AND EXISTS (SELECT FROM support_events WHERE action='refund')
+    AND NOT EXISTS (
+        SELECT FROM settlement_events e LEFT JOIN payment_orders p USING(store_id,order_id)
+        WHERE p.order_id IS NULL
+    ) AND NOT EXISTS (
+        SELECT FROM support_events e LEFT JOIN payment_adjustments a
+        ON (a.store_id,a.order_id,a.id)=(e.store_id,e.order_id,e.operation)
+        WHERE e.action='adjust' AND a.id IS NULL
+    ) AND NOT EXISTS (
+        SELECT FROM direct_orders o LEFT JOIN support_numbers n
+        ON n.store_id=o.store_id AND n.order_id=o.id WHERE n.number IS NULL
+    )"
+aftercare_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'roster',(SELECT jsonb_agg(r ORDER BY store_id) FROM support_roster r),
+    'numbers',(SELECT jsonb_agg(n ORDER BY store_id,number) FROM support_numbers n),
+    'counters',(SELECT jsonb_agg(c ORDER BY store_id) FROM support_counters c),
+    'cases',(SELECT jsonb_agg(c ORDER BY store_id,order_id,id) FROM support_cases c),
+    'ratings',(SELECT jsonb_agg(r ORDER BY store_id,order_id) FROM support_ratings r),
+    'history',(SELECT jsonb_agg(e ORDER BY sequence_no) FROM support_events e),
+    'pieces',(SELECT jsonb_agg(u ORDER BY store_id,id) FROM fulfillment_units u),
+    'shipments',(SELECT jsonb_agg(e ORDER BY store_id,kind,ref,revision) FROM fulfillment_events e),
+    'operators',(SELECT jsonb_agg(o ORDER BY store_id,actor) FROM settlement_operators o),
+    'postings',(SELECT jsonb_agg(e ORDER BY store_id,order_id,sequence_no) FROM settlement_events e)
+    )::text,'UTF8')),'hex')"
+test "$(source_sql "$aftercare_access")" = t || { echo "Privilégio de pós-venda indevido" >&2; exit 1; }
+test "$(source_sql "$aftercare_history")" = t || { echo "Histórico de pós-venda incompleto" >&2; exit 1; }
+expected_aftercare="$(source_sql "$aftercare_digest")"
+test -n "$expected_aftercare"
 pg_basebackup -U setup -D "$data" -X stream -c fast
 pg_verifybackup "$data"
 
@@ -499,6 +553,7 @@ test "$(restored "$decision")" = 1
 test "$(restored "$pending_review")" = 1
 test "$(restored "$pending_listing")" = 1
 restored "BEGIN;
+    DELETE FROM support_sessions;
     DELETE FROM moderation_sessions;
     UPDATE password_recoveries SET proof=NULL,closed_at=clock_timestamp(),reason='restored'
         WHERE proof IS NOT NULL;
@@ -509,6 +564,8 @@ restored "BEGIN;
     UPDATE owner_invites SET proof=NULL,closed_at=clock_timestamp(),closed_by=session_user,
         reason='restored' WHERE proof IS NOT NULL;
     COMMIT"
+test "$(restored 'SELECT count(*) FROM support_sessions')" = 0
+test "$(restored 'SELECT count(*) FROM support_access')" = 0
 test "$(restored 'SELECT count(*) FROM moderation_sessions')" = 0
 test "$(restored 'SELECT count(*) FROM moderation_trials')" = 0
 test "$(restored 'SELECT count(*) FROM listing_trials')" = 0
@@ -564,6 +621,13 @@ test "$(restored "$payment_digest")" = "$expected_payments" || {
   echo "Tentativas, movimentos ou referências da conciliação divergentes" >&2
   exit 1
 }
+test "$(restored "$aftercare_access")" = t
+test "$(restored "$aftercare_history")" = t
+test "$(restored "$aftercare_digest")" = "$expected_aftercare" || {
+    echo "Remessas, ocorrências ou repasses divergiram da origem" >&2
+    exit 1
+}
+echo "Remessas, atendimento e repasses recuperados. Acessos temporários invalidados."
 echo "Recebimentos, ajustes e fila preservados. Estorno incerto sem nova emissão."
 test "$(restored "$factory_history")" = t
 test "$(restored "$factory_digest")" = "$expected_factory" || {
@@ -590,4 +654,4 @@ test "$(restored "$panel")" = 1
 test "$(restored 'SELECT count(*) FROM team_previews')" = 0
 echo "Decisão do painel preservada e transferência pendente descartada."
 echo "Desafio invalidado com a sessão e contador da chave preservado."
-echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 13 lojas e $receipts recibos. Sessões revogadas."
+echo "Recuperação conferida em $(($(date +%s)-start)) s. Base, WAL, 15 lojas e $receipts recibos. Sessões revogadas."

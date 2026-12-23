@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState, useRef, useLayoutEffect } from "react";
 import { ArrowRight, BadgeCheck, CircleAlert, RotateCw } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -206,6 +207,31 @@ export function Receipt({
           )}
         </div>
         <Pieces order={order} />
+        <div className="actions">
+          {status === "paid" && (
+            <Link
+              className="action secondary"
+              to="/expedicao"
+              search={{ kind: "order", id: order.id }}
+            >
+              {store ? "Conferir expedição" : "Acompanhar entrega"}
+            </Link>
+          )}
+          {!store && (
+            <a
+              className="action secondary"
+              rel="noreferrer"
+              href={
+                window.location.origin.replace(
+                  "//" + window.location.hostname,
+                  "//central.localhost",
+                ) + "/atendimento"
+              }
+            >
+              Pedir atendimento
+            </a>
+          )}
+        </div>
         {store && !locked && (
           <Adjust key={p.adjustments.length} order={order} busy={busy} send={send} />
         )}
