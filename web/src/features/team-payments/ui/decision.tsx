@@ -45,7 +45,7 @@ export function Decision({
   const cents = adjustable ? discount(value, amount) : amount;
   const invalid = warn && cents === null;
   useEffect(() => {
-    if (open) dialog.current?.showModal();
+    if (open && !dialog.current?.open) dialog.current?.showModal();
   }, [open]);
   return (
     <>
@@ -57,6 +57,9 @@ export function Decision({
         onClick={() => {
           setValue("");
           setWarn(false);
+          // close() restores focus before the browser dispatches the close event.
+          const current = dialog.current;
+          if (current && !current.open) current.showModal();
           setOpen(true);
         }}
       >
@@ -67,7 +70,9 @@ export function Decision({
           ref={dialog}
           aria-labelledby={heading}
           className="team-confirm"
-          onClose={() => setOpen(false)}
+          onClose={(event) => {
+            if (event.currentTarget === dialog.current && !event.currentTarget.open) setOpen(false);
+          }}
         >
           <motion.form
             initial={reduced ? false : { y: 8 }}

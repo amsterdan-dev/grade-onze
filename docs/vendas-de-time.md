@@ -38,3 +38,9 @@ O extrato individual pertence à compradora e à editora autorizada da loja. A c
 Execute `./dev test api` para os [exemplos de domínio](../api/src/marketplace/modules/commerce/tests/test_team_sales.py) e `./dev integration` para as [provas com PostgreSQL](../api/tests/test_team_sales_postgres.py). O banco do ensaio usa identidades locais e pagamentos fictícios. O simulador não transfere dinheiro.
 
 O comando `./dev restore-test` confere vínculos entre vendas, inscrições, números, recebimentos e estornos. Compara também o conteúdo das nove tabelas de campanha, elenco e venda antes e depois da restauração. Em um recuo de versão, suspenda as escritas, preserve o banco e mantenha o processamento afetado parado até conferir o histórico. Corrija por migração posterior ou restaure em ambiente isolado. O esquema não oferece downgrade destrutivo.
+
+## Reabrir a revisão pelo teclado
+
+Na conta da atleta, abra **Revisar pedido do time**, escolha **Voltar sem alterar** e pressione Enter assim que o foco retornar. Confira novamente o nome, as peças e o valor. Voltar deve manter a compra sem confirmação. Somente **Confirmar pedido do time** cria a venda.
+
+O [teste de pagamento](../web/e2e/team-payment.spec.ts) verifica o retorno do foco e reabre o diálogo também no mesmo instante do fechamento, antes de o navegador entregar o evento `close`. A revisão de BIA deve permanecer visível com R$ 210,00. O teste continua pela emissão, perda da resposta, conciliação e estorno de uma das duas peças.

@@ -99,6 +99,22 @@ test("Time · pagamento sem resposta, cancelamento só da branca e estorno pela 
   await enter(page, "Voltar sem alterar");
   await expect(button(page, "Revisar pedido do time")).toBeFocused();
   await enter(page, "Revisar pedido do time");
+  // Reopen before the browser dispatches the previous dialog's queued close event.
+  await button(page, "Voltar sem alterar").evaluate((back) => {
+    if (!(back instanceof HTMLButtonElement)) throw new Error("Falta o botão de retorno");
+    back.click();
+    const trigger = document.activeElement;
+    if (
+      !(trigger instanceof HTMLButtonElement) ||
+      trigger.textContent !== "Revisar pedido do time"
+    ) {
+      throw new Error("Foco não voltou ao pedido");
+    }
+    trigger.click();
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("BIA");
+  await expect(dialog).toContainText("210,00");
   const order = receipt(await post(page, actions, "Confirmar pedido do time"));
   expect(order.member_id).toBe(member);
   expect(order.payment).toMatchObject({ status: "queued", total_cents: 21000 });
