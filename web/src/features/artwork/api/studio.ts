@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { readArtwork, changeArtwork } from "@/api/generated/platform";
 import { scoped, storeHost } from "@/api/scope";
 import { validBoard } from "../model/conference";
-import type { ArtCommand, CampaignView } from "./contract";
+import type { ArtCommand, StudioView } from "./contract";
 
 export type Intent = {
   campaign: string;
@@ -19,7 +19,7 @@ function options(signal: AbortSignal) {
   };
 }
 
-export function artwork(view: CampaignView, csrf: string, visit: string, version: number) {
+export function artwork(view: StudioView, csrf: string, visit: string, version: number) {
   return queryOptions({
     queryKey: scoped(storeHost(), "private", [
       "artwork",

@@ -1,9 +1,11 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUpRight, Search, ShoppingBag } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUpRight, Search, ShoppingBag, Star } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { shop, type Cart, type Filter } from "../api/shop";
+import { ratings } from "../api/ratings";
 import { money } from "../model/choice";
+import { storeScore } from "../model/ratings";
 import { Basket } from "./cart";
 import { colors } from "./jersey";
 import { ProductView } from "./product";
@@ -86,6 +88,34 @@ function Filters({ apply, initial }: { apply: (filters: Filter) => void; initial
   );
 }
 
+function Reputation({ host }: { host: string }) {
+  const ready = useInteractive();
+  const result = useQuery({ ...ratings(host), enabled: ready, select: storeScore });
+  if (!ready) return <span className="shop-score">Avaliações disponíveis com JavaScript.</span>;
+  return (
+    <div className="shop-score">
+      <Star size={17} aria-hidden="true" />
+      <span role="status" aria-label="Avaliações de entrega da loja">
+        {result.isPending || result.isFetching
+          ? "Consultando avaliações da loja…"
+          : result.isError
+            ? "Avaliações indisponíveis."
+            : result.data}
+      </span>
+      {result.isError && (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={result.isFetching}
+          onClick={() => void result.refetch()}
+        >
+          Consultar avaliações da loja
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
   const [exact, selectExact] = useState(initialCode);
   const [filters, filter] = useState<Filter>(initialCode ? { q: initialCode } : {});
@@ -108,6 +138,7 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
       <div className="shop-head">
         <div className="shop-title">
           <p className="club">Coleção Orla 2027</p>
+          <Reputation host={host} />
           {cart && (
             <a href="#carrinho">
               <ShoppingBag size={19} aria-hidden="true" />

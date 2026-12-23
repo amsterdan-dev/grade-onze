@@ -1,7 +1,7 @@
 import { ArrowUpRight, PencilLine, RefreshCw } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
-import type { ArtCommand, ArtProof } from "../api/contract";
+import type { ArtCommand, ArtProof, CampaignView } from "../api/contract";
 import type { Intent } from "../api/studio";
 import { approve, inspect, publish, type Inspection, type Reading } from "../model/conference";
 import { article, garment, Identity, Proof } from "./proof";
@@ -12,6 +12,7 @@ type Send = (command: ArtCommand) => void;
 function Sponsor({
   proof,
   reading,
+  captain,
   released,
   value,
   change,
@@ -19,6 +20,7 @@ function Sponsor({
 }: {
   proof: ArtProof;
   reading: Reading;
+  captain: boolean;
   released: boolean;
   value: string;
   change: (value: string) => void;
@@ -26,7 +28,7 @@ function Sponsor({
 }) {
   const hint = useId();
   const [acknowledged, confirm] = useState(false);
-  const command = publish(reading, proof, value);
+  const command = publish(reading, proof, value, captain);
   const authorized = !released || acknowledged;
   return (
     <form
@@ -51,7 +53,10 @@ function Sponsor({
         />
       </label>
       <p id={hint}>
-        Digite um novo nome de 2 a 36 caracteres. A publicação pede novo aceite{" "}
+        {proof.author_is_captain && !captain
+          ? "Confira a arte da capitã. Você pode manter o patrocinador nesta revisão."
+          : "Digite um novo nome de 2 a 36 caracteres."}{" "}
+        A publicação pede novo aceite{" "}
         {reading.board.policy === "joint" ? "do conjunto" : "deste grupo"}.
       </p>
       {released && (
@@ -121,7 +126,7 @@ function Confirmation({
 function Desk({
   reading,
   captain,
-  editor,
+  canPublish,
   released,
   drafts,
   edit,
@@ -129,7 +134,7 @@ function Desk({
 }: {
   reading: Reading;
   captain: boolean;
-  editor: boolean;
+  canPublish: boolean;
   released: boolean;
   drafts: Record<string, string>;
   edit: (id: string, value: string) => void;
@@ -142,19 +147,39 @@ function Desk({
     review((current) => current.map((item) => (item.proof === proof ? apply(item) : item)));
   }
   const joint = reading.board.policy === "joint";
+  const conflicts = reading.board.proofs.filter((proof) => proof.author_is_captain);
+  const blocked = joint && conflicts.length > 0;
   return (
     <>
+      {captain && conflicts.length > 0 && (
+        <p className="art-warning">
+          <strong>Você criou esta arte.</strong>{" "}
+          {conflicts.map((proof) => garment(proof.group)).join(" · ")}. Peça a outra pessoa da
+          criação que confira e publique uma nova revisão de cada peça indicada. Depois, use{" "}
+          <strong>Atualizar artes</strong>.{" "}
+          {joint
+            ? "O aceite do conjunto aguarda todas as revisões."
+            : "Você pode aprovar os grupos criados por outra pessoa."}
+        </p>
+      )}
       {items.map((item) => {
         const { proof } = item;
         return (
           <div className="art-sheet" key={proof.id}>
-            <Proof item={item} update={update} captain={captain && !proof.approved} />
-            {editor && (
+            <Proof
+              item={item}
+              update={update}
+              captain={captain && !proof.approved && !proof.author_is_captain && !blocked}
+            />
+            {canPublish && (
               <Sponsor
                 reading={reading}
+                captain={captain}
                 released={released}
                 proof={proof}
-                value={drafts[proof.id] ?? ""}
+                value={
+                  drafts[proof.id] ?? (proof.author_is_captain && !captain ? proof.sponsor : "")
+                }
                 change={(value) => edit(proof.id, value)}
                 send={send}
               />
@@ -194,12 +219,15 @@ function Uncertain({ intent, retry }: { intent: Intent; retry: () => void }) {
   );
 }
 
-function Studio(props: Props) {
+export function Studio(props: Props & { canPublish: boolean; focusOnOpen?: boolean }) {
   const { view } = props;
   const studio = useStudio(props);
   const { reading, loading, problem, pending } = studio;
   const [drafts, set] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (props.focusOnOpen) heading.current?.focus();
+  }, [props.focusOnOpen]);
   const joint = view.art_policy === "joint";
   const editable = !pending;
   const released = reading?.board.released === true;
@@ -269,7 +297,7 @@ function Studio(props: Props) {
           key={reading.visit}
           reading={reading}
           captain={editable && view.captain}
-          editor={editable && view.editor}
+          canPublish={editable && props.canPublish}
           released={released}
           drafts={drafts}
           edit={(id, value) => set((values) => ({ ...values, [id]: value }))}
@@ -281,8 +309,8 @@ function Studio(props: Props) {
   );
 }
 
-export function Artwork(props: Props) {
+export function Artwork(props: Omit<Props, "view"> & { view: CampaignView }) {
   const { view } = props;
   if ((!view.editor && !view.captain) || view.phase !== "review") return null;
-  return <Studio key={view.id} {...props} />;
+  return <Studio key={view.id} {...props} canPublish={view.editor} />;
 }

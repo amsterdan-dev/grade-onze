@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import type { CampaignView } from "../api/campaign";
 import { Board, Minimum } from "./board";
 import { deadline } from "./display";
+import { FollowUp } from "./follow-up";
 import { UniformForm } from "./uniform";
 import { useRoster, type Roster } from "./use-roster";
 import "./roster.css";
@@ -116,6 +117,9 @@ function Selection({ host, roster, view }: { host: string; roster: Roster; view:
       <div className="roster-sheet">
         <div>
           <Minimum view={view} />
+          {!roster.query.isError && view.phase !== "draft" && view.phase !== "cancelled" && (
+            <FollowUp view={view} open={open} />
+          )}
           {view.registration_id && (
             <Button
               type="button"

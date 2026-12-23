@@ -15,6 +15,11 @@ export async function showShop(page, host, width) {
   const origin = "http://" + host + ":5173";
   const signedIn = width === 320;
   // No account or previous exercise can affect this review. All writes are refused.
+  await page.route(origin + "/api/ratings", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: { count: 0, stars_total: 0 } })
+      : route.abort(),
+  );
   await page.route(origin + "/api/session", (route) => {
     if (route.request().method() !== "GET") return route.abort();
     return signedIn
@@ -44,6 +49,7 @@ export async function showShop(page, host, width) {
   });
   await page.setViewportSize({ width, height: width === 320 ? 850 : 1080 });
   await openShop(page, origin);
+  await page.getByText("Loja sem avaliações publicadas", { exact: true }).waitFor();
   const choice = page.locator(".shop-selection");
   if (signedIn) {
     await page.locator(".shop-cart").waitFor();

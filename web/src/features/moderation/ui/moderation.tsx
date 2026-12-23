@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, ShieldCheck, Shirt } from "lucide-react";
+import { KeyRound, LogOut, ShieldCheck, Shirt, Star } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { supportsPasskeys } from "@/api/passkeys";
@@ -7,17 +7,22 @@ import { motionPolicy } from "@/shared/design/motion";
 import { Button } from "@/shared/ui/button";
 import { login, logout, review, type Review, type Suspension } from "../api/moderation";
 import { inspectListings, type Decision, type Queue } from "../api/listings";
+import { inspectRatings, type RatingQueue } from "../api/ratings";
+import type { Decision as RatingDecision } from "../model/ratings";
 import { Directory } from "./directory";
 import { Listings } from "./listings";
+import { Ratings } from "./ratings";
 import "./moderation.css";
 
 type Session = Awaited<ReturnType<typeof login>>;
+type Subject = "catálogo" | "avaliações";
 
 type Workspace =
   | Review
   | Queue
-  | { status: "checking"; subject: "catálogo" | "lojas" }
-  | { status: "refresh-listings" };
+  | RatingQueue
+  | { status: "checking"; subject: Subject | "lojas" }
+  | { status: "refresh"; subject: Subject | "lojas" };
 
 function title(session: Session | undefined, result: Workspace | undefined) {
   if (!session)
@@ -33,7 +38,13 @@ function title(session: Session | undefined, result: Workspace | undefined) {
       </>
     );
   if (result.status === "checking") return "Consultar " + result.subject;
-  if (result.status === "refresh-listings") return "Confira a fila";
+  if (result.status === "refresh") return "Confira a fila";
+  if (result.status === "ratings")
+    return (
+      <>
+        Moderação <em>de avaliações</em>
+      </>
+    );
   if (result.status === "listings")
     return (
       <>
@@ -52,10 +63,16 @@ function title(session: Session | undefined, result: Workspace | undefined) {
 export function Moderation() {
   const [session, setSession] = useState<Session>();
   const [result, setResult] = useState<Workspace>();
-  const catalog =
-    result?.status === "listings" ||
-    result?.status === "checking" ||
-    result?.status === "refresh-listings";
+  const subject =
+    result?.status === "checking" || result?.status === "refresh"
+      ? result.subject
+      : result?.status === "ratings"
+        ? "avaliações"
+        : result?.status === "listings"
+          ? "catálogo"
+          : "lojas";
+  const catalog = subject === "catálogo";
+  const ratings = subject === "avaliações";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -168,22 +185,26 @@ export function Moderation() {
     );
   }
 
-  function interruptListing() {
+  function interruptQueue() {
     active.current?.abort();
     active.current = null;
     setBusy(false);
-    setResult({ status: "refresh-listings" });
+    setResult({ status: "refresh", subject });
     setError(
       "Espera interrompida. Consulte a fila antes de decidir novamente. Uma decisão enviada pode ter sido registrada.",
     );
   }
 
-  function inspect(cursors: string[], decision: Decision | null = null) {
+  function inspectQueue(
+    target: Subject,
+    deciding: boolean,
+    read: (csrf: string, signal: AbortSignal) => Promise<Queue | RatingQueue>,
+  ) {
     if (!session || active.current) return;
-    if (!decision) setResult({ status: "checking", subject: "catálogo" });
+    if (!deciding) setResult({ status: "checking", subject: target });
     void request(
       async (signal) => {
-        const queue = await inspectListings(session.csrf, signal, cursors, decision);
+        const queue = await read(session.csrf, signal);
         signal.throwIfAborted();
         setResult(queue);
       },
@@ -192,13 +213,27 @@ export function Moderation() {
           reset("Sessão expirada. Entre novamente.");
           return;
         }
-        setResult({ status: "refresh-listings" });
+        setResult({ status: "refresh", subject: target });
         setError(
-          decision
+          deciding
             ? "Não recebemos a confirmação. Consulte a fila antes de decidir novamente."
-            : "Não foi possível consultar o catálogo. Confira a chave e a permissão da operadora.",
+            : target === "catálogo"
+              ? "Não foi possível consultar o catálogo. Confira a chave e a permissão da operadora."
+              : "Não foi possível consultar as avaliações. Confira a chave e a permissão da operadora.",
         );
       },
+    );
+  }
+
+  function inspect(cursors: string[], decision: Decision | null = null) {
+    inspectQueue("catálogo", !!decision, (csrf, signal) =>
+      inspectListings(csrf, signal, cursors, decision),
+    );
+  }
+
+  function scores(cursors: string[], decision: RatingDecision | null = null) {
+    inspectQueue("avaliações", !!decision, (csrf, signal) =>
+      inspectRatings(csrf, signal, cursors, decision),
     );
   }
 
@@ -214,7 +249,7 @@ export function Moderation() {
 
   function confirm(intent: Suspension | null) {
     if (!session || active.current) return;
-    if (catalog && !intent) setResult({ status: "checking", subject: "lojas" });
+    if ((catalog || ratings) && !intent) setResult({ status: "checking", subject: "lojas" });
     void request(
       async (signal) => {
         const response = await review(session.csrf, signal, intent);
@@ -305,21 +340,38 @@ export function Moderation() {
               busy={busy}
               submit={(decision) => inspect([], decision)}
               load={inspect}
-              interrupt={interruptListing}
+              interrupt={interruptQueue}
+              back={() => confirm(null)}
+            />
+          ) : result?.status === "ratings" ? (
+            <Ratings
+              key={result.proof?.receipt ?? "ratings"}
+              queue={result}
+              operator={session.email}
+              busy={busy}
+              submit={(decision) => scores([], decision)}
+              load={scores}
+              interrupt={interruptQueue}
               back={() => confirm(null)}
             />
           ) : result?.status === "checking" ? (
             <div className="mod-proof">
               <p role="status">Confirme a consulta com a chave da plataforma.</p>
-              <Button type="button" variant="secondary" onClick={interruptListing}>
+              <Button type="button" variant="secondary" onClick={interruptQueue}>
                 Interromper espera
               </Button>
             </div>
-          ) : result?.status === "refresh-listings" ? (
+          ) : result?.status === "refresh" ? (
             <div className="mod-proof">
-              <Button type="button" disabled={busy} onClick={() => inspect([])}>
-                <KeyRound size={18} aria-hidden="true" /> Consultar fila
-              </Button>
+              {(ratings || catalog) && (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => (ratings ? scores([]) : inspect([]))}
+                >
+                  <KeyRound size={18} aria-hidden="true" /> Consultar fila
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="secondary"
@@ -363,7 +415,7 @@ export function Moderation() {
               </Button>
             </div>
           )}
-          {session && result && !catalog && (
+          {session && result && !catalog && !ratings && result.status !== "checking" && (
             <Button
               className="listing-open"
               type="button"
@@ -374,6 +426,21 @@ export function Moderation() {
               <Shirt size={20} aria-hidden="true" /> Moderar catálogo
             </Button>
           )}
+          {session &&
+            !catalog &&
+            !ratings &&
+            result?.status !== "checking" &&
+            supportsPasskeys() && (
+              <Button
+                className="listing-open"
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => scores([])}
+              >
+                <Star size={20} aria-hidden="true" /> Moderar avaliações
+              </Button>
+            )}
         </div>
         <motion.aside
           key={session ? "private" : "public"}
@@ -384,19 +451,27 @@ export function Moderation() {
         >
           <p className="label">Grade Onze · Plataforma</p>
           <h2>
-            {catalog ? "Confira a oferta" : session ? "Antes de suspender" : "Acesso da operadora"}
+            {ratings
+              ? "Antes de publicar"
+              : catalog
+                ? "Confira a oferta"
+                : session
+                  ? "Antes de suspender"
+                  : "Acesso da operadora"}
           </h2>
           <p>
-            {catalog
-              ? "Compare loja, endereço, código e revisão da camisa. A fila mostra as ofertas publicadas e retidas. Os rascunhos da loja são privados."
-              : session
-                ? "Compare o endereço e o código da loja. Duas lojas podem usar o mesmo nome."
-                : "Entre com sua conta da plataforma. A consulta ao diretório exige uma chave de acesso."}
+            {ratings
+              ? "Compare o endereço da loja, a nota e a revisão. Só entram na fila avaliações de entregas com autorização da compradora."
+              : catalog
+                ? "Compare loja, endereço, código e revisão da camisa. A fila mostra as ofertas publicadas e retidas. Os rascunhos da loja são privados."
+                : session
+                  ? "Compare o endereço e o código da loja. Duas lojas podem usar o mesmo nome."
+                  : "Entre com sua conta da plataforma. A consulta ao diretório exige uma chave de acesso."}
           </p>
           <div className="mod-rule">
             <ShieldCheck aria-hidden="true" size={24} />
             <p>
-              {catalog
+              {catalog || ratings
                 ? "Cada consulta e cada decisão exigem uma confirmação com sua chave."
                 : session
                   ? "Cada suspensão exige uma nova confirmação com sua chave."

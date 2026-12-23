@@ -1,7 +1,20 @@
-import { readSettlements, recordSettlement } from "@/api/generated/platform";
-import type { SettlementEvent, SettlementReceipt, SettlementReport } from "@/api/generated/models";
+import {
+  readSettlements,
+  recordSettlement,
+  readSalesReport,
+  exportSalesReport,
+} from "@/api/generated/platform";
+import type {
+  SettlementEvent,
+  SettlementReceipt,
+  SettlementReport,
+  ReadSalesReportParams,
+  SalesExport,
+} from "@/api/generated/models";
 
 export type {
+  ReadSalesReportParams,
+  SalesReport,
   SettlementEvent,
   SettlementReceipt,
   SettlementReport,
@@ -47,5 +60,28 @@ export async function record(
   );
   signal.throwIfAborted();
   if (result.status !== 200) throw new Error("Confirmação indisponível");
+  return result.data;
+}
+
+export async function sales(csrf: string, period: ReadSalesReportParams, signal: AbortSignal) {
+  const result = await readSalesReport(period, { "x-csrf-token": csrf }, options(signal));
+  signal.throwIfAborted();
+  if (result.status !== 200) throw new Error("Consulta indisponível");
+  return result.data;
+}
+
+export async function authorizeExport(
+  csrf: string,
+  body: SalesExport,
+  key: string,
+  signal: AbortSignal,
+) {
+  const result = await exportSalesReport(
+    body,
+    { "x-csrf-token": csrf, "idempotency-key": key },
+    options(signal),
+  );
+  signal.throwIfAborted();
+  if (result.status !== 200) throw new Error("Exportação indisponível");
   return result.data;
 }

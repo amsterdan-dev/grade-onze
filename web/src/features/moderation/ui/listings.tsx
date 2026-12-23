@@ -1,9 +1,10 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, KeyRound, RotateCw } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { motionPolicy } from "@/shared/design/motion";
 import { Button } from "@/shared/ui/button";
 import type { Decision, Queue, Row } from "../api/listings";
+import { Pages, QueueActions } from "./queue";
 
 type Controls = {
   operator: string;
@@ -54,19 +55,7 @@ export function Listings({ queue, load, back, ...controls }: Props) {
 
   return (
     <div className="listing-queue">
-      <div className="actions">
-        <Button type="button" variant="secondary" disabled={controls.busy} onClick={back}>
-          <ArrowLeft size={18} aria-hidden="true" /> Voltar às lojas
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={controls.busy}
-          onClick={() => load(cursors)}
-        >
-          <RotateCw size={18} aria-hidden="true" /> Atualizar fila
-        </Button>
-      </div>
+      <QueueActions busy={controls.busy} cursors={cursors} load={load} back={back} />
       {proof && (
         <div className="listing-proof" role="status">
           <strong>
@@ -125,26 +114,7 @@ export function Listings({ queue, load, back, ...controls }: Props) {
           </li>
         ))}
       </ol>
-      {(next || cursors.length > 0) && (
-        <div className="actions">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={controls.busy || !cursors.length}
-            onClick={() => load(cursors.slice(0, -1))}
-          >
-            <ChevronLeft size={18} aria-hidden="true" /> Página anterior
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={controls.busy || !next}
-            onClick={() => next && load([...cursors, next])}
-          >
-            Próxima página <ChevronRight size={18} aria-hidden="true" />
-          </Button>
-        </div>
-      )}
+      <Pages busy={controls.busy} cursors={cursors} load={load} next={next} />
       {target && <Confirmation {...controls} item={target} dismiss={() => choose(undefined)} />}
     </div>
   );

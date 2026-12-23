@@ -90,6 +90,7 @@ export function useStatement({ host, csrf, onEnd }: Props) {
     query,
     ask,
     submit,
+    deny: () => block(true),
     cancel: () => select(null),
   };
 }

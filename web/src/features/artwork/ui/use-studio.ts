@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/transport";
-import type { ArtCommand, CampaignView } from "../api/contract";
+import type { ArtCommand, StudioView } from "../api/contract";
 import { artwork, change, type Intent } from "../api/studio";
 
 export type Props = {
-  view: CampaignView;
+  view: StudioView;
   csrf: string;
   refresh: () => Promise<boolean>;
-  onChanged: () => void;
+  onChanged?: () => void;
   version: number;
 };
 
@@ -96,7 +96,7 @@ export function useStudio({ view, csrf, refresh, onChanged, version }: Props) {
             );
           }
         }
-        onChanged();
+        onChanged?.();
       }
       const [fresh, result] = await Promise.all([refresh(), query.refetch()]);
       if (!signal.aborted && (!fresh || !result.isSuccess))

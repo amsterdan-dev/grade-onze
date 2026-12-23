@@ -254,6 +254,17 @@
 
 .listing-open {
   margin-top: 24px;
+  margin-inline-end: 10px;
+}
+.mod-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mod-score strong {
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: 8px;
 }
 
 .listing-queue {

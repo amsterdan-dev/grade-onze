@@ -48,6 +48,30 @@
 .shop-title .club {
   margin: 0;
 }
+.shop-score {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.shop-score svg {
+  flex: none;
+}
+.shop-score .action {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (min-width: 780px) {
+  .shop-score {
+    border-inline-start: 1px solid var(--shop-rule);
+    margin-inline-start: 8px;
+    padding-inline-start: 16px;
+  }
+}
 .shop-title a {
   padding: 11px 0;
   border: 0;
