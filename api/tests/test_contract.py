@@ -326,3 +326,18 @@ def test_order_contract_distinguishes_read_and_conscious_financial_writes() -> N
                 assert "idempotency-key" in headers
                 assert "409" in operation["responses"]
     assert "202" in routes["/api/orders/{order_id}/adjustments"]["post"]["responses"]
+
+
+def test_campaigns_and_team_purchases_require_a_store_session() -> None:
+    routes = app.openapi()["paths"]
+    for path in ("", "/{campaign_id}", "/{campaign_id}/uniform", "/{campaign_id}/actions"):
+        for verb, operation in routes["/api/campaigns" + path].items():
+            assert operation["security"] == [{"StoreSession": []}]
+            headers = {p["name"].lower() for p in operation["parameters"] if p["in"] == "header"}
+            assert "x-csrf-token" in headers
+            if verb == "post":
+                assert "idempotency-key" in headers
+                assert "409" in operation["responses"]
+    view = app.openapi()["components"]["schemas"]["CampaignView"]
+    assert "available_numbers" in view["required"]
+    assert "email" not in view["properties"]

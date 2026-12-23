@@ -138,7 +138,7 @@ def test_connection_never_keeps_context_and_cannot_write_across_stores() -> None
                     {"host": host},
                 )
                 assert db.scalar(text("SELECT count(*) FROM stores")) == 1
-                expected = ["lia@example.test"]
+                expected = ["ana@example.test", "bia@example.test", "lia@example.test"]
                 if host == "mare.localhost":
                     expected.append("rita@example.test")
                 assert (
