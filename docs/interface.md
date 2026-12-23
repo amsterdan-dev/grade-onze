@@ -1,5 +1,42 @@
 # Inventário visual
 
+## Rotas de página
+
+Cada linha indica quem responde pela revisão da experiência na área e qual módulo mantém a tela. A referência abre a captura de uma tarefa com dados fictícios. Os demais estados da mesma página aparecem nas jornadas e nas revisões abaixo.
+
+| Rota | Responsável | Tarefa principal | Cenário visual | Conferência |
+| --- | --- | --- | --- | --- |
+| `/` | Manutenção da vitrine e do cadastro, `storefront` e `seller-intake` | Identificar a oferta da loja ou iniciar o cadastro na central | [Vitrine da Aurora](../web/e2e/visual.spec.ts-snapshots/aurora-linux.png) | Alterne entre Aurora, Aurora Norte em preparação e a central. Compare nome, domínio e destino do botão principal. |
+| `/atendimento` | Atendimento, `support` | Acompanhar uma compra ou atender uma ocorrência autorizada | [Pedido da titular](../web/e2e/visual.spec.ts-snapshots/atendimento-320-linux.png) | Distinga pedidos homônimos, solicite acesso temporário como agente e confira o retorno do foco à fila. |
+| `/colecoes` | Catálogo da plataforma, `marketplace` | Encontrar uma camisa e chegar à loja que a vende | [Busca na central](../web/e2e/visual.spec.ts-snapshots/colecoes-1440-linux.png) | Compare o preço da Aurora com o da Maré e confira o código exato na loja de destino. |
+| `/expedicao` | Logística, `fulfillment` | Conferir as peças e registrar a saída do lote | [Expedição de campanha](../web/e2e/visual.spec.ts-snapshots/expedicao-320-linux.png) | Compare a peça impressa com a tela. Tente despachar o pacote incompleto e verifique a pendência. |
+| `/loja` | Venda direta, `shop` e `orders` | Personalizar, pagar no simulador e localizar o pedido | [Camisa na Maré](../web/e2e/visual.spec.ts-snapshots/venda-direta-320-linux.png) | Confira a identificação da loja, o guia, a estampa e o total. Retome uma confirmação interrompida sem comprar outra vez. |
+| `/moderacao` | Operação da plataforma, `moderation` | Conferir o alvo e decidir com a chave de acesso | [Suspensão entre homônimas](../web/e2e/visual.spec.ts-snapshots/moderacao-suspensao-320-linux.png) | Inverta a fila, confirme o domínio no diálogo e use Esc. Confira o foco e o recibo de uma decisão enviada. |
+| `/painel` | Administração da loja, `edit-store-name`, `team-access` e `catalog` | Gerir a equipe e publicar uma oferta | [Catálogo da editora](../web/e2e/visual.spec.ts-snapshots/catalogo-aurora-linux.png) | Compare edição e leitura. Confira a revisão do rascunho, o preço publicado e o que desaparece após sair. |
+| `/primeiro-acesso` | Identidade da loja, `account-access` | Aceitar o convite da loja correta | [Convite da equipe](../web/e2e/visual.spec.ts-snapshots/equipe-320-linux.png) | Verifique o endereço da Aurora Norte, a opção de equipe e os campos vazios antes de preencher. |
+| `/recuperar-acesso` | Identidade da loja, `account-access` | Solicitar o código e trocar a senha | [Nova senha](../web/e2e/visual.spec.ts-snapshots/nova-senha-320-linux.png) | Use a União Vale, volte com o código e confira o erro de expiração sem expor a conta. |
+| `/repasses` | Financeiro, `settlements` | Reconstituir o saldo e conferir o repasse | [Extrato da loja](../web/e2e/visual.spec.ts-snapshots/repasses-1440-linux.png) | Compare os centavos de cada lançamento com o saldo líquido e confira a data de corte. |
+| `/time` | Encomendas, `campaigns`, `artwork` e `factory` | Montar o elenco, conferir a arte e produzir o lote | [Lista de uniformes](../web/e2e/visual.spec.ts-snapshots/elenco-320-linux.png) | Como atleta, dispute um número. Como capitã, confira as duas faces da arte. Como operadora, localize a última peça. |
+
+O arquivo `__root.tsx` fornece o documento, a navegação e as mensagens compartilhadas. Ele envolve as páginas e não tem endereço próprio. É a única exclusão. Não há redirecionamento puro nem rota técnica com endereço separado. A mensagem de página ausente deve permitir voltar a uma área conhecida sem divulgar dados de outra loja.
+
+### Perfis, diálogos e recuperação
+
+- Na raiz da central, confira cadastro, protocolo e confirmação de contato com os [dados de inscrição](../web/e2e/sellers.spec.ts). Nas lojas, confira preparação, falta de imagem e revisão da compra de demonstração. Em Coleções, simule a consulta lenta, remova o filtro sem resultados e tente novamente após falha.
+- Em `/painel`, abra os diálogos de equipe e publicação. Compare a permissão de leitura com a de edição, o aviso de conflito e a saída em outra aba. Use as jornadas de [convite](../web/e2e/enrollment.spec.ts) e [recuperação](../web/e2e/recovery.spec.ts) para revisar os avisos transacionais e seus destinos. Use somente a caixa de teste.
+- Em `/loja`, comece por `?camisa=ORLA-27`. Revise o diálogo de entrada, a indisponibilidade de uma variante, o painel do carrinho e a [volta ao pedido](../web/e2e/orders.spec.ts). Confira os estados de revisão, pedidos pessoais e vendas da loja com [recibos fictícios](../web/e2e/order-view.mjs). O resumo de entregas pertence à loja. A [jornada de avaliações](../web/e2e/ratings.spec.ts) cobre a autorização da titular em Atendimento, a moderação por chave, a retenção e o erro na consulta pública.
+- Em `/time`, use o parâmetro `campanha` da [escalação](../web/e2e/roster-view.mjs) e do [ateliê](../web/e2e/workshop-view.mjs). Reveja a proposta, o convite, a escolha da atleta, a cobrança simulada, a aprovação da capitã e o painel da confecção. Confira conflito de número, imagem atrasada, revisão perdida e lote bloqueado.
+- Em `/expedicao`, compare `kind=campaign` da [remessa fictícia](../web/e2e/fulfillment-view.mjs) com `kind=order` da [compra avulsa](../web/e2e/fulfillment.spec.ts). Use o identificador daquele ensaio. Confira impressão, confirmação e retorno após falha. Em Repasses, compare [saldo e pendências](../web/e2e/settlements-view.mjs) nos dois tamanhos de tela.
+- Nas filas privadas, reveja a ausência de resultados, a falta de permissão, o vencimento da sessão e a decisão sem resposta. Confira os diálogos de [moderação](../web/e2e/moderation.spec.ts), o [painel lateral do pedido](../web/e2e/support-view.mjs), o bloqueio da cobrança e o retorno do foco ao item correto.
+
+### Conferência em cada PR
+
+No PR, identifique as rotas afetadas, os perfis e os estados que mudaram. Registre o resultado da comparação antes e depois, inclusive para diálogos, painéis, mensagens e erros. Confira teclado, nomes acessíveis, movimento reduzido e a retomada da tarefa. Descreva separadamente o que depende do [piloto humano](piloto.md).
+
+`./dev docs` executa as [contraprovas](../scripts/test_route_coverage.py) e compara as declarações das páginas, os identificadores da árvore do TanStack Router e esta matriz. O [verificador](../scripts/route_coverage.py) exige os cinco campos e uma captura existente do [ensaio visual](../web/e2e/visual.spec.ts). A mesma conferência antecede `./dev ui-check` no job UI e faz parte de `./dev check`. Para acrescentar uma página, atualize a árvore pelo gerador, teste o cenário com dados fictícios, revise a imagem e acrescente a linha correspondente. A inspeção dos estados internos continua fazendo parte da revisão do PR.
+
+## Estudos iniciais
+
 Os estudos em [HTML e CSS](../web/studies/index.html) usam conteúdo fictício. As imagens ilustram o destino de cada área. As funções comerciais e operacionais entram nas entregas do [plano](plano.md).
 
 | Estudo | Desktop | Celular | Pergunta da revisão |

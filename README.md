@@ -18,6 +18,8 @@ A [primeira jornada](docs/plano.md) permite consultar uma vitrine, entrar no pai
 
 **[Da prova de arte à bancada](docs/fabrica.md).** Confira frente, costas, patrocinador e quantidades por tamanho. A capitã aprova uma revisão. A confecção reserva tecido e horário, emite uma ordem e acompanha cada peça. Troque o patrocinador com uma camisa já cortada para experimentar a suspensão e a refação no simulador.
 
+**[Quem ainda precisa agir](docs/campanhas.md).** A capitã acompanha as pendências por inscrição. Se ela publicou a arte, outra pessoa da [criação](docs/arte-web.md) precisa revisar a peça antes do aceite. Depois da entrega, a compradora decide se a [avaliação](docs/avaliacoes.md) pode entrar na média pública. A equipe financeira consulta [vendas, custos e atrasos](docs/relatorios.md) e exporta o período conferido.
+
 **[Da entrega ao acerto com a loja](docs/pos-venda.md).** Na [expedição](docs/expedicao.md), identifique o calção que faltou no kit da goleira e acompanhe a reposição. Na [central](http://central.localhost:5173/atendimento), confira como a titular consulta uma compra anterior durante uma suspensão. Veja o efeito de uma devolução nos [repasses](docs/repasses.md).
 
 **[Personalize e pague uma camisa no simulador](docs/pedidos.md).** Na [Aurora](http://aurora.localhost:5173/loja), escolha cor, tamanho e estampa. Experimente o cupom `TORCIDA10`, confira a entrega e acompanhe o recibo. Na [Maré](http://mare.localhost:5173/loja), compare as regras e o histórico. A confecção consulta as vendas e pode ajustar uma peça específica. O [fechamento diário](docs/financeiro.md#fechamento-do-dia) usa somente movimentos fictícios.

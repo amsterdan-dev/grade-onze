@@ -354,3 +354,27 @@ Aceita em 23 de dezembro de 2026 para a conferência do simulador.
 **Decisão.** Na [revisão 0037](../api/migrations/versions/0037_refund_day.py), limitar as evidências ao fechamento consultado e preferir a primeira confirmação efetiva do movimento. Enquanto só houver avisos de incerteza, manter o alerta. Os avisos, os lançamentos e as permissões da função são preservados. A migração interrompe a execução se encontrar uma definição inesperada.
 
 **Consequências.** A [regressão de virada do ano](../api/tests/test_daily_reconciliation_postgres.py) verifica o fechamento original e o seguinte por conciliação e por confirmação direta. Um reenvio não transfere a data do movimento. A volta ao binário anterior conserva a função corrigida. Reverter a função traria novamente a divergência e exigiria revisão dos fechamentos em aberto.
+
+## ADR 049 · Relatório conferido antes da exportação
+
+**Problema.** O relatório pode mudar entre a conferência do saldo e o pedido de arquivo. A pessoa responsável também pode perder o acesso financeiro nesse intervalo.
+
+**Decisão.** A [consulta por período](relatorios.md) recebe datas UTC e o custo médio estimado. O servidor exige uma nova verificação da autorização, da loja e da revisão ao gerar o CSV. A [migração 0038](../api/migrations/versions/0038_reports.py) registra a operação e a referência da consulta.
+
+**Consequências.** Um arquivo de até 31 dias sai na mesma requisição. Quem precisa de um período maior deve consultar intervalos sucessivos sem sobreposição. A margem depende do custo informado. A reconciliação financeira usa os movimentos efetivos e preserva os centavos originais.
+
+## ADR 050 · Autorização para compor a média da loja
+
+**Problema.** Uma avaliação de entrega pode ter sido enviada apenas para a equipe de atendimento. A compra não autoriza publicar a nota nem identificar a compradora.
+
+**Decisão.** A [migração 0039](../api/migrations/versions/0039_ratings.py) cria uma entrada para moderação somente quando a própria titular escolhe compartilhar a nota na confirmação da avaliação. A fila exige permissão específica por loja. A ação de publicar ou reter usa a prova de presença da operadora, vinculada à loja, nota, revisão, decisão e motivo.
+
+**Consequências.** As notas antigas continuam privadas. A [vitrine](avaliacoes.md) recebe apenas a contagem e a soma das estrelas publicadas da loja atual. A média é calculada na interface. Reter a nota retira sua contribuição. Uma tentativa de reaproveitar a confirmação exige nova prova.
+
+## ADR 051 · Autoria de uma revisão de uniforme
+
+**Problema.** Uma editora pode ser a capitã do próprio time. Ter os dois papéis permitia que ela aceitasse a arte que acabara de publicar.
+
+**Decisão.** A [migração 0040](../api/migrations/versions/0040_art_authors.py) reconstrói a autoria a partir da publicação mais recente de cada grupo. Na primeira prova vale a pessoa que publicou a proposta aceita. O serviço e o banco verificam cada grupo pedido. No aceite conjunto, basta uma revisão de autoria da capitã para bloquear o conjunto. Uma profissional de criação pode [revisar e republicar](arte-web.md) com o mesmo patrocínio, sem receber acesso ao elenco, aos recibos ou à bancada.
+
+**Consequências.** Uma decisão de aceite não transfere autoria. A leitura preserva os comprovantes antigos e deixa de tratar um aceite próprio como condição suficiente para um novo corte. O fluxo da capitã exibe o próximo passo por inscrição sem revelar a movimentação financeira das colegas. A recuperação precisa manter os diários de propostas e de artes.
