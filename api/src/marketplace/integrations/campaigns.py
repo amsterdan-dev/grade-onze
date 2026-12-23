@@ -73,6 +73,13 @@ class StoreCampaigns:
 
     @contextmanager
     def transaction(self, user: Credentials, campaign: UUID, snapshot: bool) -> Iterator[Desk]:
+        with self.checkout(user, campaign, snapshot) as context:
+            yield context[0]
+
+    @contextmanager
+    def checkout(
+        self, user: Credentials, campaign: UUID, snapshot: bool
+    ) -> Iterator[tuple[Desk, Connection, UUID]]:
         try:
             with self.engine.begin() as db:
                 if snapshot:
@@ -82,7 +89,7 @@ class StoreCampaigns:
                 if not actor:
                     raise CampaignDenied
                 payments = Payments(TeamSales(db, shop, campaign, actor))
-                yield self.factory(db, shop, campaign, payments)
+                yield self.factory(db, shop, campaign, payments), db, shop
         except TeamConflict as exc:
             raise CampaignConflict from exc
         except DBAPIError as exc:
