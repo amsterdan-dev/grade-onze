@@ -28,11 +28,13 @@ sequenceDiagram
 | Papel | Operação permitida |
 | --- | --- |
 | `grade_app` | Enfileira a exportação na loja do contexto com membro que pode editar e host ativo. O produtor deve obter a identidade da sessão validada |
-| `grade_dispatch` | Agenda a limpeza e chama `claim_task()`. Não pode consultar sessões, membros, documentos ou o conteúdo da fila |
+| `grade_dispatch` | Agenda a limpeza, chama `claim_task()` e lê somente as contagens operacionais e o atraso das tarefas. Continua sem consulta direta a sessões, membros, documentos e fila |
 | `grade_worker` | Com a posse vigente, lê e bloqueia uma tarefa. A política recusa alterações diretas. A rotina de conclusão confere a posse novamente |
 | `grade_schema` | Migra e é proprietário das funções. A política global se limita aos metadados da fila. Os registros privados continuam sujeitos ao contexto de loja |
 
 As funções privilegiadas fixam o caminho de pesquisa, qualificam as tabelas e excluem a execução por `PUBLIC`. O trabalhador usa dois pools e transações distintas. Não tem as credenciais da aplicação ou das migrações. A separação limita os privilégios de cada conexão. As duas credenciais do trabalhador continuam no mesmo processo, que é uma fronteira de confiança.
+
+Antes de consumir, o trabalhador mede o atraso vencido das tarefas agendadas. As rotinas `queue_health()` e `finance_health()` da [revisão 0035](../api/migrations/versions/0035_queue_health.py) entregam agregados ao despachante. A segunda verifica cada loja com contexto próprio e restaura o contexto anterior. A medição tem transação e limite de tempo separados. Se essa leitura falhar, o [monitor](operacao.md#diagnóstico-de-uma-loja) avisa e o trabalhador segue para a fila. Um erro na própria execução da tarefa ainda interrompe a transação.
 
 ## Vida da tarefa
 

@@ -18,6 +18,12 @@ No Windows, troque `./dev` por `.\dev.cmd`. O atalho Windows ainda precisa de en
 | `./dev review` | Simula a [decisão sobre uma loja](ativacao.md) já confirmada usando o papel de análise criado por `./dev up` |
 | `./dev doctor` | Verifica acesso ao Engine e Compose, arquivo de configuração, arquitetura, espaço e serviços ativos |
 | `./dev up` | Prepara `.env` privado no primeiro uso, constrói dependências, aguarda o banco e o servidor local e imprime o endereço |
+| `./dev signals` | Lê os [sinais de operação](operacao.md) dos dois minutos anteriores, após `./dev up`. Sai com erro se houver alerta |
+| `./dev probe` | Consulta de fora dos processos a prontidão da API e a página inicial de cada vitrine local |
+| `./dev fence-test` | [Impede o retorno da máquina anterior](isolamento.md) em redes internas efêmeras. Pode exigir duas faixas livres |
+| `./dev rollback-test` | [Reverte depois da primeira compra](reversao.md). Exige o histórico do Git da entrega 02 em diante |
+| `./dev restore-test` | Banco descartável, bloqueio de migração, integração, WAL, acessos, [conferência física](recuperacao-fisica.md) e reparo seletivo |
+| `./dev load pilot` ou `./dev load` | Executa respectivamente o piloto técnico de 45 segundos ou o [ensaio de 30 minutos](carga.md), sem usar as lojas locais |
 | `./dev versions` | Mostra as versões efetivas de Python, FastAPI, Ruff, Node, Vite+ e clsx |
 | `./dev fmt` | Formata fontes com Ruff e Vite+. Revise o diff |
 | `./dev lint` | Verifica formato, lint, tipos e imports |
