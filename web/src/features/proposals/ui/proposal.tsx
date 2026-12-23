@@ -53,6 +53,7 @@ function review(data: FormData): Review | string {
       closes_at,
       art,
       prices,
+      art_policy: text(data, "art_policy") === "group" ? "group" : "joint",
       minimum: Number(text(data, "minimum")),
       captain_email: text(data, "captain").toLowerCase(),
       exclusive: data.has("exclusive"),
@@ -127,7 +128,18 @@ function Terms({
             required
           />
         </label>
+        <label>
+          Aprovação das artes
+          <select name="art_policy" defaultValue={previous?.art_policy ?? "joint"}>
+            <option value="joint">Todas juntas</option>
+            <option value="group">Uma por grupo</option>
+          </select>
+        </label>
       </div>
+      <p>
+        A capitã confere as artes de todos os grupos de uma vez ou aprova cada grupo em separado.
+        Essa escolha não define a forma de entrega.
+      </p>
       <p>
         O prazo usa o horário deste dispositivo. Informe cada preço em reais, com vírgula para os
         centavos.
@@ -188,6 +200,11 @@ function Preview({ entry }: { entry: Review }) {
       <p>
         Mínimo de {body.minimum} por grupo ·{" "}
         {body.exclusive ? "Numeração exclusiva" : "Números repetidos permitidos"}
+      </p>
+      <p>
+        {body.art_policy === "group"
+          ? "Aprovação da arte por grupo"
+          : "Aprovação conjunta das artes"}
       </p>
       {entry.groups.map((group) => (
         <p key={group}>

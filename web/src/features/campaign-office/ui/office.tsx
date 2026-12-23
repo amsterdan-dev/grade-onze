@@ -104,7 +104,8 @@ function Invitations({ view, busy, send }: { view: CampaignView; busy: boolean; 
 
 function Close({ view, send, busy }: { view: CampaignView; send: Send; busy: boolean }) {
   const [review, reviewing] = useState(false);
-  if (!view.editor || view.phase === "cancelled" || view.phase === "draft") return null;
+  if (!view.editor || view.in_production || view.phase === "cancelled" || view.phase === "draft")
+    return null;
   const shortage = Object.values(view.missing).some((n) => n > 0);
   const waiting = view.phase === "open" && !view.expired && (shortage || view.blocked);
   return (
@@ -270,6 +271,12 @@ export function CampaignOffice({ view: source, csrf, commands, refresh, update, 
           <p>
             Ao aceitar, você abre as adesões e confirma modelo, preços, artes e prazo. A loja só
             pode alterar a proposta antes do seu aceite.
+          </p>
+          <p>
+            {view.art_policy === "group"
+              ? "Você aprova a arte de cada grupo separadamente."
+              : "Você aprova todas as artes em conjunto."}{" "}
+            A entrega é conjunta.
           </p>
           <Button
             disabled={busy}
