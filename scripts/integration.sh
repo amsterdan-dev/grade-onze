@@ -74,7 +74,29 @@ if [ "$1" = e2e ] || [ "$1" = ui-check ] || [ "$1" = contract ]; then
   fi
   exit 0
 fi
+if [ "$1" = restore-test ]; then
+  ci exec -T --user postgres db sh -s -- seed < scripts/restore.sh
+fi
 ci run --rm -T --no-deps integration
 if [ "$1" = restore-test ]; then
+  ci run --rm -T --no-deps integration python - < scripts/recovery/physical.py |
+    ci exec -T --user postgres db sh -eu -c 'umask 077; cat > /tmp/rehearsal-finish; test -s /tmp/rehearsal-finish'
+  ci run --rm -T --no-deps integration python - < scripts/recovery/access-fixture.py |
+    ci exec -T --user postgres db sh -eu -c 'umask 077; cat > /tmp/rehearsal-access; test -s /tmp/rehearsal-access'
+  ci exec -T --user postgres db psql -XqAt -U setup -d grade -v ON_ERROR_STOP=1 -f /opt/grade-recovery/proofs.sql |
+    ci run --rm -T --no-deps integration python scripts/render_archive.py |
+    ci exec -T --user postgres db sh -eu -c 'umask 077; cat > /tmp/grade-proofs; test -s /tmp/grade-proofs'
+  ci exec -T --user postgres db psql -Xq -U setup -d grade -v ON_ERROR_STOP=1 -f /opt/grade-recovery/queue.sql
+  started=$(date +%s)
+  sh scripts/recovery/fence.sh
+  echo "I4 · isolamento verificado em $(( $(date +%s) - started )) s."
   ci exec -T --user postgres db sh -s < scripts/restore.sh
+  ci run --rm -T --no-deps -e PYTHONPATH=src:tests -e DB_NAME=grade_resumed integration python - < scripts/recovery/sale.py
+  echo "Jornadas · compra em banco restaurado confirmada em $(( $(date +%s) - started )) s."
+  ci exec -T --user postgres db sh /opt/grade-recovery/selective.sh gap
+  ci run --rm -T --no-deps -e PYTHONPATH=src:tests integration python - < scripts/recovery/sale.py
+  ci exec -T --user postgres db sh /opt/grade-recovery/selective.sh repair
+  elapsed=$(( $(date +%s) - started ))
+  echo "Operação · isolamento, recuperação, reconciliação e reparo seletivo em $elapsed s de laboratório."
+  test "$elapsed" -le 7200
 fi

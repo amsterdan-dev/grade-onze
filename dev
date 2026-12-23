@@ -9,6 +9,7 @@ esac
 help() {
   echo "Uso: ./dev help | doctor | up | review | invite | team-invite | team | reconcile LOJA [DATA] | down | versions | fmt | lint | arch | test [api|web] | check"
   echo "CI: docs | quality | unit | contract-ci | smoke | scan | mutation"
+  echo "Operação: signals | probe | fence-test | rollback-test [SHA] | load [pilot]"
   echo "Banco e contrato: migrate | integration | restore-test | ui-check | e2e | contract | contract-check"
 }
 
@@ -67,7 +68,14 @@ architecture() {
 }
 
 quality() {
-  api sh -ec 'ruff format --check .; ruff check .; mypy'
+  compose run --rm --no-deps -T -v "$PWD/scripts/recovery:/probes:ro" api sh -ec '
+    ruff format --check .
+    ruff check .
+    mypy
+    ruff format --check --config pyproject.toml /probes
+    ruff check --config pyproject.toml /probes
+    MYPYPATH=src:tests mypy --config-file pyproject.toml --strict /probes
+  '
   web vp check --continue-on-error
   architecture source
 }
@@ -83,6 +91,11 @@ tests() {
 
 cmd=${1:-help}
 area=${2:-all}
+case "$cmd" in
+  fence-test) test "$#" -eq 1 || exit 2; exec sh scripts/recovery/fence.sh ;;
+  rollback-test) shift; exec sh scripts/recovery/rollback.sh "$@" ;;
+  load) shift; exec sh scripts/load.sh "$@" ;;
+esac
 if [ "$cmd" = reconcile ]; then
   if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then help >&2; exit 2; fi
 elif [ "$#" -gt 2 ] || { [ "$cmd" != test ] && [ -n "${2:-}" ]; }; then
@@ -98,10 +111,14 @@ case "$cmd" in
   smoke) exec sh scripts/images.sh build ;;
   scan) exec sh scripts/images.sh scan ;;
   integration|restore-test|ui-check|e2e) exec sh scripts/integration.sh "$cmd" ;;
-  quality|unit|contract-ci|mutation|up|review|reconcile|invite|team-invite|team|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
+  signals|probe|quality|unit|contract-ci|mutation|up|review|reconcile|invite|team-invite|team|down|versions|doctor|fmt|lint|arch|check|test|migrate|contract|contract-check) init ;;
   *) help >&2; exit 2 ;;
 esac
 case "$cmd" in
+  signals)
+    compose logs --no-color --no-log-prefix --since 2m api worker | api python scripts/health.py report
+    ;;
+  probe) api python scripts/health.py probe ;;
   doctor)
     docker version --format 'Engine {{.Server.Version}} · {{.Server.Os}}/{{.Server.Arch}}'
     docker compose version
