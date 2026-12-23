@@ -133,6 +133,7 @@ export function useAccount(host: string, onEnd: () => void) {
     login,
     logout,
     signIn,
+    sessionEnded: () => clear("Sua sessão mudou ou expirou. Entre novamente."),
     close: () => {
       if (!busy) {
         prompt(false);

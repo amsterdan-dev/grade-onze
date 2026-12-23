@@ -119,6 +119,9 @@ function Collection({ name, host }: { name: string; host: string }) {
       {enabled && (
         <footer className="shop-launch">
           <span>Coleção Orla · {host}</span>
+          <Link to="/time">
+            Uniformes do time <ArrowUpRight aria-hidden="true" />
+          </Link>
           <Link to="/loja">
             Personalizar minha camisa <ArrowUpRight aria-hidden="true" />
           </Link>

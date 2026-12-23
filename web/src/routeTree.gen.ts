@@ -15,6 +15,7 @@ import { Route as ModeracaoRouteImport } from './routes/moderacao'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as PrimeiroAcessoRouteImport } from './routes/primeiro-acesso'
 import { Route as RecuperarAcessoRouteImport } from './routes/recuperar-acesso'
+import { Route as TimeRouteImport } from './routes/time'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const RecuperarAcessoRoute = RecuperarAcessoRouteImport.update({
   path: '/recuperar-acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TimeRoute = TimeRouteImport.update({
+  id: '/time',
+  path: '/time',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/time': typeof TimeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/time': typeof TimeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/painel': typeof PainelRoute
   '/primeiro-acesso': typeof PrimeiroAcessoRoute
   '/recuperar-acesso': typeof RecuperarAcessoRoute
+  '/time': typeof TimeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/time'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/time'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/primeiro-acesso'
     | '/recuperar-acesso'
+    | '/time'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   PainelRoute: typeof PainelRoute
   PrimeiroAcessoRoute: typeof PrimeiroAcessoRoute
   RecuperarAcessoRoute: typeof RecuperarAcessoRoute
+  TimeRoute: typeof TimeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecuperarAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/time': {
+      id: '/time'
+      path: '/time'
+      fullPath: '/time'
+      preLoaderRoute: typeof TimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,6 +182,7 @@ const rootRouteChildren: RootRouteChildren = {
   PainelRoute: PainelRoute,
   PrimeiroAcessoRoute: PrimeiroAcessoRoute,
   RecuperarAcessoRoute: RecuperarAcessoRoute,
+  TimeRoute: TimeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

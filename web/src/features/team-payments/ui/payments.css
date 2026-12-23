@@ -1,0 +1,185 @@
+.team-payments,
+.team-confirm {
+  --team-rule: #bac7d9;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.team-payments {
+  margin-block: clamp(24px, 4vw, 56px);
+  background: white;
+}
+
+.team-payments > header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 20px clamp(16px, 3vw, 36px);
+  color: white;
+  background: var(--ink);
+  border-inline-start: 7px solid var(--coral);
+}
+
+.team-payments > header svg {
+  flex-shrink: 0;
+  color: var(--coral);
+}
+
+.team-payments > header p {
+  margin-top: 6px;
+  color: #e5ebf6;
+}
+
+.team-payments h4 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-block: 7px;
+  font: 800 clamp(1.55rem, 3vw, 2rem) / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.team-payments h5,
+.team-amount {
+  font-weight: 800;
+}
+
+.team-amount {
+  color: var(--blue);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.team-note {
+  padding: 16px clamp(16px, 3vw, 36px);
+  color: var(--muted);
+  border-bottom: 1px solid var(--team-rule);
+}
+
+.team-review,
+.team-ticket {
+  display: grid;
+  gap: clamp(18px, 3vw, 40px);
+  padding: clamp(16px, 3vw, 36px);
+  border-bottom: 1px dashed var(--team-rule);
+  align-items: start;
+}
+
+.team-review {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.team-ticket {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.team-reference,
+.team-lines span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.team-lines {
+  margin-block: 16px;
+}
+
+.team-lines li,
+.team-buttons,
+.team-statement dl div,
+.team-claim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.team-lines li,
+.team-statement dl div {
+  justify-content: space-between;
+  padding-block: 12px;
+  border-top: 1px solid var(--team-rule);
+}
+
+.team-lines li > div:first-child,
+.team-claim > div:first-child {
+  flex: 1 1 148px;
+}
+
+.team-statement dl div:first-child {
+  color: var(--blue);
+  font-size: 1.14rem;
+  font-weight: 800;
+  border: none;
+}
+
+.team-statement dd {
+  font-weight: 700;
+}
+
+.team-statement .team-buttons {
+  margin-top: 12px;
+}
+
+.team-claim {
+  grid-column: 1 / -1;
+  padding: 18px;
+  background: var(--paper);
+  border-inline-start: 4px solid var(--coral);
+}
+
+.team-payments .action,
+.team-confirm .action {
+  min-height: 44px;
+  padding: 10px 15px;
+  white-space: normal;
+}
+
+.team-confirm {
+  margin: auto;
+  padding: 0;
+  max-height: 90dvh;
+  width: min(100% - 32px, 34rem);
+  border-top: 6px solid var(--coral);
+  background: white;
+}
+
+.team-confirm::backdrop {
+  background: rgb(12 27 52 / 64%);
+}
+
+.team-confirm form {
+  display: grid;
+  gap: 15px;
+  padding: clamp(18px, 4vw, 32px);
+}
+
+.team-confirm h3 {
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+
+.team-confirm input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--muted);
+  font-size: 1rem;
+}
+
+.team-confirm [role="alert"] {
+  color: #942216;
+}
+
+@media (max-width: 760px) {
+  .team-review,
+  .team-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .team-buttons .action {
+    flex: 1 1 158px;
+  }
+}
