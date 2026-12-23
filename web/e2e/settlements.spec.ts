@@ -108,8 +108,11 @@ test("Repasses · da entrega ao saldo e à reversão, só com decisões explíci
   await expect(composition).toBeVisible();
   await checkLayout(page);
   async function decide(action: RegExp) {
-    await row.getByRole("button", { name: action }).press("Enter");
+    const choose = row.getByRole("button", { name: action });
+    await expect(choose).toBeEnabled();
+    await choose.press("Enter");
     const ok = row.getByRole("button", { name: "Confirmar simulação" });
+    await expect(ok).toBeEnabled();
     const answer = page.waitForResponse(
       (r) => r.url() === endpoint && r.request().method() === "POST",
     );
@@ -126,8 +129,36 @@ test("Repasses · da entrega ao saldo e à reversão, só com decisões explíci
   await expect(row.getByText("Reversão", { exact: true })).toBeVisible();
   await context.setOffline(true);
   await context.setOffline(false);
-  await page.getByRole("button", { name: "Atualizar", exact: true }).press("Enter");
-  await expect(row.getByRole("button", { name: /^Encerrar contestação/ })).toBeEnabled();
+  // Hold the real response to distinguish the old enabled button from the
+  // one authorized by the refreshed statement. A reconnect alone cannot write.
+  const update = page.getByRole("button", { name: "Atualizar", exact: true });
+  const release = row.getByRole("button", { name: /^Encerrar contestação/ });
+  await expect(update).toBeEnabled();
+  const held = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  await page.route(
+    host + "/api/settlements",
+    async (route) => {
+      requested.resolve();
+      await held.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const refreshed = page.waitForResponse(
+    (r) => r.url() === host + "/api/settlements" && r.request().method() === "GET",
+  );
+  try {
+    await update.press("Enter");
+    await requested.promise;
+    await expect(release).toBeDisabled();
+    await expect(update).toBeDisabled();
+    expect(writes).toBe(3);
+  } finally {
+    held.resolve();
+  }
+  expect((await refreshed).status()).toBe(200);
+  await expect(release).toBeEnabled();
   expect(writes).toBe(3);
   await decide(/^Encerrar contestação/);
   await expect(row.locator("summary")).toContainText("A repassar");

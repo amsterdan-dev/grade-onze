@@ -53,7 +53,7 @@ export function useBench({ view, csrf, refresh, onChanged, version }: FactoryPro
   const [lost, keep] = useState<Review[]>([]);
   const panel = useRef<HTMLElement>(null);
   const context = [version, view.grid_revision, view.blocked].join("/");
-  const priorVersion = useRef(context);
+  const [checkedContext, checked] = useState(context);
   const request = useRef<AbortController | null>(null);
   const attempts = useRef(new Map<string, string>());
   const query = useQuery({
@@ -66,17 +66,30 @@ export function useBench({ view, csrf, refresh, onChanged, version }: FactoryPro
     refetchOnReconnect: false,
   });
   const { data, isError, isFetching, refetch } = query;
-  const busy = saving || isFetching;
+  const busy = saving || isFetching || context !== checkedContext;
 
   useLayoutEffect(() => () => request.current?.abort(), [csrf, view.id]);
 
   useEffect(() => {
-    if (priorVersion.current !== context) {
-      priorVersion.current = context;
-      report("");
-      void refetch({ cancelRefetch: false });
-    }
-  }, [refetch, context]);
+    if (context === checkedContext || saving) return;
+    // A campaign refresh can change the grid or block the order while the
+    // previous queue is still visible. Only the current context can unlock it.
+    let active = true;
+    report("Conferindo a revisão da fila…");
+    void refetch().then((latest) => {
+      if (!active) return;
+      checked(context);
+      if (latest.isSuccess && latest.data.grid_revision === view.grid_revision) {
+        report("Fila consultada. Confira a revisão antes de agir.");
+      } else {
+        stop(true);
+        report("Não foi possível confirmar a revisão. Pare a bancada e consulte a fila.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [refetch, context, checkedContext, saving, view.grid_revision]);
 
   useLayoutEffect(() => {
     const root = panel.current;

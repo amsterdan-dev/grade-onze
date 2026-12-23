@@ -372,12 +372,15 @@ test("B7 · após cancelar uma camisa cortada, registrar a perda sem fabricar su
   if (!adjustment_id) throw new Error("Falta o ajuste");
   await editor.post(actions, { action: "event", event: "refund", registration_id, adjustment_id });
   await press(page, "Consultar fila");
+  await expect(notice(page)).toContainText("Fila consultada");
   await expect(page.locator(".factory-stop")).toBeVisible();
   await press(page, "Em conferência");
   const row = queue(page);
   await expect(row).toHaveAttribute("data-piece", first.id);
   await expect(row.getByRole("button", { name: /Reaproveitar|sem corte|Refazer/ })).toHaveCount(0);
-  await row.getByRole("button", { name: /Registrar perda de material/ }).press("Enter");
+  const loss = row.getByRole("button", { name: /Registrar perda de material/ });
+  await expect(loss).toBeEnabled();
+  await loss.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("sem reposição");
   await dialog.getByLabel("Motivo da decisão").fill("Cancelamento após corte e inspeção");
