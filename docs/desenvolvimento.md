@@ -38,6 +38,19 @@ Abra [a vitrine](http://aurora.localhost:5173/). Se a porta estiver ocupada, def
 
 Se o Docker informar `all predefined address pools have been fully subnetted`, verifique as redes locais e da VPN. Defina `DEV_SUBNET` no shell com uma faixa privada livre, por exemplo `export DEV_SUBNET=10.253.114.0/28` se disponível. Mantenha essa mesma configuração ao subir e parar o projeto. A composição opcional usa a faixa indicada. Preservar as redes de outros projetos.
 
+Depois de `./dev up`, use `./dev probe`. O teste de saúde do contêiner web consulta o cliente do Vite. A sonda abre as duas vitrines, com limite de cinco segundos por consulta. Se a API responder e as lojas falharem, registre o resultado, confira os serviços e repita a sonda sem recriar os dados. Uma falha persistente impede avançar. Consulte [os sinais de operação](operacao.md) e investigue o servidor web e sua comunicação com a API.
+
+O ensaio `./dev restore-test` usa uma rede para os testes e cria mais duas durante a [prova de isolamento](isolamento.md). Se faltar espaço nas redes automáticas, confira as faixas do Docker, da máquina e da VPN. Escolha três faixas privadas livres e distintas entre si e da rede de desenvolvimento. Por exemplo, se as três faixas abaixo estiverem livres, execute na raiz do clone de ensaio.
+
+```sh
+TEST_SUBNET=10.253.119.176/28 \
+FENCE_LIVE_SUBNET=10.253.120.16/28 \
+FENCE_HELD_SUBNET=10.253.120.32/28 \
+./dev restore-test
+```
+
+Se a criação da cópia-base falhar por falta de leitura de `/opt/grade-recovery/archive.sh`, confira as permissões de `scripts/recovery` no clone. O PostgreSQL lê esse diretório num volume somente leitura. Um clone criado com `umask 077` pode impedir a leitura pelo usuário do contêiner. Use em uma cópia nova as permissões usuais do Git para esses scripts públicos. Mantenha `.env`, arquivos locais e credenciais privados. Não execute o banco como root.
+
 Com um clone persistente, guarde o `.env` local junto do ambiente. Regenerar a senha não muda um banco inicializado. Evite compartilhar a saída expandida de Compose ou dados de sessão. Dados de demonstração ficam fora de produção.
 
 A partir de `0002_tasks`, `./dev up` acrescenta ao `.env` as credenciais locais ausentes de despacho e execução, provisiona os papéis antes da migração e inicia o trabalhador. A API mantém sua conexão separada. Ao editar o trabalhador, repita `./dev up` para reconstruir a imagem. Veja [como verificar a fila e retomar uma implantação](tarefas.md).

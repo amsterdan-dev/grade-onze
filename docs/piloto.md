@@ -1,15 +1,35 @@
 # Piloto do Grade Onze
 
-**Roteiro para uso privado. Piloto humano ainda não realizado.** A versão de laboratório usa lojas, pessoas, peças, pagamentos e remessas fictícios. O ensaio técnico de [carga](carga.md) mede desempenho. O objetivo aqui é observar se alguém consegue fechar uma encomenda, corrigir um erro e explicar o que aconteceu.
+**Rodada técnica de 23/12/2026.** A entrega 08 usa agentes em ambientes descartáveis. A rodada com pessoas foi cancelada. Todas as lojas, identidades, encomendas, cobranças e remessas são de laboratório. As [provas de carga](carga.md) e o [aceite técnico](aceite.md) têm objetivos distintos.
 
-## Antes do convite
+## Simulação automatizada
+
+Parta de um clone completo da revisão `9ff512a`, com Git e Docker. Confira o [ambiente local](desenvolvimento.md), incluindo as redes disponíveis. Execute `./dev doctor`, `./dev up` e `./dev probe`. A sonda deve confirmar a API e as duas lojas. Pare os serviços com `./dev down`. Esse comando preserva o banco de desenvolvimento.
+
+1. Rode `./dev restore-test`. O comando prepara uma base descartável, ensaia o aceite, testa as integrações e verifica a retomada. Se só precisar demonstrar a disputa pela última peça e a jornada dos doze kits, use `./dev acceptance`.
+2. Rode `./dev e2e` para os percursos de navegador da revisão. Rode `./dev ui-check` para as verificações de interface. Em estações pequenas, execute as baterias pesadas uma de cada vez. Confira as falhas antes de repetir.
+3. Para ampliar a prova, use os roteiros abaixo em cópias independentes da mesma revisão. Confira a abertura inicial em [Coleções](../web/e2e/marketplace.spec.ts) antes de iniciar as cinco compras. Os casos complementares dos agentes foram preparados separadamente da suíte da main. Cada agente controla um navegador de teste ou chama a API. Uma etapa feita pela API comprova os efeitos no servidor. Uma etapa com resposta substituída avalia somente a tela.
+
+| Perfil | Tarefa complementar | Prova de referência no projeto |
+| --- | --- | --- |
+| Compradora | Distribuir cinco sessões com tela móvel entre Aurora e Maré. Comparar as ofertas, personalizar, perder a resposta de confirmação e recuperar o recibo na loja correta. | [Busca](../web/e2e/marketplace.spec.ts) e [perda de resposta](../web/e2e/demo-purchase.spec.ts) |
+| Capitã e atleta | Disputar a 10 e recuperar a inscrição com a 11. Conferir peças, pagamento e acesso ao recibo em duas campanhas. | [Kit](../web/e2e/team-access-campaign.spec.ts), [pagamento](../web/e2e/team-payment.spec.ts) e [pendências](../web/e2e/campaign-follow-up.spec.ts) |
+| Operadora | Conferir a revisão da arte e a ordem, identificar a peça errada e retomar a reposição sem duplicar o trabalho. | [Arte](../web/e2e/artwork.spec.ts), [fábrica](../web/e2e/factory.spec.ts), [expedição](../web/e2e/fulfillment.spec.ts) e [saldo](../web/e2e/settlements-reports.spec.ts) |
+
+Registre separadamente a condição inicial, a falha, o que persistiu, a ação de recuperação e a contagem final. Confira o [diário da entrega](plano.md#diário-de-execução) para os resultados. Sessões simuladas não medem autonomia de pessoas, tempo economizado na confecção, uso em celular físico, satisfação ou intenção de contratar.
+
+## Roteiro reservado a uma futura rodada com pessoas
+
+Só use o restante deste documento se o responsável pelo produto autorizar outra rodada. O objetivo é observar se alguém consegue fechar uma encomenda, corrigir um erro e explicar o que aconteceu.
+
+### Antes do convite
 
 - Produto e operação identificam a revisão com `git rev-parse HEAD`, conferem [evidências e riscos](plano.md) e registram a decisão de iniciar ou interromper. Exija autorização específica para convidar e participação voluntária de pessoas adultas. Combine duração, direito de parar, acesso às notas e data de descarte. Não grave a sessão.
 - Na primeira conversa, ouça duas confecções, duas pessoas que organizam times e duas atletas. Pergunte onde mudou o último pedido, quem percebeu e quanto custou refazer. Como resolveram dois números iguais ou uma desistência após pagar? Como a atleta conferiu as medidas e soube que havia pago? Peça um exemplo sem identificação. Registre tempo e correções de uma encomenda comparável por equipe.
 - Em uma cópia descartável do [ambiente local](desenvolvimento.md), execute `./dev doctor`, `./dev up` e `./dev probe`. Confira a porta indicada. Os links abaixo usam 5173. A equipe prepara perfis de navegador separados para as [contas de campanha](campanhas.md), [moderação](suspensao.md#moderação-na-central) e [atendimento](atendimento-web.md). Duas abas da mesma loja compartilham a sessão. Use somente dados inventados e uma chave de acesso de teste para a moderação.
 - Para cada pessoa, prepare uma campanha nova e uma sessão sem atividade anterior de terceiros. Reserve dois percursos completos para a medição. Na [Aurora](http://aurora.localhost:5173/time), proponha azul a R$ 100 e branca a R$ 110, com aprovação conjunta. Na [Maré](http://mare.localhost:5173/time), proponha kit a R$ 199,90 com aprovação por grupo. Use mínimo de uma unidade por grupo, números exclusivos e prazo futuro. A mesma atleta fará também uma compra avulsa na Aurora.
 
-## Percurso por perfil
+### Percurso por perfil
 
 Leia apenas a tarefa à pessoa. Guarde as instruções de conferência para quem observa. Cronometre sem ensinar o caminho. Se precisar orientar, marque a intervenção antes de ajudar. A ordem das linhas permite alternar os perfis.
 
@@ -32,13 +52,13 @@ Leia apenas a tarefa à pessoa. Guarde as instruções de conferência para quem
 
 Ao final, a responsável pela loja repete sem ajuda a conferência, a identificação da revisão autorizada e a recuperação de uma pendência. Uma aba interrompida testa a retomada da tela. Para comprovar queda de processo e perda de dados, consulte separadamente os [ensaios de operação](operacao.md) e a [recuperação física](recuperacao-fisica.md).
 
-## Conferência visual e assistiva
+### Conferência visual e assistiva
 
 1. Compare cada tela com o [inventário](interface.md). Confira qual loja, peça, próximo passo e estado a pessoa identifica sem ajuda. Use as duas lojas em 320, 360, 768 e 1440 px, toque, zoom de 200%, contraste reforçado, textos longos, tela vazia e falha de imagem. Teste também entrada, convite, recuperação, diálogos e saída. Exija leitura sem depender da cor.
 2. Com teclado e leitor de tela, percorra a disputa pela 10, a prova textual, os dois últimos cortes em **Pendentes** e o estorno. Repita com movimento completo e reduzido. Verifique foco visível, Escape, retorno ao comando e um anúncio por mudança. Ao retirar a penúltima peça, o foco vai à próxima. Ao retirar a última, vai a **Fila de corte**. No estorno, ouça quantia, situação e referência.
 3. Confira ordem e comprovante impressos em preto e branco. Identifique revisão e peça até em uma via vencida. Reserve `./dev ui-check` para a revisão automatizada. Registre separadamente o uso de leitor real, impressão e celular físico. Os endereços locais do computador não abrem o laboratório no telefone. Sem ambiente privado validado para o aparelho, deixe essa prova pendente.
 
-## Ficha privada e decisão
+### Ficha privada e decisão
 
 Copie apenas o modelo para um registro restrito fora do repositório. Use uma linha por tarefa. Não anexe telas de sessão, nomes, contatos, credenciais, códigos de acesso ou identificadores de pedidos.
 

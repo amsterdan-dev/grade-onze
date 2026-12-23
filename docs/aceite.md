@@ -1,6 +1,6 @@
 # Aceite técnico do Grade Onze
 
-**Parecer de 23/12/2026 · Codex, responsável técnico.** A revisão `87ca6fd` concluiu a etapa 07 em laboratório. A etapa 08 confronta as evidências com os 39 itens e os 17 cenários da v020. **A liberação comercial permanece bloqueada.** O piloto com pessoas, a aprovação do produto e a autorização operacional continuam pendentes.
+**Parecer de 23/12/2026 · Codex, responsável técnico.** A revisão `87ca6fd` concluiu a etapa 07 em laboratório. A v021 mantém os 39 itens e os 17 cenários da v020. Na etapa 08, o responsável pelo produto optou pela [simulação com agentes](piloto.md#simulação-automatizada) e cancelou a rodada com voluntários. A aprovação do software é uma decisão separada. **A liberação comercial permanece bloqueada.**
 
 O [diário de execução](plano.md#diário-de-execução) identifica as execuções, os PRs e os resultados de cada revisão. O teste ligado a uma linha mostra o caso reproduzível. O resultado registrado se limita à versão e ao ambiente ensaiados. Uma verificação feita durante a etapa 08 é identificada à parte até que seu próprio PR passe pela integração.
 
@@ -13,6 +13,7 @@ O [diário de execução](plano.md#diário-de-execução) identifica as execuç�
 | 05 · Fábrica | PR #29 · `3ac4d8c` | Aceite da arte, materiais, agenda e peças |
 | 06 · Pós-venda | PR #30 · `4ee31c9` | Entrega, atendimento, ajustes e repasses |
 | 07 · Operação | PR #31 · `87ca6fd` | CI e CD conferidos, contrato 0.18.0 e banco `0036_payment_labs` |
+| 08 · Aceite técnico | PRs #32 a #35 · `9ff512a` | Demonstração, conferência por perfil, recuperação do pedido e estabilidade da vitrine |
 
 A CI da saída 07 registrou 328 testes rápidos de API, 70 de frontend, 170 integrações, 62 jornadas funcionais e 34 provas visuais. Esses totais descrevem a suíte, sem atribuir um resultado humano a uma prova automática. T8 é inaplicável no modo individual. As demais linhas distinguem o que foi observado e o que ainda exige outra prova.
 
@@ -28,7 +29,7 @@ O [PR #32](https://github.com/caranguejo-mg/grade-onze/pull/32#issuecomment-7980
 | Financeiro | Conferir o custo usado na margem, a revisão e a autorização antes do arquivo. | [Exportação por loja](../api/tests/test_reports_postgres.py) e [download do CSV](../web/e2e/settlements-reports.spec.ts) |
 | Equipe web | Recusar rotas sem responsável, tarefa, referência ou conferência. | [Inventário](interface.md#rotas-de-página) e `./dev docs` |
 
-As provas usam dados fictícios. Para liberar o produto, registre separadamente o [resultado do piloto](piloto.md) e atualize as condições para a decisão.
+As provas usam dados fictícios. Para avaliar o projeto, confira o [registro da simulação](piloto.md#simulação-automatizada), os [custos simulados](custos.md) e os limites de cada prova. Para abrir a operação comercial, reveja também as condições abaixo.
 
 ## Reproduzir a demonstração
 
@@ -134,7 +135,7 @@ Cada cenário associa exemplos do plano às provas acima. As situações assinal
 
 ## Condições para nova decisão
 
-- **Produto e confecções** devem registrar autorização, perfis participantes e resultado do piloto. Uma pessoa da loja precisa repetir a jornada essencial sem ajuda do desenvolvimento. Incluir o tratamento de uma peça defeituosa e de uma interrupção durante a correção.
+- **Produto e confecções** precisam de validação humana antes de alegar prontidão comercial. Uma futura rodada depende de nova autorização e deve registrar perfis participantes e resultados. Uma pessoa da loja precisa repetir a jornada essencial sem ajuda do desenvolvimento. Incluir o tratamento de uma peça defeituosa e de uma interrupção durante a correção.
 - **Operação** deve verificar os [limites de carga](carga.md), a custódia das cópias e o [plano de recuperação](operacao.md). A rodada de 30 minutos atingiu 25 requisições por segundo, com p95 de 159,04 ms no catálogo e 513,72 ms nos pedidos. Houve picos parciais acima da meta. No restauro local, o isolamento levou 17 s, a compra terminou aos 55 s e o reparo seletivo aos 64 s. A espera humana, a transferência remota e a disponibilidade mensal continuam sem medição real.
 - **Financeiro e suporte** devem conferir custos mensais e por pedido, conciliação, atendimento e responsabilidades com os prestadores efetivos. Os exemplos em reais usam o simulador.
 - **Codex, na verificação técnica**, consolida a evidência da versão conferida. Produto e operação registram a decisão final e as restrições aceitas. Se persistir risco de cobrança duplicada, divergência de saldo, acesso indevido, fabricação incorreta ou retomada insegura, manter o avanço bloqueado e repetir a prova afetada após a correção.
