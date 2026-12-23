@@ -397,3 +397,16 @@ def test_b4_is_separate_from_a_shop_or_moderation_and_binds_both_ids() -> None:
         "x-csrf-token",
         "idempotency-key",
     }
+
+
+def test_marketplace_lists_only_public_fields_on_the_central_host() -> None:
+    schema = app.openapi()
+    operation = schema["paths"]["/api/marketplace"]["get"]
+    assert "security" not in operation
+    assert operation["operationId"] == "browseMarketplace"
+    assert {p["name"] for p in operation["parameters"]} == {"q", "after"}
+    assert set(operation["responses"]) == {"200", "404", "422"}
+    models = schema["components"]["schemas"]
+    assert set(models["MarketplaceItem"]["properties"]) == {"host", "store", "product"}
+    assert set(models["MarketplacePage"]["properties"]) == {"items", "next_after"}
+    assert models["MarketplaceItem"]["properties"]["product"]["$ref"].endswith("/ShopProduct")
