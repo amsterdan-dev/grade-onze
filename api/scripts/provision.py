@@ -273,6 +273,63 @@ def grant_checkout(db: Connection) -> None:
         )
 
 
+def seed_campaigns(db: Connection, hasher: PasswordHasher) -> None:
+    if not os.getenv("REVIEW_PASSWORD") or not db.scalar(
+        text("SELECT to_regclass('public.campaigns') IS NOT NULL")
+    ):
+        return
+    for index, host in ((1, "aurora.localhost"), (2, "mare.localhost")):
+        shop = UUID(int=index)
+        db.execute(text("SELECT set_config('app.store_id',:id,true)"), {"id": str(shop)})
+        for actor, email in ((401, "ana@example.test"), (402, "bia@example.test")):
+            db.execute(
+                text("""
+                WITH added AS (
+                    INSERT INTO members(store_id,actor,email,password_hash,can_edit)
+                    SELECT store_id,:actor,:email,:hash,false FROM store_hosts
+                    WHERE store_id=:shop AND host=:host AND active
+                    ON CONFLICT DO NOTHING RETURNING store_id,actor
+                )
+                INSERT INTO demo_buyers(store_id,actor)
+                SELECT store_id,actor FROM added
+            """),
+                {
+                    "shop": shop,
+                    "actor": UUID(int=actor),
+                    "email": email,
+                    "host": host,
+                    "hash": hasher.hash(os.environ["DEMO_PASSWORD"]),
+                },
+            )
+    db.execute(
+        text("""
+        GRANT EXECUTE ON FUNCTION campaign_directory(uuid),campaign_detail(uuid,uuid,text),
+            campaign_prior(uuid,uuid,text),campaign_record(uuid,uuid,uuid,text,text),
+            campaign_offer(uuid,uuid,bigint,text,timestamptz,jsonb),
+            campaign_enroll(uuid,uuid,text,bigint,text,uuid),
+            campaign_choice(uuid,uuid,uuid,bigint,jsonb),campaign_advance(uuid,uuid,text,boolean)
+        TO grade_app
+    """)
+    )
+    if db.scalar(text("SELECT to_regclass('public.roster_assignments') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION roster_numbers(uuid,uuid),
+                roster_assign(uuid,uuid,uuid,integer),roster_release(uuid,uuid,uuid)
+            TO grade_app
+        """)
+        )
+    if db.scalar(text("SELECT to_regclass('public.team_orders') IS NOT NULL")):
+        db.execute(
+            text("""
+            GRANT EXECUTE ON FUNCTION team_open(uuid,uuid,uuid,bigint,jsonb),
+                team_sales_for(uuid,uuid),team_void(uuid,uuid,uuid,uuid,uuid,boolean),
+                team_expire_due(uuid,uuid)
+            TO grade_app
+        """)
+        )
+
+
 def seed() -> None:
     hasher = PasswordHasher()
     with database("grade_schema", "MIGRATION_PASSWORD").begin() as db:
@@ -351,6 +408,7 @@ def seed() -> None:
         seed_purchases(db)
         seed_catalog(db, hasher)
         grant_checkout(db)
+        seed_campaigns(db, hasher)
 
 
 if __name__ == "__main__":

@@ -14,23 +14,28 @@ def contract(app: FastAPI) -> dict[str, Any]:
     }
     for path, operations in schema["paths"].items():
         for verb, operation in operations.items():
-            if path in {
-                "/api/store",
-                "/api/demo-purchases",
-                "/api/cart",
-                "/api/orders",
-                "/api/orders/{order_id}",
-                "/api/orders/{order_id}/events",
-                "/api/orders/{order_id}/adjustments",
-                "/api/catalog",
-                "/api/catalog/items",
-                "/api/catalog/items/{sku}",
-                "/api/team-access",
-                "/api/team-roster",
-                "/api/team-challenges",
-                "/api/team-change-challenges",
-                "/api/team-changes",
-            } or (path == "/api/session" and verb in {"get", "delete"}):
+            if (
+                path.startswith("/api/campaigns")
+                or path
+                in {
+                    "/api/store",
+                    "/api/demo-purchases",
+                    "/api/cart",
+                    "/api/orders",
+                    "/api/orders/{order_id}",
+                    "/api/orders/{order_id}/events",
+                    "/api/orders/{order_id}/adjustments",
+                    "/api/catalog",
+                    "/api/catalog/items",
+                    "/api/catalog/items/{sku}",
+                    "/api/team-access",
+                    "/api/team-roster",
+                    "/api/team-challenges",
+                    "/api/team-change-challenges",
+                    "/api/team-changes",
+                }
+                or (path == "/api/session" and verb in {"get", "delete"})
+            ):
                 operation["security"] = [{"StoreSession": []}]
             if path in {
                 "/api/moderation-challenges",
