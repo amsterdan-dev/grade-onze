@@ -288,6 +288,47 @@ test "$(source_sql "$direct_access")" = t || { echo "Acesso indevido ao pedido" 
 test "$(source_sql "$direct_history")" = t || { echo "Reserva ou pedido inválido" >&2; exit 1; }
 expected_direct="$(source_sql "$direct_digest")"
 test -n "$expected_direct"
+# Confirm protected operation records and durable grants independently of active sessions.
+operation_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    ) SELECT (SELECT count(DISTINCT c.oid)=6 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN (
+            'artwork_creators'::regclass,'sales_exports'::regclass,'store_ratings'::regclass,
+            'rating_receipts'::regclass,'rating_scope'::regclass,'rating_trials'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=12 AND bool_and(
+        p.prosecdef=(p.proname<>'score_document') AND
+        has_function_privilege(role_name,p.oid,'EXECUTE')=(role_name='grade_app'
+            AND p.proname IN ('artwork_context','sales_report','public_scores',
+                'issue_rating','take_rating','finish_rating')))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+            AND p.proname IN ('artwork_context','artwork_creator','art_is_captain','sales_report',
+                'public_scores','issue_rating','take_rating','finish_rating','submit_score',
+                'score_document','rating_page','rating_target'))"
+operation_history="SELECT EXISTS(SELECT FROM artwork_creators)
+    AND EXISTS(SELECT FROM sales_exports)
+    AND EXISTS(SELECT FROM store_ratings r JOIN rating_receipts p
+        ON r.id=p.rating AND r.revision=p.revision+1 AND r.store_id=p.store_id
+        WHERE r.status='held' AND p.decision->>'action'='hold')
+    AND NOT EXISTS(SELECT FROM store_ratings r WHERE r.revision-1<>(
+        SELECT count(*) FROM rating_receipts p WHERE p.store_id=r.store_id AND p.rating=r.id
+            AND p.revision BETWEEN 1 AND r.revision-1))
+    AND NOT EXISTS(SELECT FROM store_ratings r WHERE NOT EXISTS(
+        SELECT FROM support_events e WHERE e.store_id=r.store_id AND e.order_id=r.order_id
+            AND e.action='rate' AND e.details->'share'='true'::jsonb))"
+operation_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'creators',(SELECT jsonb_agg(c ORDER BY store_id,actor) FROM artwork_creators c),
+    'exports',(SELECT jsonb_agg(x ORDER BY store_id,actor,operation) FROM sales_exports x),
+    'ratings',(SELECT jsonb_agg(r ORDER BY id) FROM store_ratings r),
+    'scope',(SELECT jsonb_agg(a ORDER BY store_id,actor) FROM rating_scope a),
+    'decisions',(SELECT jsonb_agg(d ORDER BY id) FROM rating_receipts d)
+    )::text,'UTF8')),'hex')"
+test "$(source_sql "$operation_access")" = t || { echo "Acesso à operação inválido" >&2; exit 1; }
+test "$(source_sql "$operation_history")" = t || { echo "Operação sem lastro" >&2; exit 1; }
+expected_operation="$(source_sql "$operation_digest")"
+test -n "$expected_operation"
+
 # Keep invitations, accepted choices and released numbers with their original sales.
 # Compare durable state. The clock may pass a campaign's deadline during recovery.
 factory_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
@@ -584,6 +625,14 @@ test "$(restored 'SELECT count(*) FROM support_access')" = 0
 test "$(restored 'SELECT count(*) FROM moderation_sessions')" = 0
 test "$(restored 'SELECT count(*) FROM moderation_trials')" = 0
 test "$(restored 'SELECT count(*) FROM listing_trials')" = 0
+test "$(restored 'SELECT count(*) FROM rating_trials')" = 0
+test "$(restored "$operation_access")" = t
+test "$(restored "$operation_history")" = t
+test "$(restored "$operation_digest")" = "$expected_operation" || {
+  echo "Escopo, autoria, exportação ou moderação divergente" >&2
+  exit 1
+}
+echo "Criação, avaliações compartilhadas e exportações conferidas. Desafios revogados."
 test "$(restored "$listings")" = t
 test "$(restored "$listing_history")" = t
 test "$(restored "$listing_rows")" = "$expected_listings" || {
