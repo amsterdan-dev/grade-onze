@@ -1,3 +1,4 @@
+import { showMarketplace } from "./marketplace-view.mjs";
 import { showFulfillment } from "./fulfillment-view.mjs";
 import { showSupport } from "./support-view.mjs";
 import { showSettlements } from "./settlements-view.mjs";
@@ -370,4 +371,18 @@ for (const [name, open] of [
       });
     });
   }
+}
+
+for (const width of [320, 1440]) {
+  test("coleções públicas em " + width + " px", async ({ page }) => {
+    await showMarketplace(page, width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page).toHaveScreenshot("colecoes-" + width + ".png", {
+      animations: "disabled",
+      fullPage: true,
+      maxDiffPixelRatio: 0.002,
+    });
+  });
 }
