@@ -141,6 +141,8 @@ def test_connection_never_keeps_context_and_cannot_write_across_stores() -> None
                 expected = ["ana@example.test", "bia@example.test", "lia@example.test"]
                 if host == "mare.localhost":
                     expected.append("rita@example.test")
+                else:
+                    expected.append("vera@example.test")
                 assert (
                     list(db.scalars(text("SELECT email FROM members ORDER BY email"))) == expected
                 )

@@ -410,3 +410,44 @@ def test_marketplace_lists_only_public_fields_on_the_central_host() -> None:
     assert set(models["MarketplaceItem"]["properties"]) == {"host", "store", "product"}
     assert set(models["MarketplacePage"]["properties"]) == {"items", "next_after"}
     assert models["MarketplaceItem"]["properties"]["product"]["$ref"].endswith("/ShopProduct")
+
+
+def test_ratings_disclose_only_the_aggregate_and_require_a_separate_moderation_proof() -> None:
+    spec = app.openapi()
+    summary = spec["paths"]["/api/ratings"]["get"]
+    assert summary["operationId"] == "readStoreRatings"
+    assert "security" not in summary
+    schemas = spec["components"]["schemas"]
+    assert set(schemas["RatingSummary"]["properties"]) == {"count", "stars_total"}
+    assert set(schemas["Rating"]["properties"]) == {
+        "id",
+        "store",
+        "stars",
+        "revision",
+        "status",
+        "reason",
+    }
+    for suffix, operation in [
+        ("challenges", "beginRatingCheck"),
+        ("reviews", "completeRatingCheck"),
+    ]:
+        route = spec["paths"]["/api/rating-" + suffix]["post"]
+        assert route["operationId"] == operation
+        assert route["security"] == [{"ModeratorSession": []}]
+        assert any(
+            h["name"].lower() == "x-csrf-token" and h["required"] for h in route["parameters"]
+        )
+        for status in ("401", "403", "404", "422"):
+            assert "application/problem+json" in route["responses"][status]["content"]
+    for model in ("Rating", "RatingAnswer", "RatingDecision", "RatingCheck"):
+        assert schemas[model]["additionalProperties"] is False
+    assert schemas["RatingAnswer"]["properties"]["credential"]["writeOnly"]
+    assert schemas["SupportCommand"]["properties"]["share"]["default"] is False
+
+
+def test_moderating_ratings_keeps_existing_team_and_suspension_types_stable() -> None:
+    models = app.openapi()["components"]["schemas"]
+    assert models["Action"]["enum"] == ["editar", "consultar", "remover", "transferir"]
+    assert models["Reason"]["enum"] == ["commercial", "security"]
+    assert models["RatingAction"]["enum"] == ["publish", "hold"]
+    assert models["RatingReason"]["enum"] == ["duplicate", "invalid", "verified"]

@@ -24,6 +24,7 @@ const blue = {
   description_sponsor: "Orla",
   description_proof_id: "blue-id",
   approved: false,
+  author_is_captain: false,
 };
 const white = {
   ...blue,
@@ -45,6 +46,28 @@ const board = {
 const reading = { board, etag: '"terceira"' };
 const checked = { ...representation(inspect(reading, blue), "text"), checked: true };
 const blueScope = { id: blue.id, group: "blue", revision: 3, quantity: 15 };
+
+test("a capitã não aprova autoria própria e a criação pode republicar sem trocar o nome", () => {
+  const own = { ...blue, author_is_captain: true };
+  const partial = { ...reading, board: { ...board, proofs: [own, white] } };
+  const ownCheck = { ...checked, reading: partial, proof: own };
+  const otherCheck = { ...checked, reading: partial, proof: white };
+  expect(approve(partial, [ownCheck], "blue")).toBeNull();
+  expect(approve(partial, [otherCheck], "white")).toBeTruthy();
+  expect(publish(partial, own, own.sponsor)).toMatchObject({ action: "publish" });
+  expect(publish(partial, own, own.sponsor, true)).toBeNull();
+  const joint = { ...partial, board: { ...partial.board, policy: "joint" as const } };
+  const items = [ownCheck, otherCheck].map((item) => ({ ...item, reading: joint }));
+  expect(approve(joint, items)).toBeNull();
+});
+
+test("uma prova sem indicação de autoria impede a confirmação", () => {
+  const incomplete = { ...blue };
+  Reflect.deleteProperty(incomplete, "author_is_captain");
+  const snapshot = { ...reading, board: { ...board, proofs: [incomplete, white] } };
+  expect(validBoard(snapshot)).toBe(false);
+  expect(publish(snapshot, incomplete, "Orla Sul")).toBeNull();
+});
 
 test("F1 · uma imagem atrasada ou com erro não completa a dupla atual", () => {
   const previous = { ...blue, revision: 2 };
