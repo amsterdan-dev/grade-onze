@@ -75,18 +75,22 @@ class SettlementTotals:
 
 
 def daily(movements: tuple[SettlementMovement, ...], day: date) -> SettlementTotals:
-    """Use cumulative balances at both day boundaries to retain rounding cents."""
+    return between(movements, day, day)
+
+
+def between(movements: tuple[SettlementMovement, ...], start: date, end: date) -> SettlementTotals:
+    """Use cumulative balances at both period boundaries to retain rounding cents."""
     opening = closing = captured = refunded = sent = 0
     for row in movements:
         when = row.at.astimezone(UTC).date()
-        if when > day:
+        if when > end:
             continue
         if row.kind in {"capture", "refund"}:
             value = row.cents if row.kind == "capture" else -row.cents
             closing += value
-            if when < day:
+            if when < start:
                 opening += value
-        if when == day:
+        if when >= start:
             if row.kind in {"capture", "excess"}:
                 captured += row.cents
             elif row.kind in {"refund", "excess_return"}:

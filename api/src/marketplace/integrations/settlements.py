@@ -13,6 +13,9 @@ from marketplace.modules.payments.public import (
     FinanceConflict,
     Identity,
     PayoutJournal,
+    Period,
+    SalesJournal,
+    SalesReport,
     SettlementDenied,
     SettlementInstruction,
     SettlementReceipt,
@@ -51,6 +54,12 @@ class StoreSettlements:
         # by one SELECT with stable projections, including all movements.
         with self.transaction(identity) as (db, shop):
             return PayoutJournal(db, shop).read(day)
+
+    def sales(
+        self, identity: Identity, period: Period, key: UUID | None, expected: str | None
+    ) -> SalesReport:
+        with self.transaction(identity) as (db, shop):
+            return SalesJournal(db, shop).read(identity[0], period, key, expected)
 
     def record(
         self, identity: Identity, order: UUID, key: UUID, event: SettlementInstruction

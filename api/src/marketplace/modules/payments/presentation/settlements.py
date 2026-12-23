@@ -14,6 +14,7 @@ from ..application.settlements import (
     SettlementService,
 )
 from ..domain.payouts import SettlementAction
+from .reports import install_reports
 
 
 class SettlementEvent(BaseModel):
@@ -55,4 +56,5 @@ def install_settlements(
             SettlementInstruction(body.action, body.amount_cents, body.revision),
         )
 
+    install_reports(router, service, user, errors)
     app.include_router(router)
