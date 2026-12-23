@@ -1,0 +1,94 @@
+.proposal-new {
+  color: var(--ink);
+  margin-block: 16px 24px;
+  overflow-wrap: anywhere;
+}
+.proposal-new summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  width: fit-content;
+  padding: 10px 18px;
+  border: 1px solid var(--blue);
+  background: white;
+  color: var(--blue);
+  font-weight: 750;
+  cursor: pointer;
+}
+.proposal-new[open] summary {
+  background: var(--blue);
+  color: white;
+}
+.proposal-new[open] summary svg {
+  transform: rotate(45deg);
+}
+.proposal-form {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  background: white;
+  border-top: 4px solid var(--blue);
+  padding: clamp(16px, 3vw, 34px);
+}
+.proposal-form fieldset:not([hidden]),
+.proposal-fields,
+.proposal-review {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.proposal-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.proposal-fields label {
+  display: grid;
+  gap: 6px;
+  font-weight: 750;
+  min-width: 0;
+}
+.proposal-fields input,
+.proposal-fields select {
+  min-width: 0;
+  width: 100%;
+  font: 500 1rem/1.5 var(--text);
+  background: white;
+  min-height: 46px;
+  border: 1px solid var(--muted);
+  padding: 8px 10px;
+}
+.proposal-exclusive {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.proposal-exclusive input {
+  accent-color: var(--blue);
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.proposal-review {
+  padding-inline-start: 18px;
+  border-inline-start: 5px solid var(--coral);
+  gap: 8px;
+}
+.proposal-form > .action {
+  justify-self: start;
+}
+.proposal-form [role="alert"] {
+  padding: 12px;
+  font-weight: 700;
+  border-left: 4px solid var(--coral);
+  background: var(--paper);
+}
+@media (max-width: 750px) {
+  .proposal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .proposal-form > .action,
+  .proposal-form .actions .action {
+    padding-inline: 10px;
+  }
+}

@@ -5,10 +5,18 @@ from typing import Any
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import text
 
+from marketplace.integrations.campaigns import StoreCampaigns
 from marketplace.integrations.carts import StoreCarts
 from marketplace.integrations.catalog import StoreCatalog
 from marketplace.integrations.orders import StoreOrders
 from marketplace.integrations.purchases import StorePurchases
+from marketplace.modules.campaigns.application.ports import Desk
+from marketplace.modules.campaigns.application.service import CampaignService
+from marketplace.modules.campaigns.domain.roster import NumberTaken
+from marketplace.modules.campaigns.domain.window import CampaignConflict, CampaignDenied
+from marketplace.modules.campaigns.infrastructure.postgres import CampaignJournal
+from marketplace.modules.campaigns.infrastructure.roster import Roster
+from marketplace.modules.campaigns.presentation.http import install_campaigns
 from marketplace.modules.commerce.application.carts import Carts
 from marketplace.modules.commerce.application.catalog import CatalogDenied, CatalogService
 from marketplace.modules.commerce.application.orders import DirectSales, MissingOrder
@@ -72,13 +80,16 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.15.0")
+app = PlatformAPI(title="Grade Onze", version="0.16.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
 ERRORS.update(
     {
+        CampaignDenied: (403, "campaign_denied", "Sem acesso à campanha nesta loja."),
+        CampaignConflict: (409, "campaign_conflict", "Confira a inscrição e a versão da proposta."),
+        NumberTaken: (409, "number_taken", "Esse número já foi escolhido. Escolha outro."),
         MissingOrder: (404, "order_missing", "Pedido indisponível nesta loja."),
         OrderConflict: (409, "order_conflict", "Confira o pedido, os itens e o valor atual."),
         FinanceConflict: (409, "finance_conflict", "Confira o saldo e a situação da tentativa."),
@@ -134,6 +145,23 @@ install_purchases(
 install_carts(
     app,
     Carts(StoreCarts(engine, access, CartRepository).transaction),
+    enabled=testing and central == "central.localhost",
+    cookie="grade_dev" if local else "__Host-grade",
+    host=hostname,
+    mutation_host=lambda request: require_origin(request, local=local),
+    problem=Problem,
+)
+install_campaigns(
+    app,
+    CampaignService(
+        StoreCampaigns(
+            engine,
+            access,
+            lambda db, shop, campaign, payments: Desk(
+                CampaignJournal(db, shop, campaign), Roster(db, shop, campaign), payments
+            ),
+        ).transaction
+    ),
     enabled=testing and central == "central.localhost",
     cookie="grade_dev" if local else "__Host-grade",
     host=hostname,

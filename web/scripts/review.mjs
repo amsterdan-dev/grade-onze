@@ -1,4 +1,5 @@
 import { showStatement } from "../e2e/order-view.mjs";
+import { showRoster } from "../e2e/roster-view.mjs";
 import { showShop } from "../e2e/shop-view.mjs";
 import { showVisitor, createShirt, openCatalog, reviewOffer } from "../e2e/catalog-view.mjs";
 import { showConfirmation, showListingQueue, showHold } from "../e2e/moderation-view.mjs";
@@ -37,6 +38,8 @@ try {
     ["venda", "/loja", ".shop-selection", "aurora"],
     ["estampa", "/loja", ".shop-selection", "mare"],
     ["pedido", "/loja", ".sale-ticket", "aurora"],
+    ["elenco", "/time", ".roster-form", "aurora"],
+    ["goleira", "/time", ".roster-form", "mare"],
     ["extrato", "/loja", ".sale-ticket", "aurora"],
   ]) {
     if (name === "suspensao") await showConfirmation(page);
@@ -48,6 +51,8 @@ try {
     else if (name === "venda") await showShop(page, "aurora.localhost", 1440);
     else if (name === "estampa") await showShop(page, "mare.localhost", 320);
     else if (name === "pedido") await showStatement(page, 320);
+    else if (name === "elenco") await showRoster(page, "aurora.localhost", 1440);
+    else if (name === "goleira") await showRoster(page, "mare.localhost", 320);
     else if (name === "extrato") await showStatement(page, 1440);
     else if (name === "nova-camisa") await createShirt(page);
     else if (name === "publicacao") await reviewOffer(page);

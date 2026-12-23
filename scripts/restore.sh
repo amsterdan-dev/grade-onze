@@ -279,6 +279,68 @@ test "$(source_sql "$direct_access")" = t || { echo "Acesso indevido ao pedido" 
 test "$(source_sql "$direct_history")" = t || { echo "Reserva ou pedido inválido" >&2; exit 1; }
 expected_direct="$(source_sql "$direct_digest")"
 test -n "$expected_direct"
+# Keep invitations, accepted choices and released numbers with their original sales.
+# Compare durable state. The clock may pass a campaign's deadline during recovery.
+campaign_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
+    'campaigns',(SELECT jsonb_agg(c ORDER BY store_id,id) FROM campaigns c),
+    'proposals',(SELECT jsonb_agg(p ORDER BY store_id,campaign_id,revision) FROM campaign_proposals p),
+    'members',(SELECT jsonb_agg(m ORDER BY store_id,campaign_id,id) FROM campaign_members m),
+    'invites',(SELECT jsonb_agg(i ORDER BY store_id,campaign_id,id) FROM campaign_invitations i),
+    'commands',(SELECT jsonb_agg(a ORDER BY store_id,actor,operation) FROM campaign_commands a),
+    'numbers',(SELECT jsonb_agg(r ORDER BY store_id,campaign_id,id) FROM roster_assignments r),
+    'orders',(SELECT jsonb_agg(o ORDER BY store_id,order_id) FROM team_orders o),
+    'lines',(SELECT jsonb_agg(l ORDER BY store_id,order_id,id) FROM team_lines l),
+    'cancelled',(SELECT jsonb_agg(v ORDER BY store_id,order_id,line_id) FROM team_cancellations v)
+    )::text,'UTF8')),'hex')"
+campaign_history="SELECT EXISTS (SELECT FROM roster_assignments WHERE released_at IS NULL)
+    AND EXISTS (SELECT FROM roster_assignments WHERE released_at IS NOT NULL)
+    AND EXISTS (SELECT FROM team_orders WHERE paid_at IS NOT NULL)
+    AND EXISTS (SELECT FROM team_cancellations WHERE joint AND adjustment_id IS NOT NULL)
+    AND EXISTS (SELECT FROM team_cancellations WHERE NOT joint)
+    AND NOT EXISTS (
+        SELECT FROM team_orders o JOIN campaign_members m
+            ON (m.store_id,m.campaign_id,m.id)=(o.store_id,o.campaign_id,o.member_id)
+        LEFT JOIN payment_orders p ON (p.store_id,p.order_id)=(o.store_id,o.order_id)
+        WHERE m.actor IS DISTINCT FROM p.actor OR p.total_cents IS DISTINCT FROM (
+            SELECT sum(l.unit_cents) FROM team_lines l
+            WHERE (l.store_id,l.order_id)=(o.store_id,o.order_id)
+        ) OR (o.paid_at IS NOT NULL AND NOT EXISTS (
+            SELECT FROM payment_movements x
+            WHERE (x.store_id,x.order_id)=(o.store_id,o.order_id)
+                AND x.action='capture' AND x.amount=p.total_cents
+        ))
+    ) AND NOT EXISTS (
+        SELECT FROM team_cancellations v LEFT JOIN payment_adjustments a
+            ON (a.store_id,a.order_id,a.id)=(v.store_id,v.order_id,v.adjustment_id)
+        WHERE v.adjustment_id IS NOT NULL AND (a.line_id IS DISTINCT FROM v.line_id
+            OR a.quantity<>1 OR a.reason<>'cancel')
+    )"
+campaign_access="WITH clients(role_name) AS (
+        VALUES ('grade_app'::name),('grade_worker'),('grade_dispatch'),('grade_review')
+    ) SELECT (SELECT count(DISTINCT c.oid)=9 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity
+        AND NOT has_table_privilege(role_name,c.oid,
+            'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'))
+        FROM clients CROSS JOIN pg_class c WHERE c.oid IN
+        ('campaigns'::regclass,'campaign_members'::regclass,'campaign_proposals'::regclass,
+         'campaign_invitations'::regclass,'campaign_commands'::regclass,'roster_assignments'::regclass,
+         'team_orders'::regclass,'team_lines'::regclass,'team_cancellations'::regclass))
+    AND (SELECT count(DISTINCT p.oid)=21 AND bool_and(p.prosecdef AND
+        has_function_privilege(role_name,p.oid,'EXECUTE') = (role_name='grade_app'
+            AND p.proname IN ('campaign_directory','roster_numbers','roster_assign',
+                'campaign_detail','campaign_prior','campaign_record','campaign_offer',
+                'campaign_enroll','campaign_choice','campaign_advance',
+                'roster_release','team_open','team_sales_for','team_void','team_expire_due')))
+        FROM clients CROSS JOIN pg_proc p WHERE p.pronamespace='public'::regnamespace
+        AND p.proname IN ('campaign_directory','roster_numbers','roster_assign','roster_release',
+            'campaign_detail','campaign_prior','campaign_record','campaign_offer',
+            'campaign_enroll','campaign_choice','campaign_advance',
+            'team_open','team_sales_for','team_void','team_expire_due','require_campaign_actor',
+            'campaign_editor','campaign_has_sale','campaign_owes_pieces',
+            'campaign_charge_expired','stock_fulfillable'))"
+test "$(source_sql "$campaign_access")" = t || { echo "Acesso indevido à campanha" >&2; exit 1; }
+test "$(source_sql "$campaign_history")" = t || { echo "Vendas de time inválidas" >&2; exit 1; }
+expected_campaigns="$(source_sql "$campaign_digest")"
+test -n "$expected_campaigns"
 # Compare all seven payment relations without exposing accounts, sessions or references.
 # The financial worker stays disconnected until reconciliation is complete.
 payment_digest="SELECT encode(sha256(convert_to(jsonb_build_object(
@@ -472,6 +534,13 @@ test "$(restored "$payment_digest")" = "$expected_payments" || {
   exit 1
 }
 echo "Recebimentos, ajustes e fila preservados. Estorno incerto sem nova emissão."
+test "$(restored "$campaign_access")" = t
+test "$(restored "$campaign_history")" = t
+test "$(restored "$campaign_digest")" = "$expected_campaigns" || {
+  echo "Campanhas, numeração ou vendas de time divergentes após a recuperação" >&2
+  exit 1
+}
+echo "Campanhas, numeração, recebimentos e devoluções por linha recuperados."
 test "$(restored "$catalog_rows")" = "$expected_catalog" || {
   echo "Catálogo divergente após a recuperação" >&2
   exit 1

@@ -165,3 +165,13 @@ Os [cenários de revisão com Impeccable](../web/scripts/review.mjs) acrescentam
 Na primeira avaliação dos quatro estados, o Impeccable apontou nove problemas. O título do recibo repetia o endereço que já aparecia no cabeçalho. A estampa herdava uma cor clara na área de fundo claro. A tinta passou a ser própria do desenho, com contorno escuro sobre tecido azul ou verde e contorno branco sobre tecido claro. O texto da seleção permanece legível mesmo sem a foto. O cabeçalho e a confirmação de escolha receberam espaçamento explícito. O [Dockerfile](../web/Dockerfile) do navegador separa a cópia de dependências e das fontes para permitir reaproveitar a primeira camada durante a revisão das telas.
 
 Na repetição de 22/12/2026, Codex conferiu as quatro referências e o Impeccable registrou zero antipadrões nos 25 estados. Cada estado manteve um aviso pelas listras da marca, já documentadas na revisão da etapa anterior. A leitura das cores, dos tamanhos e dos valores tem identificação textual independente da decoração.
+
+## Entrega 04 · Meu time
+
+A faixa da campanha apresenta clube e prazo. A [escalação no computador](../web/e2e/visual.spec.ts-snapshots/elenco-1440-linux.png) usa camisas numeradas e a [versão móvel](../web/e2e/visual.spec.ts-snapshots/elenco-320-linux.png) permite saltar para a escolha. As cores distinguem as peças. O nome da função, a quantidade que falta e a marca **Você** continuam disponíveis por texto. A lista oferece outra leitura do campo. Os [desenhos vetoriais](../web/public/images/campaigns/) são do projeto.
+
+A [conta da capitã e a da goleira](../web/e2e/team-access-campaign.spec.ts) usam contextos de navegador distintos. A escolha de tamanho tem um rótulo próprio, separado das opções. O teste de [duas respostas atrasadas](../web/e2e/roster.spec.ts) mantém uma consulta antiga em voo e retém a recusa da 10 até confirmar a 11. A [prova de pagamento](../web/e2e/team-payment.spec.ts) verifica o foco ao sair da revisão, interrompe a resposta da captura e consulta o extrato sem recriar a compra.
+
+Na [revisão de estados](../web/scripts/review.mjs), o tempo e os dados da equipe ficam fixos para a comparação visual. As jornadas funcionais criam as propostas na API com sessões locais e banco temporário.
+
+A revisão inicial do elenco identificou oito ocorrências nas duas larguras. A faixa e as camisas agora têm bases opacas sob as letras e os números. Retiramos a linha acima do título que repetia o nome da loja. Em 22/12/2026, a segunda leitura do Impeccable registrou zero antipadrões nos 27 estados. Cada estado conserva o aviso de listras decorativas ligado à identidade do uniforme. O atalho da versão móvel coloca o foco diretamente no formulário, inclusive em elencos compridos.

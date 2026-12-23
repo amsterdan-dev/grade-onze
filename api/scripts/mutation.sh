@@ -19,3 +19,30 @@ for change in 's/self.revision + 1/self.revision/' 's/self.tag != expected/self.
   test "$code" = 1
   grep 'FAILED .*test_edit_store.py' result
 done
+cp original "$file"
+
+# Each run starts from a passing test and a clean module. Only pytest's
+# assertion-failure code counts as evidence, never a collection error.
+check_team_rule() {
+  source_file=$1
+  pattern=$2
+  suite=$3
+  pytest -q "$suite"
+  cp "$source_file" original
+  sed "$pattern" original > "$source_file"
+  ! cmp -s original "$source_file" || exit 1
+  code=0
+  pytest -q "$suite" >result 2>&1 || code=$?
+  test "$code" = 1
+  grep -F "FAILED $suite" result
+  cp original "$source_file"
+}
+
+campaigns=src/marketplace/modules/campaigns
+commerce=src/marketplace/modules/commerce
+check_team_rule "$campaigns/domain/grid.py" 's/minimum - total/minimum - sum(counts.values())/' \
+  "$campaigns/tests/test_grid.py"
+check_team_rule "$campaigns/domain/window.py" 's/now < deadline/now <= deadline/' \
+  "$campaigns/tests/test_window.py"
+check_team_rule "$commerce/domain/team_sales.py" 's/self.paid and not line.cancelled/self.paid/' \
+  "$commerce/tests/test_team_sales.py"

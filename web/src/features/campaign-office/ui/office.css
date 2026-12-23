@@ -1,0 +1,130 @@
+.team-page {
+  max-width: 1490px;
+  margin: auto;
+  padding: clamp(28px, 4vw, 62px) 5% 80px;
+  overflow-wrap: anywhere;
+}
+.team-page[data-store="mare.localhost"] {
+  --blue: #005647;
+}
+.team-title h1 {
+  font: 900 clamp(3.35rem, 8vw, 7rem)/0.96 var(--display);
+  text-transform: uppercase;
+  margin-block: 8px 32px;
+  letter-spacing: -0.04em;
+}
+.team-title em {
+  color: var(--blue);
+}
+.team-entry {
+  display: flex;
+  padding: clamp(20px, 5vw, 70px);
+  gap: clamp(24px, 6vw, 90px);
+  align-items: center;
+  flex-wrap: wrap;
+  color: white;
+  background: var(--blue);
+  border-bottom: 8px solid var(--coral);
+}
+.team-entry div {
+  flex: 1 1 280px;
+}
+.team-entry p {
+  max-width: 51ch;
+  margin-top: 18px;
+}
+.team-entry h2,
+.campaign-office h3 {
+  font: 800 clamp(1.6rem, 3vw, 2.4rem)/1 var(--display);
+  text-transform: uppercase;
+}
+.team-entry h2 {
+  font-size: clamp(2.6rem, 5vw, 4.5rem);
+  max-width: 17ch;
+}
+.campaign-office {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.office-invite form,
+.office-invite li,
+.office-refresh,
+.office-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+}
+.office-invite form {
+  align-items: end;
+}
+.office-refresh,
+.office-invite li {
+  justify-content: space-between;
+}
+.office-refresh p,
+.office-close p,
+.office-accept p,
+.office-invite p {
+  max-width: 68ch;
+  line-height: 1.5;
+}
+.office-invite ul,
+.office-history ol {
+  padding: 0;
+  list-style: none;
+}
+.office-invite li,
+.office-history li {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--roster-rule);
+}
+.office-close,
+.office-invite,
+.office-accept,
+.office-release,
+.office-history {
+  padding-block: 24px;
+  border-top: 2px solid var(--ink);
+}
+.office-close p,
+.office-invite p,
+.office-accept p,
+.office-release p,
+.office-history p {
+  margin-block: 12px;
+}
+.office-invite label {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 420px);
+  font-weight: 650;
+}
+.office-invite input {
+  width: 100%;
+  height: 48px;
+  background: white;
+  padding: 10px;
+  border: 1px solid var(--muted);
+}
+.office-release summary,
+.office-history summary {
+  cursor: pointer;
+  font-weight: 750;
+  padding: 10px 0;
+}
+.office-history time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.campaign-office > [role="alert"] {
+  border-inline-start: 5px solid var(--coral);
+  padding-inline: 15px;
+}
+.team-page .action {
+  height: auto;
+  min-height: 46px;
+  white-space: normal;
+}

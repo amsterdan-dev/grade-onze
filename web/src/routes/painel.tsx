@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { EditStoreName } from "@/features/edit-store-name";
 import { Catalog } from "@/features/catalog";
 import { TeamAccess } from "@/features/team-access";
@@ -12,13 +12,18 @@ function Panel() {
       key={host}
       catalog={(name, csrf, onSessionEnded) =>
         (host === "aurora.localhost" || host === "mare.localhost") && (
-          <Catalog
-            host={host}
-            name={name}
-            csrf={csrf}
-            key={"catalog-" + csrf}
-            onSessionEnded={onSessionEnded}
-          />
+          <>
+            <Link className="action secondary" to="/time">
+              Campanhas de uniformes
+            </Link>
+            <Catalog
+              host={host}
+              name={name}
+              csrf={csrf}
+              key={"catalog-" + csrf}
+              onSessionEnded={onSessionEnded}
+            />
+          </>
         )
       }
       team={(csrf, onSessionEnded) => (
