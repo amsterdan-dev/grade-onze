@@ -1,3 +1,4 @@
+import { publicPageFailure } from "@/api/public-error";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { isCentral } from "@/api/scope";
 import { AccountAccess } from "@/features/account-access";
@@ -12,8 +13,8 @@ export const Route = createFileRoute("/primeiro-acesso")({
     if (isCentral(host)) throw notFound();
     try {
       await queryClient.ensureQueryData(storefront(host));
-    } catch {
-      throw notFound();
+    } catch (error) {
+      publicPageFailure(error);
     }
   },
   component: EnrollmentPage,

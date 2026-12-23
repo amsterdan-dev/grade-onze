@@ -5,6 +5,48 @@ import { showMarketplace } from "./marketplace-view.mjs";
 const central = "http://central.localhost:5173";
 const address = central + "/colecoes";
 
+test("C2 · limpar ou refazer a busca retira a camisa anterior do endereço", async ({ page }) => {
+  const direct = "/loja?camisa=ORLA-27";
+  await page.goto(direct);
+  const input = page.getByRole("searchbox", { name: "Buscar camisas" });
+  await expect(input).toHaveValue("ORLA-27");
+  const clear = page.getByRole("button", { name: "Limpar filtros" });
+  await expect(clear).toBeEnabled();
+  await clear.press("Enter");
+  await expect(page).toHaveURL("/loja");
+  await page.reload();
+  await expect(input).toHaveValue("");
+  await expect(page.locator(".shop-code")).toContainText("ORLA-27-");
+  await page.goto(direct);
+  await input.fill("SEM-RESULTADO-000");
+  await input.press("Enter");
+  await expect(page).toHaveURL("/loja");
+  await expect(input).toHaveValue("SEM-RESULTADO-000");
+  await expect(page.getByText("Nenhuma camisa encontrada.")).toBeVisible();
+});
+
+test("C2 · o link da central exibe a camisa exata e o guia sem JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  try {
+    await page.goto(address);
+    await page.locator('a[href="//mare.localhost:5173/loja?camisa=ORLA-27"]').click();
+    await expect(page).toHaveURL("http://mare.localhost:5173/loja?camisa=ORLA-27");
+    await expect(page.locator(".shop-code")).toContainText("ORLA-27-");
+    await expect(page.locator(".shop-price")).toContainText(/R\$\s*159,90/);
+    await page.getByText("Guia de medidas", { exact: true }).press("Enter");
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Entrar para comprar" })).toBeDisabled();
+    await page.goto("http://mare.localhost:5173/loja?camisa=SEM-RESULTADO-000");
+    await expect(page.getByText(/Esta camisa não está disponível/)).toBeVisible();
+    await expect(page.locator(".shop-code")).toHaveCount(0);
+    await page.getByRole("link", { name: "Ver a coleção", exact: true }).click();
+    await expect(page).toHaveURL("http://mare.localhost:5173/loja");
+    await expect(page.locator(".shop-code")).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});
+
 test("coleções · SSR público, duas lojas e o código exato no pedido", async ({ page, request }) => {
   const response = await request.get(address);
   expect(response.status()).toBe(200);
@@ -118,7 +160,11 @@ test("coleções · mesmo nome da camisa na página anterior não substitui o SK
     const response = await route.fetch({ url: url.origin + "/api/shop?q=ORLA-27" });
     const data = await response.json();
     const product = data.items[0];
-    if (code) return route.fulfill({ response, json: data });
+    if (code)
+      return route.fulfill({
+        response,
+        json: { ...data, items: [{ ...product, name: "Titular atualizada ORLA-27" }] },
+      });
     return route.fulfill({
       response,
       json: {
@@ -129,6 +175,7 @@ test("coleções · mesmo nome da camisa na página anterior não substitui o SK
     });
   });
   await page.goto("/loja?camisa=ORLA-27");
+  await expect(page.getByRole("heading", { name: "Titular atualizada ORLA-27" })).toBeVisible();
   await expect(page.locator(".shop-code")).toContainText("ORLA-27-");
   await expect(page.getByText("Modelo anterior ORLA-27")).toHaveCount(0);
   expect(queries).toEqual(["primeira", "ANTERIOR-1"]);

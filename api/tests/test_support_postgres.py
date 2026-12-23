@@ -258,7 +258,8 @@ def test_b4_d2_suspended_shop_same_reference_late_payment_d4_two_discount_decisi
         first_incident(desk, fresh)
 
 
-def test_d1_two_agents_one_line_and_expired_access_even_for_a_replay() -> None:
+@pytest.mark.parametrize("covered", [False, True])
+def test_d1_two_agents_one_line_and_expired_access_even_for_a_replay(covered: bool) -> None:
     with (
         TestClient(app, base_url=AURORA) as shop,
         TestClient(app, base_url=CENTRAL) as buyer,
@@ -285,6 +286,20 @@ def test_d1_two_agents_one_line_and_expired_access_even_for_a_replay() -> None:
         grant = write(first)
         assert a.post(path, headers=grant, json=permit).status_code == 202
         send(b, second, path, permit)
+        if covered:
+            discounted = send(
+                a,
+                first,
+                path,
+                {
+                    "case_id": case,
+                    "action": "adjust",
+                    "reason": "discount",
+                    "amount_cents": receipt["total_cents"],
+                },
+            )
+            line = discounted["lines"][-1]
+            assert line["next_return_cents"] == 0
         cancel = {
             "action": "adjust",
             "reason": "cancel",
@@ -297,7 +312,8 @@ def test_d1_two_agents_one_line_and_expired_access_even_for_a_replay() -> None:
         assert sorted(code for code, _ in attempts) == [202, 409]
         detail = buyer.get(path, headers=h).json()
         assert [piece["cancelled"] for piece in detail["lines"]] == [0, 1]
-        assert detail["payment"]["pending_cents"] == line["next_return_cents"]
+        expected = receipt["total_cents"] if covered else line["next_return_cents"]
+        assert detail["payment"]["pending_cents"] == expected
         assert len(detail["payment"]["adjustments"]) == 1
         with schema.begin() as db:
             db.execute(text("SELECT set_config('app.store_id',:s,true)"), {"s": str(aurora)})

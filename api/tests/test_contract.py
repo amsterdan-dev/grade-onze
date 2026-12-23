@@ -3,6 +3,14 @@ import pytest
 from marketplace.bootstrap.api import app
 
 
+def test_adjustment_contract_allows_zero_but_not_negative_cents() -> None:
+    body = app.openapi()["components"]["schemas"]["AdjustmentRequest"]
+    amount = body["properties"]["amount_cents"]
+    assert amount["type"] == "integer"
+    assert amount["exclusiveMinimum"] == -1
+    assert "amount_cents" in body["required"]
+
+
 def test_edit_contract_matches_the_wire() -> None:
     operation = app.openapi()["paths"]["/api/store"]["patch"]
     headers = {p["name"].lower(): p for p in operation["parameters"]}

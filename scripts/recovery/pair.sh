@@ -13,9 +13,19 @@ require_same "${APPROVED_B:?}" "$(pin "$b")" manifesto
 test "$APPROVED_A" != "$APPROVED_B"
 repo=caranguejo-mg/grade-onze
 revision=$(git rev-parse HEAD)
-require_same "$revision" "$(field "$a" sha)" origem
-require_same "$revision" "$(gh api "repos/$repo/commits/main" --jq .sha)" main
-git merge-base --is-ancestor "$(field "$b" sha)" "$revision"
+require_tip "$revision" "$repo"
+current=$(field "$a" sha)
+previous=$(field "$b" sha)
+for sha in "$current" "$previous"; do
+    test "${#sha}" = 40 && echo "$sha" | grep -Eq '^[a-f0-9]{40}$' || exit 1
+done
+test "$previous" != "$current"
+git merge-base --is-ancestor "$previous" "$current"
+if [ "$current" != "$revision" ]; then
+    scope=$(bash scripts/ci-scope.bash "$current" "$revision" release)
+    require_same docs "$scope" origem
+    echo "I5 · Imagens de $current. Até $revision, apenas documentação."
+fi
 verify_bundle() (
     bundle=$1
     sha=$(field "$bundle" sha)
@@ -66,7 +76,7 @@ if (require_images "$api" "$web" "$api" "$other" "$worker"); then exit 1; fi
 if (require_same "$APPROVED_A" "$(pin "$b")" manifesto); then exit 1; fi
 echo 'I5 · mistura e troca de manifesto bloqueadas antes da migração.'
 require_images "$api" "$web" "$(cat "$a/api.digest")" "$(cat "$a/web.digest")" "$worker"
-require_same "$revision" "$(gh api "repos/$repo/commits/main" --jq .sha)" main
+require_tip "$revision" "$repo"
 if [ "${3:-}" = rollback ]; then exit 0; fi
 API_IMAGE=$api WEB_IMAGE=$web SCHEMA_HEAD=$(field "$a" schema)
 export API_IMAGE WEB_IMAGE SCHEMA_HEAD

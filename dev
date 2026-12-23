@@ -166,6 +166,10 @@ case "$cmd" in
     compose run --rm --no-deps -T prepare
     versions
     compose up -d --wait --no-deps --renew-anon-volumes --force-recreate api worker web
+    api timeout 60s python scripts/health.py wait || {
+      echo 'Falha ao confirmar a API e as duas vitrines em 60 s. Confira ./dev probe e ./dev signals.' >&2
+      exit 1
+    }
     port="$(compose port web 5173)"
     mailbox="$(compose port mailpit 8025)"
     echo "E-mail de teste http://$mailbox/"

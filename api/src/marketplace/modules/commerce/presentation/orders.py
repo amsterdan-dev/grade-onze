@@ -49,7 +49,13 @@ class AdjustmentRequest(BaseModel):
     reason: Literal["cancel", "discount"]
     line_id: UUID | None
     quantity: int = Field(strict=True, ge=0, le=10)
-    amount_cents: int = Field(strict=True, gt=0, le=9007199254740991)
+    amount_cents: int = Field(
+        strict=True,
+        # Keep exclusiveMinimum in OpenAPI. Integer cents now also accept zero.
+        gt=-1,
+        le=9007199254740991,
+        description="Zero somente ao cancelar unidades sem valor adicional a devolver.",
+    )
 
 
 class OrderAdjustment(BaseModel):
@@ -119,7 +125,11 @@ class OrderReceipt(BaseModel):
                 **piece.model_dump(),
                 net_cents=line.net_cents,
                 cancelled=line.cancelled,
-                next_return_cents=line.return_value(1) if line.cancelled < line.quantity else None,
+                next_return_cents=(
+                    line.cancellation_value(1, payment.available_cents)
+                    if payment.status == "paid" and line.cancelled < line.quantity
+                    else None
+                ),
             )
             for piece, line in zip(review.lines, order.lines, strict=True)
         ]

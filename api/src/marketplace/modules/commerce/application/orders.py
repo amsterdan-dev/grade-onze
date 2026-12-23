@@ -83,6 +83,8 @@ class Order:
 class Balance(Protocol):
     @property
     def status(self) -> str: ...
+    @property
+    def available_cents(self) -> int: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,11 +235,17 @@ class DirectSales:
                 )
                 if not line:
                     raise OrderConflict
-                units = cancellation(line, command)
+                units = cancellation(line, command, receipt.payment.available_cents)
                 desk.orders.cancel(order_id, line.id, units, key)
-            desk.accounts.adjust(order_id, key, command)
+            if command.amount_cents:
+                desk.accounts.adjust(order_id, key, command)
+            # A dispute may have won the payment lock while cancelling the units.
+            # Recheck even when no new financial adjustment was needed.
+            result = desk.receipt(order_id)
+            if result.payment.status != "paid":
+                raise OrderConflict
             desk.orders.remember(op, order_id)
-            return desk.receipt(order_id)
+            return result
 
     def event(self, host: str, user: Identity, key: UUID, order_id: UUID, event: Event) -> Receipt:
         with self.transaction(host, user, event.office, "command") as desk:

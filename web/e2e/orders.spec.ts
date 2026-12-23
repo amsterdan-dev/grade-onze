@@ -309,7 +309,33 @@ test("D4 e T6 · uma resposta perdida não duplica o abatimento de trinta reais"
     });
     expect(confirmed.payment.adjustments).toHaveLength(1);
     expect(confirmed.lines[0]?.cancelled).toBe(0);
+    expect(confirmed.lines[0]?.next_return_cents).toBe(7000);
+    await press(page, "Cancelar uma unidade de SOL-100-AZ · SOL 08");
+    await expect(page.getByText(/Valor a devolver · R\$\s*70,00/)).toBeVisible();
+    await press(page, "Voltar sem alterar");
     expect(sent).toHaveLength(1);
+  });
+});
+
+test("um abatimento integral permite cancelar a peça sem outro estorno", async ({ page }) => {
+  await withShirts(page, { "RIO-100": 10000 }, async () => {
+    const order = await submit(page, "Confirmar pedido", orders);
+    await pay(page, order);
+    await find(page, order.id);
+    await press(page, "Abatimento");
+    await page.getByLabel("Valor do abatimento em reais", { exact: true }).fill("100,00");
+    const path = orders + "/" + order.id + "/adjustments";
+    const granted = await submit(page, "Confirmar abatimento", path, 202);
+    expect(granted.lines[0]?.next_return_cents).toBe(0);
+    await expect(button(page, "Abatimento")).toHaveCount(0);
+    await press(page, "Cancelar uma unidade de RIO-100-AZ · SOL 08");
+    await expect(page.getByText(/sem gerar outro estorno/)).toBeVisible();
+    const cancelled = await submit(page, "Confirmar cancelamento", path, 202);
+    expect(cancelled.lines[0]?.cancelled).toBe(1);
+    expect(cancelled.payment.adjustments).toEqual(granted.payment.adjustments);
+    await expect(button(page, "Confirmar cancelamento")).toHaveCount(0);
+    await expect(page.getByText(/Nenhum estorno adicional é necessário/)).toBeVisible();
+    await expect(page.getByText("Unidades canceladas · 1")).toBeVisible();
   });
 });
 

@@ -7,6 +7,16 @@ require_same() {
   fi
 }
 
+# Check both ends again after verifying the release artifacts.
+require_tip() (
+  state=$(git status --porcelain --untracked-files=all) || exit 1
+  test -z "$state" || { echo 'A recuperação exige um checkout limpo.' >&2; exit 1; }
+  local_sha=$(git rev-parse HEAD) || exit 1
+  require_same "$1" "$local_sha" checkout
+  remote_sha=$(gh api "repos/$2/commits/main" --jq .sha) || exit 1
+  require_same "$1" "$remote_sha" main
+)
+
 # The worker and migration must use the approved API image.
 require_images() {
   require_same "$1" "$3" api

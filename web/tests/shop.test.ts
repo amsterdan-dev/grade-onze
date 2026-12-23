@@ -1,10 +1,30 @@
 import { expect, test } from "vite-plus/test";
+import { isPublicShopPath } from "../src/api/public.server";
 import {
   chooseVariant,
   incompatiblePrint,
   normalizedPrint,
   validQuantity,
 } from "../src/features/shop/model/choice";
+
+test("C2 · a vitrine no servidor admite somente o catálogo ou código e cursor válidos", () => {
+  expect(isPublicShopPath("/api/shop")).toBe(true);
+  expect(isPublicShopPath("/api/shop?q=ORLA-27")).toBe(true);
+  expect(isPublicShopPath("/api/shop?q=ORLA-27&after=ANTERIOR-1")).toBe(true);
+  for (const path of [
+    "/api/cart",
+    "/api/shop?q=",
+    "/api/shop?after=ORLA-27",
+    "/api/shop?q=ORLA-27&after=",
+    "/api/shop?q=ORLA-27&after=A--B",
+    "/api/shop?q=ORLA-27&q=ORLA-28",
+    "/api/shop?q=ORLA-27&color=blue",
+    "/api/shop?q=ORLA-27%26size%3DM",
+    "/api/shop?q=" + "A".repeat(49),
+  ]) {
+    expect(isPublicShopPath(path)).toBe(false);
+  }
+});
 
 test("F4 · mantém a última cor escolhida e nunca substitui uma variante sem estoque", () => {
   const variants = [

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import type { CartState, ShopPage } from "../src/api/generated/models";
 import { pendingOrderKey } from "../src/api/session";
 import { openShop } from "./shop-view.mjs";
 import { checkLayout } from "./team-support";
@@ -50,6 +51,147 @@ async function remove(page: Page, position: number) {
   await button(page, "Remover peça " + position).press("Enter");
   await expect(page.locator(".cart-line")).toHaveCount(count - 1);
 }
+
+async function withCart(page: Page) {
+  const host = "aurora.localhost";
+  const cart: CartState = {
+    host,
+    intent: "primeira",
+    revision: 1,
+    delivery: "pickup",
+    coupon: null,
+    valid_until: null,
+    subtotal_cents: 14990,
+    discount_cents: 0,
+    shipping_cents: 0,
+    total_cents: 14990,
+    lines: [
+      {
+        id: "peca",
+        offer_id: "titular",
+        name: "Camisa titular Orla",
+        sku: "ORLA-27-AZ",
+        color: "blue",
+        size: "M",
+        quantity: 1,
+        print: "ANA 10",
+        revision: 1,
+        unit_cents: 14990,
+      },
+    ],
+  };
+  await page.route(aurora + "/api/session", (route) =>
+    route.fulfill({ json: { host, role: "viewer", csrf: "ensaio" } }),
+  );
+  await page.route(aurora + "/api/cart", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") return route.fulfill({ json: cart });
+    expect(request.postDataJSON()).toMatchObject({ action: "remove", line_id: "peca" });
+    await route.fulfill({
+      json: {
+        ...cart,
+        intent: "segunda",
+        revision: 2,
+        lines: [],
+        subtotal_cents: 0,
+        total_cents: 0,
+      },
+    });
+  });
+  await page.goto(aurora + "/loja?camisa=ORLA-27");
+  await expect(button(page, "Editar peça 1")).toBeEnabled();
+}
+
+test("C2 · uma falha de leitura conserva a edição só até a sessão expirar", async ({ page }) => {
+  await withCart(page);
+  await button(page, "Editar peça 1").press("Enter");
+  const text = page.getByLabel("Editar estampa", { exact: true });
+  const quantity = page.getByLabel("Editar quantidade", { exact: true });
+  await text.fill("BIA 12");
+  await quantity.fill("2");
+  await button(page, "Limpar filtros").press("Enter");
+  await expect(page).toHaveURL("/loja");
+  await expect(text).toHaveValue("BIA 12");
+  const endpoint = aurora + "/api/cart";
+  await page.route(endpoint, (route) => route.abort(), { times: 1 });
+  await button(page, "Atualizar carrinho").press("Enter");
+  await expect(page.getByText(/Não foi possível consultar o carrinho/)).toBeVisible();
+  await expect(button(page, "Salvar peça")).toBeDisabled();
+  await page.route(
+    endpoint,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { code: "unavailable", title: "Tente novamente", status: 503 },
+      }),
+    { times: 1 },
+  );
+  await Promise.all([
+    page.waitForResponse((response) => response.url() === endpoint && response.status() === 503),
+    button(page, "Atualizar carrinho").press("Enter"),
+  ]);
+  await expect(button(page, "Atualizar carrinho")).toBeEnabled();
+  await expect(text).toHaveValue("BIA 12");
+  await expect(button(page, "Salvar peça")).toBeDisabled();
+  await button(page, "Atualizar carrinho").press("Enter");
+  await expect(button(page, "Salvar peça")).toBeEnabled();
+  await expect(text).toHaveValue("BIA 12");
+  await expect(quantity).toHaveValue("2");
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      status: 401,
+      json: { code: "session_required", title: "Entre na loja", status: 401 },
+    }),
+  );
+  await button(page, "Atualizar carrinho").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("A sessão expirou");
+  await expect(text).toHaveCount(0);
+  await expect(page.locator(".shop-cart")).toHaveCount(0);
+});
+
+test("C2 · o carrinho anuncia erro e confirmação mesmo com a busca vazia", async ({ page }) => {
+  await withCart(page);
+  const search = page.getByRole("searchbox", { name: "Buscar camisas" });
+  await search.fill("SEM-RESULTADO-000");
+  await search.press("Enter");
+  await expect(page.getByText("Nenhuma camisa encontrada.")).toBeVisible();
+  await page.route(aurora + "/api/cart", (route) => route.abort(), { times: 1 });
+  await button(page, "Remover peça 1").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("A confirmação não chegou");
+  await button(page, "Atualizar carrinho").press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Carrinho atualizado" })).toBeVisible();
+  await remove(page, 1);
+  await expect(page.getByRole("status").filter({ hasText: "Peça removida" })).toBeVisible();
+});
+
+test("C2 · tentar de novo recupera a página que falhou e foca sua primeira camisa", async ({
+  page,
+}) => {
+  const endpoint = aurora + "/api/shop?q=ORLA";
+  const catalog = (await (await page.request.get(endpoint)).json()) as ShopPage;
+  const item = catalog.items.find((entry) => entry.sku === "ORLA-27");
+  if (!item) throw new Error("Faltou a camisa titular");
+  const second = { ...item, offer_id: "segunda", sku: "ORLA-28", name: "Orla visitante" };
+  const cursors: (string | null)[] = [];
+  await page.route(endpoint + "**", async (route) => {
+    const after = new URL(route.request().url()).searchParams.get("after");
+    cursors.push(after);
+    if (after && cursors.length === 2) return route.abort();
+    await route.fulfill({
+      json: { ...catalog, items: [after ? second : item], next_after: after ? null : item.sku },
+    });
+  });
+  await openShop(page, aurora);
+  const input = page.getByRole("searchbox", { name: "Buscar camisas" });
+  await input.fill("ORLA");
+  await input.press("Enter");
+  await button(page, "Ver mais camisas").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("próxima página");
+  await expect(page.locator(".shop-code")).toContainText("ORLA-27-");
+  await button(page, "Tentar de novo").press("Enter");
+  await expect(page.getByRole("button", { name: /Orla visitante/ })).toBeFocused();
+  expect(cursors).toEqual([null, "ORLA-27", "ORLA-27"]);
+});
 
 test("a loja renderiza o catálogo público e permite consultar medidas sem ler o carrinho", async ({
   page,

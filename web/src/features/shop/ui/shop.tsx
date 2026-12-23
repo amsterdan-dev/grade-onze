@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUpRight, Search, ShoppingBag, Star } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { shop, type Cart, type Filter } from "../api/shop";
 import { ratings } from "../api/ratings";
@@ -14,7 +14,8 @@ import { useInteractive } from "./use-interactive";
 import "./shop.css";
 
 type Props = {
-  initialCode?: string | undefined;
+  exact: string | undefined;
+  onLeaveCode: () => void;
   host: string;
   csrf: string | null;
   onSignIn: () => void;
@@ -116,14 +117,15 @@ function Reputation({ host }: { host: string }) {
   );
 }
 
-export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
-  const [exact, selectExact] = useState(initialCode);
-  const [filters, filter] = useState<Filter>(initialCode ? { q: initialCode } : {});
+export function Shop({ host, csrf, onSignIn, onReview, exact, onLeaveCode }: Props) {
+  const [filters, filter] = useState<Filter>({});
   const [selected, show] = useState<string>();
   const section = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const firstNew = useRef<number | null>(null);
   const ready = useInteractive();
   const query = useInfiniteQuery({
-    ...shop(host, filters, exact),
+    ...shop(host, exact ? { q: exact } : filters, exact),
     enabled: !exact || ready,
     ...(exact ? { staleTime: 0, gcTime: 0 } : {}),
   });
@@ -132,6 +134,22 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
   const item = items.find((entry) => entry.offer_id === selected) ?? items[0];
   const flow = useCart(host, csrf, () => void query.refetch());
   const cart = flow.cart;
+
+  useEffect(() => {
+    const index = firstNew.current;
+    if (index === null || query.isFetching) return;
+    firstNew.current = null;
+    if (items.length > index) list.current?.querySelectorAll("button")[index]?.focus();
+  }, [query.isFetching, items.length]);
+
+  function load() {
+    if (query.isError && !query.isFetchNextPageError) {
+      void query.refetch();
+      return;
+    }
+    firstNew.current = items.length;
+    void query.fetchNextPage();
+  }
 
   return (
     <main className="direct-shop" data-store={host}>
@@ -148,9 +166,10 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
           )}
         </div>
         <Filters
-          initial={initialCode ?? ""}
+          initial={exact ?? ""}
           apply={(next) => {
-            selectExact(undefined);
+            firstNew.current = null;
+            if (exact) onLeaveCode();
             filter(next);
             show(undefined);
           }}
@@ -168,6 +187,13 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
             signedIn={!!csrf && !flow.expired}
             onSignIn={onSignIn}
           />
+        ) : exact && !ready ? (
+          <p role="status">
+            {first ? "Esta camisa não está disponível." : "Não foi possível consultar a loja."}{" "}
+            <a className="underline" href="/loja">
+              Ver a coleção
+            </a>
+          </p>
         ) : (
           <p role="status">
             {query.isPending
@@ -183,7 +209,7 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
       {(items.length > 1 || query.hasNextPage || query.isError) && (
         <section className="shop-products">
           <h2>Mais da coleção</h2>
-          <ul>
+          <ul ref={list} aria-busy={query.isFetchingNextPage}>
             {items.map((result) => (
               <li key={result.offer_id}>
                 <button
@@ -203,20 +229,13 @@ export function Shop({ host, csrf, onSignIn, onReview, initialCode }: Props) {
               </li>
             ))}
           </ul>
-          {query.isError ? (
-            <Button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>
-              Tentar de novo
+          {query.isFetchNextPageError && (
+            <p role="alert">Não foi possível carregar a próxima página.</p>
+          )}
+          {(query.isError || query.hasNextPage) && (
+            <Button type="button" disabled={query.isFetching} onClick={load}>
+              {query.isError ? "Tentar de novo" : "Ver mais camisas"}
             </Button>
-          ) : (
-            query.hasNextPage && (
-              <Button
-                type="button"
-                disabled={query.isFetching}
-                onClick={() => void query.fetchNextPage()}
-              >
-                Ver mais camisas
-              </Button>
-            )
           )}
         </section>
       )}

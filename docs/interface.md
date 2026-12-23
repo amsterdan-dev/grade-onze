@@ -261,3 +261,9 @@ A equipe de produto ainda precisa observar o uso em celular real, a leitura assi
 ## Deslocamento de preço e busca
 
 As referências visuais esperam as fontes para comparar o desenho final. Para verificar o que ocorre durante o carregamento, a [prova de estabilidade](../web/e2e/stability.spec.ts) controla a resposta da Barlow Condensed. A [comparação de desempenho](desempenho.md) registra as dimensões, os dados fictícios e os resultados de duas rodadas em seis telas. Repita a prova ao trocar a fonte, o título, o preço ou a largura da área de compra.
+
+## Entrega 08 · recuperação na loja e no atendimento
+
+Na [loja](../web/e2e/marketplace.spec.ts), a oferta de uma camisa precisa aparecer antes de habilitar os controles. Aguarde o botão **Limpar filtros** ficar disponível, pressione Enter e recarregue. A camisa removida do endereço não deve voltar. Ao tentar novamente depois de uma falha de paginação, o foco acompanha a primeira opção nova.
+
+No [carrinho](../web/e2e/shop.spec.ts), teste a leitura interrompida com uma estampa ainda em edição e repita depois da expiração da sessão. Confira a mensagem de sucesso mesmo numa busca sem resultados. Na loja e na central, uma unidade já coberta pelo crédito anterior pode ser retirada sem lançar outro estorno. A [prova da venda](../web/e2e/orders.spec.ts) distingue a quantidade de peças do valor a devolver.

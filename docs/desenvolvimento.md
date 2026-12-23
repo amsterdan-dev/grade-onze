@@ -88,7 +88,7 @@ Em 01.2 a tabela foi criada na primeira passagem com `CREATE TABLE probe(n int p
 | Ação | Efeito |
 | --- | --- |
 | `./dev migrate` | Aplica as migrações e a carga local idempotente |
-| `./dev contract` | Exporta `contracts/openapi.json` a partir da API |
+| `./dev contract` | Exporta `contracts/openapi.json` a partir da API e regenera o cliente Orval. O gerador limpa o diretório de saída. Revise o diff nos dois destinos |
 | `./dev contract-check` | Compara o contrato da API e regenera o cliente em pasta temporária para detectar divergências |
 | `./dev integration` | Cria um projeto Compose único, migra, carrega dados próprios e testa API e banco |
 | `./dev restore-test` | Executa a integração, verifica a cópia-base e repete WAL até o ponto escolhido no auxiliar |

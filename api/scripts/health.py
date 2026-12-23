@@ -1,7 +1,9 @@
 """Bounded local signals. No customer routes, raw messages or arbitrary targets in the report."""
 
 import json
+import re
 import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from http.client import HTTPConnection, HTTPException
@@ -103,37 +105,54 @@ def dashboard(lines: Iterable[str]) -> tuple[str, list[str]]:
     return "\n".join(rows), alarms
 
 
-def get(target: str, port: int, path: str, host: str) -> int:
+type Check = Callable[[str, int, str, str], tuple[int, bytes]]
+
+
+def get(target: str, port: int, path: str, host: str) -> tuple[int, bytes]:
     conn = HTTPConnection(target, port, timeout=5)
     try:
         conn.request("GET", path, headers={"Host": host})
-        return conn.getresponse().status
+        response = conn.getresponse()
+        return response.status, response.read(2**20) if target == "web" else b""
     finally:
         conn.close()
 
 
-def probe(
-    check: Callable[[str, int, str, str], int] = get,
-) -> Iterator[tuple[str, bool]]:
+def probe(check: Check = get) -> Iterator[tuple[str, bool]]:
     for name, target, port, path, host in (
         ("api", "api", 8000, "/ready", "aurora.localhost"),
         ("aurora", "web", 5173, "/", "aurora.localhost"),
         ("mare", "web", 5173, "/", "mare.localhost"),
     ):
         try:
-            ok = check(target, port, path, host) == 200
+            status, body = check(target, port, path, host)
+            ok = status == 200
+            if target == "web":
+                store = re.search(rb'<main\b[^>]*\sdata-store="([^"]+)"', body)
+                ok = ok and store is not None and store[1] == host.encode()
         except OSError, HTTPException:
             ok = False
         yield name, ok
 
 
+def readiness(attempts: int, check: Check = get) -> int:
+    for attempt in range(1, attempts + 1):
+        if attempt > 1:
+            time.sleep(1)
+        failed = False
+        for name, ok in probe(check):
+            print(f"{attempt} · {name}", "disponível" if ok else "indisponível", flush=True)
+            failed |= not ok
+        if not failed:
+            return 0
+    return 1
+
+
 def main() -> int:
     if sys.argv[1:] == ["probe"]:
-        failed = False
-        for name, ok in probe():
-            print(name, "disponível" if ok else "indisponível")
-            failed |= not ok
-        return int(failed)
+        return readiness(1)
+    if sys.argv[1:] == ["wait"]:
+        return readiness(60)
     if sys.argv[1:] != ["report"]:
         return 2
     body, alarms = dashboard(sys.stdin)

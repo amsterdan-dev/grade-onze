@@ -210,7 +210,9 @@ def test_refund_timeout_needs_the_original_notice_before_releasing_the_balance(
         assert [m["kind"] for m in cleared["movements"]].count("refund") == 1
 
 
-@pytest.mark.parametrize(("shipping", "prior"), [(True, 0), (True, 400), (False, 0)])
+@pytest.mark.parametrize(
+    ("shipping", "prior"), [(True, 0), (True, 400), (True, 1_501), (False, 0), (False, 400)]
+)
 def test_cancelled_delivery_keeps_only_the_uncovered_shipping_for_a_manual_refund(
     shipping: bool, prior: int
 ) -> None:
@@ -262,13 +264,17 @@ def test_cancelled_delivery_keeps_only_the_uncovered_shipping_for_a_manual_refun
         assert partial["shipping_refund_cents"] is None
         assert "delivery" in partial["issues"]
         assert "shipping_refund" not in partial["issues"]
-        event(client, h, order, "refund", request_refund(second["net_cents"], second["id"]))
+        remaining = purchase["total_cents"] - prior - first["net_cents"]
+        expected = min(remaining, second["net_cents"])
+        current = client.get(f"{orders}/{order}", headers=h).json()
+        assert current["lines"][1]["next_return_cents"] == expected
+        event(client, h, order, "refund", request_refund(expected, second["id"]))
         residual = balance(client, h, order)
-        due = (1500 - prior) if shipping else 0
+        due = max(0, purchase["shipping_cents"] - prior)
         assert residual["shipping_refund_cents"] == due
         assert not residual["delivered"]
         assert "delivery" not in residual["issues"]
-        assert ("shipping_refund" in residual["issues"]) == shipping
+        assert ("shipping_refund" in residual["issues"]) == bool(due)
         assert not residual["confirm_cents"]
         assert residual["held_cents"] == due - (due * 5 + 50) // 100
         assert not residual["pending_cents"]
@@ -284,6 +290,48 @@ def test_cancelled_delivery_keeps_only_the_uncovered_shipping_for_a_manual_refun
         assert complete["held_cents"] == complete["confirm_cents"] == 0
         assert not complete["delivered"]
         assert not complete["issues"]
+
+
+def test_covered_units_cancel_once_without_creating_a_zero_refund() -> None:
+    with TestClient(app, base_url=AURORA) as client:
+        h = login(client)
+        receipt = client.post(orders, json=fill(client, h), headers=write(h)).json()
+        order = receipt["id"]
+        for action in ("issue", "capture"):
+            event(client, h, order, action)
+        path = f"{orders}/{order}/adjustments"
+        first, second = receipt["lines"]
+        cancel = {"reason": "cancel", "line_id": first["id"], "quantity": 1, "amount_cents": 0}
+        assert client.post(path, headers=write(h), json=cancel).status_code == 409
+        event(client, h, order, "dispute")
+        assert client.post(path, headers=write(h), json=cancel).status_code == 409
+        event(client, h, order, "release_dispute")
+        rebate = {
+            "reason": "discount",
+            "quantity": 0,
+            "line_id": None,
+            "amount_cents": receipt["total_cents"],
+        }
+        key = write(h)
+        granted = client.post(path, headers=key, json=rebate)
+        assert granted.status_code == 202
+        assert granted.json()["lines"][0]["next_return_cents"] == 0
+        op = write(h)
+        accepted = client.post(path, headers=op, json=cancel)
+        assert accepted.status_code == 202
+        assert client.post(path, headers=op, json=cancel).json() == accepted.json()
+        assert client.post(path, headers=write(h), json=cancel).status_code == 409
+        assert accepted.json()["payment"]["pending_cents"] == receipt["total_cents"]
+        event(client, h, order, "refund", key["Idempotency-Key"])
+        last = cancel | {"line_id": second["id"]}
+        assert client.post(path, headers=op, json=last).status_code == 409
+        assert client.post(path, headers=write(h), json=last).status_code == 202
+        final = client.get(f"{orders}/{order}", headers=h).json()
+        assert final["reservation"] == "released"
+        assert [line["cancelled"] for line in final["lines"]] == [1, 1]
+        assert len(final["payment"]["adjustments"]) == 1
+        assert final["payment"]["refunded_cents"] == receipt["total_cents"]
+        assert not balance(client, h, order)["issues"]
 
 
 def test_two_initial_reads_of_the_same_session_share_no_write_conflict() -> None:

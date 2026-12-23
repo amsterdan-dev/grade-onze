@@ -210,7 +210,15 @@ export function Basket({ cart, flow, onReview, distinct }: Props) {
         >
           Atualizar carrinho
         </Button>
-        {flow.notice && <p className="shop-hint">{flow.notice}</p>}
+        <div role="status">{flow.result && <p className="shop-hint">{flow.result}</p>}</div>
+        {flow.failed ? (
+          <p role="alert">
+            Não foi possível consultar o carrinho. Você está vendo a última versão. Atualize o
+            carrinho antes de continuar.
+          </p>
+        ) : (
+          flow.notice && <p role="alert">{flow.notice}</p>
+        )}
       </div>
       {cart.lines.length > 0 && (
         <Totals

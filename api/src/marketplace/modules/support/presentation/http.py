@@ -96,7 +96,9 @@ class SupportCommand(BaseModel):
             or (action != "rate" and "share" in self.model_fields_set)
             or (self.verified and action != "access")
             or (action == "adjust") != bool(self.reason)
-            or (action == "adjust") != (self.amount_cents > 0)
+            or (action != "adjust" and self.amount_cents != 0)
+            or (self.reason == "discount" and self.amount_cents == 0)
+            or (self.reason == "cancel" and "amount_cents" not in self.model_fields_set)
             or (self.reason == "cancel") != (self.line_id is not None)
             or (self.reason == "cancel") != (self.quantity > 0)
         ):

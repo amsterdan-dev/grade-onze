@@ -28,6 +28,8 @@ O [caso B1](../api/tests/test_payments_postgres.py) usa duas conexões concorren
 
 Na segunda prova, duas capturas distintas para aquela compra somam R$ 200 recebidos. Há uma única compra de R$ 100, uma devolução devida de R$ 100 e uma única parcela comercial. A equipe financeira confere a conta e os dois movimentos, acompanha o ajuste por excesso e concilia a devolução. A segunda captura não dá direito a produzir outra peça.
 
+A partir de [0041](../api/migrations/versions/0041_movement_identity.py), o banco compara o identificador e o valor quando chega outro aviso de uma captura, excesso, contestação ou liberação da mesma tentativa. A mesma movimentação pode chegar duas vezes. Um valor diferente exige conferência e retorna conflito antes de gravar o aviso. Reproduza uma contestação seguida de liberação e abatimento na [prova de repasse](../api/tests/test_dispute_postgres.py). A alteração preserva o histórico. Se um pedido já apresentar `movement_mismatch`, mantenha o repasse bloqueado até reconciliar os registros.
+
 ## Cancelamento e abatimento
 
 A equipe comercial solicita o ajuste em `POST /api/orders/{order_id}/adjustments` e acompanha o protocolo no histórico. O cancelamento informa a linha e a quantidade. Um abatimento não retira peças. A alteração da quantidade e o compromisso de devolução têm a mesma unidade de trabalho. Uma recusa do provedor encerra a tentativa financeira e conserva a obrigação.

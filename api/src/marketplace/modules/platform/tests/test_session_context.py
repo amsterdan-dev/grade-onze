@@ -58,6 +58,29 @@ def test_same_person_has_separate_sessions_and_permissions_per_host() -> None:
         assert a.get(path).status_code == 200
 
 
+def test_logout_revokes_only_the_selected_session_in_storage() -> None:
+    def count() -> int:
+        with schema.begin() as db:
+            db.execute(
+                text("SELECT set_config('app.store_id',:store,true)"), {"store": str(aurora)}
+            )
+            return int(
+                db.scalar(
+                    text("SELECT count(*) FROM sessions WHERE store_id=:shop AND actor=:actor"),
+                    {"shop": aurora, "actor": actor},
+                )
+            )
+
+    with TestClient(app, base_url=AURORA) as first, TestClient(app, base_url=AURORA) as second:
+        initial = count()
+        headers = login(first)
+        login(second)
+        assert count() == initial + 2
+        assert first.delete(path, headers=headers).status_code == 204
+        assert count() == initial + 1
+        assert second.get(path).status_code == 200
+
+
 def test_role_change_revokes_all_old_sessions_before_promotion_or_return() -> None:
     with (
         TestClient(app, base_url=AURORA) as client,

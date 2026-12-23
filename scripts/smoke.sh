@@ -22,6 +22,8 @@ for k in ("SETUP_PASSWORD","MIGRATION_PASSWORD","APP_PASSWORD","DEMO_PASSWORD","
     print(k+"="+secrets.token_hex(32))' > "$temp"
 trap cleanup EXIT
 trap 'exit 1' INT TERM
+docker run --rm -i --network none --add-host api:127.0.0.1 -e STORE_HOSTS -e MARKETPLACE_HOST \
+  "$WEB_IMAGE" node --input-type=module - < web/scripts/test-public-status.mjs
 sql() {
   smoke exec -T db psql -XAtq -U setup -d grade -v ON_ERROR_STOP=1 "$@"
 }

@@ -72,15 +72,17 @@ function Adjust({ order, busy, send }: Controls) {
     warn(false);
     select(null);
   }
+  if (order.payment.status !== "paid") return null;
   if (selected) {
     const discount = selected === "discount";
-    const value = discount ? cents(amount) : (selected.next_return_cents ?? 0);
+    const value = discount ? cents(amount) : selected.next_return_cents;
+    if (value === null) return null;
     return (
       <form
         className="adjustment-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!value || value > limit) {
+          if ((discount && !value) || value > limit) {
             warn(true);
             return;
           }
@@ -119,9 +121,10 @@ function Adjust({ order, busy, send }: Controls) {
           </>
         ) : (
           <p>
-            {selected.sku} · {selected.size} · {selected.print || selected.name}. Uma unidade sairá
-            do pedido assim que o cancelamento for aceito. Se o estorno falhar, a devolução
-            continuará pendente.
+            {selected.sku} · {selected.size} · {selected.print || selected.name}.{" "}
+            {value === 0
+              ? "Uma unidade sairá do pedido sem gerar outro estorno."
+              : "Uma unidade sairá do pedido assim que o cancelamento for aceito. Se o estorno falhar, a devolução continuará pendente."}
           </p>
         )}
         <p>Disponível para ajustes · {money(limit)}</p>
@@ -138,24 +141,25 @@ function Adjust({ order, busy, send }: Controls) {
       </form>
     );
   }
-  if (order.payment.status !== "paid" || limit <= 0) return null;
   return (
     <div className="sale-actions">
-      <Button
-        type="button"
-        disabled={busy}
-        variant="secondary"
-        onClick={(event) => {
-          trigger.current = event.currentTarget;
-          select("discount");
-        }}
-      >
-        Abatimento
-      </Button>
+      {limit > 0 && (
+        <Button
+          type="button"
+          disabled={busy}
+          variant="secondary"
+          onClick={(event) => {
+            trigger.current = event.currentTarget;
+            select("discount");
+          }}
+        >
+          Abatimento
+        </Button>
+      )}
       {order.lines.map(
         (line) =>
           line.next_return_cents !== null &&
-          line.next_return_cents > 0 &&
+          line.next_return_cents >= 0 &&
           line.next_return_cents <= limit && (
             <Button
               key={line.id}
@@ -184,6 +188,7 @@ export function Receipt({
   locked,
 }: Controls & { scope: Scope; reload: () => void; locked: boolean }) {
   const p = order.payment;
+  const cancelled = order.lines.reduce((total, line) => total + line.cancelled, 0);
   const store = scope === "store";
   const manual = !busy && !locked;
   const status = p.status;
@@ -233,7 +238,12 @@ export function Receipt({
           )}
         </div>
         {store && !locked && (
-          <Adjust key={p.adjustments.length} order={order} busy={busy} send={send} />
+          <Adjust
+            key={`${p.adjustments.length}-${cancelled}`}
+            order={order}
+            busy={busy}
+            send={send}
+          />
         )}
       </div>
       <section className="sale-ticket" aria-label="Extrato do pedido">

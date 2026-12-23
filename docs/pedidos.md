@@ -30,11 +30,15 @@ O navegador guarda apenas a intenção opaca da confirmação pendente na origem
 
 Na Aurora, abra a venda paga como editora. Escolha a linha de Bia e confirme o cancelamento de uma unidade. Confira no extrato que a peça saiu e a de Ana continua. Selecione **Simular recusa** e depois **Retomar estorno**. Confira que a quantidade não voltou ao pedido e confirme a devolução no simulador. Um **Abatimento** reduz o valor sem cancelar peça alguma. Repita o fechamento com `./dev reconcile aurora.localhost` ou `dev.cmd reconcile aurora.localhost`. O [roteiro financeiro](financeiro.md) explica centavos, comissão, excedente, contestação e a data UTC opcional.
 
+Na venda direta, o valor a devolver é o menor entre o líquido das unidades escolhidas e o saldo disponível do pedido. Uma retirada de R$ 100,00 com abatimento de R$ 30,00 deixa R$ 70,00 para o cancelamento, mesmo se o abatimento ainda aguarda confirmação. Se houver [frete a devolver](repasses.md#devolver-o-frete-depois-de-cancelar-todas-as-peças), confira o saldo depois de retirar a última peça.
+
+Um cupom ou abatimento pode cobrir a unidade inteira. Nesse caso, confirme **R$ 0,00** apenas para retirar a peça e confira **Unidades canceladas** no pedido. Os ajustes anteriores permanecem no extrato. A operação não cria estorno de zero centavos. Enquanto houver contestação ou excedente em aberto, resolva a pendência antes de cancelar.
+
 ## O que atravessa cada fronteira
 
 - A vitrine pública vem do servidor. O navegador carrega a conta e os dados privados após a hidratação. A rota `/loja` separa revisão, pedidos e vendas. A [integração web](../web/src/features/orders/api/orders.ts) usa o cliente do OpenAPI e desliga o reenvio automático. A loja, o acesso e o histórico atual delimitam a consulta.
 - Na [aplicação comercial](../api/src/marketplace/modules/commerce/application/orders.py), a chave de operação reconhece uma repetição. A intenção identifica a compra mesmo com chaves diferentes em duas abas. O servidor trava o carrinho antes de procurar uma venda vencedora e exige as mesmas condições. Um conflito retorna 409. O desconto é rateado em centavos por linha.
-- A [integração](../api/src/marketplace/integrations/orders.py) reúne as portas de carrinho, venda, estoque e pagamento em uma transação. O simulador recebe uma ação posterior. A consulta ao histórico não autoriza um recebimento. A [API de pedidos](../api/src/marketplace/modules/commerce/presentation/orders.py) separa consulta, confirmação, evento e solicitação de ajuste. Uma resposta 202 registra a solicitação de ajuste. Consulte o extrato para saber se o dinheiro foi devolvido no simulador.
+- A [integração](../api/src/marketplace/integrations/orders.py) reúne as portas de carrinho, venda, estoque e pagamento em uma transação. O simulador recebe uma ação posterior. A consulta ao histórico não autoriza um recebimento. A [API de pedidos](../api/src/marketplace/modules/commerce/presentation/orders.py) separa consulta, confirmação, evento e solicitação de ajuste. Para cancelar uma unidade, envie em `amount_cents` o valor exato de `next_return_cents`. Zero indica uma unidade já coberta e `null` indica que não há proposta de cancelamento. Uma resposta 202 confirma o registro do ajuste comercial. Consulte o extrato para saber se o dinheiro foi devolvido no simulador.
 
 ## Provas e recuperação
 

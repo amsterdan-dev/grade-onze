@@ -70,7 +70,8 @@
         "additionalProperties": false,
         "properties": {
           "amount_cents": {
-            "exclusiveMinimum": 0.0,
+            "description": "Zero somente ao cancelar unidades sem valor adicional a devolver.",
+            "exclusiveMinimum": -1.0,
             "maximum": 9007199254740991.0,
             "title": "Amount Cents",
             "type": "integer"
@@ -6153,7 +6154,7 @@
   },
   "info": {
     "title": "Grade Onze",
-    "version": "0.20.0"
+    "version": "0.20.1"
   },
   "openapi": "3.1.0",
   "paths": {

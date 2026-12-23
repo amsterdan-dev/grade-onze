@@ -32,11 +32,31 @@ trap 'rm -rf "$tmp"' EXIT
   }
 
   expect_scope full empty
+  released=$base
   echo change >> README.md
   expect_scope docs readme
+  [[ $(bash "$root/scripts/ci-scope.bash" "$released" "$base" release) == docs ]]
   echo change >> docs/guide.md
   echo new > docs/guide-2.md
   expect_scope docs guides
+  [[ $(bash "$root/scripts/ci-scope.bash" "$released" "$base" release) == docs ]]
+  [[ $(bash "$root/scripts/ci-scope.bash" "$base" "$released" release) == full ]]
+  . "$root/scripts/guard.sh"
+  gh() { echo "$tip"; }
+  tip=$base
+  require_tip "$base" fixture
+  tip=$released
+  if require_tip "$base" fixture 2>/dev/null; then exit 1; fi
+  if require_tip "$released" fixture 2>/dev/null; then exit 1; fi
+  tip=$base
+  # A net documentation diff can conceal a code change followed by its reversal.
+  echo change >> api/app.py
+  if require_tip "$base" fixture 2>/dev/null; then exit 1; fi
+  expect_scope full code
+  echo app > api/app.py
+  expect_scope full undo-code
+  [[ $(bash "$root/scripts/ci-scope.bash" "$released" "$base") == docs ]]
+  [[ $(bash "$root/scripts/ci-scope.bash" "$released" "$base" release) == full ]]
   echo change >> docs/guide.md
   expect_scope full missing-base ""
   echo change >> README.md

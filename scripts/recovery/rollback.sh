@@ -29,6 +29,8 @@ if [ "$#" -eq 1 ]; then
     # protected runs and the four attested release images.
     sh scripts/recovery/pair.sh "${RELEASE_CURRENT:?}" "${RELEASE_PREVIOUS:?}" rollback
     test "$(jq -er .sha "$RELEASE_PREVIOUS/manifest.json")" = "$previous"
+    correction=$(jq -er .sha "$RELEASE_CURRENT/manifest.json")
+    test "$correction" != "$previous"
 fi
 temp=$(mktemp -d /tmp/grade-t11-XXXXXXXXXXXX)
 project=$(basename "$temp" | tr '[:upper:]' '[:lower:]')
@@ -183,14 +185,14 @@ ci stop destination
 echo 'T11 · A leu o esquema 0034_case_payments sem pedidos.'
 T11_IMAGE="$project-b"
 ci run --rm -T --no-deps prepare python -m marketplace.bootstrap.migrate
-test "$(sql grade "$version")" = 0040_art_authors
+test "$(sql grade "$version")" = 0041_movement_identity
 activate b "$b" grade
 client create
 saved=$(sql grade "$identity")
 test "${#saved}" -eq 64
 ci kill -s SIGKILL destination
 frozen
-echo 'T11 · B interrompida em 0040_art_authors. Uma cobrança pendente, saldo capturado zero.'
+echo 'T11 · B interrompida em 0041_movement_identity. Uma cobrança pendente, saldo capturado zero.'
 if activate legacy "$old" grade; then
     echo 'T11 · Uma API sem suporte ao pedido passou pela verificação.' >&2
     exit 1
@@ -219,6 +221,6 @@ frozen
 echo 'T11 · Operador de ensaio autorizou A após leitura, alteração e repetição em cópia.'
 activate a "$a" grade
 confirm
-test "$(sql grade "$version")" = 0040_art_authors
+test "$(sql grade "$version")" = 0041_movement_identity
 echo 'T11 · A compatível reativada. Esquema de B mantido. Nenhuma mensagem pendente.'
 echo 'T11 · Saldo de 14990 centavos, comissão de 750 e parcela da loja de 14240. Uma captura.'
