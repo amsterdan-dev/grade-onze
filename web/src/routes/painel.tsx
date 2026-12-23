@@ -16,6 +16,9 @@ function Panel() {
             <Link className="action secondary" to="/time">
               Campanhas de uniformes
             </Link>
+            <Link className="action secondary" to="/repasses">
+              Conferir repasses
+            </Link>
             <Catalog
               host={host}
               name={name}
