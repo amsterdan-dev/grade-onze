@@ -8,8 +8,11 @@ from sqlalchemy import text
 from marketplace.integrations.campaigns import StoreCampaigns
 from marketplace.integrations.carts import StoreCarts
 from marketplace.integrations.catalog import StoreCatalog
+from marketplace.integrations.fulfillment import StoreDelivery
 from marketplace.integrations.orders import StoreOrders
 from marketplace.integrations.purchases import StorePurchases
+from marketplace.integrations.settlements import StoreSettlements
+from marketplace.integrations.support import SupportDesk
 from marketplace.integrations.workshop import Workshop
 from marketplace.modules.artwork.application.service import AccessDenied as ArtworkDenied
 from marketplace.modules.artwork.application.service import Artwork
@@ -47,8 +50,12 @@ from marketplace.modules.commerce.presentation.carts import install_carts
 from marketplace.modules.commerce.presentation.catalog import CatalogClosed, install_catalog
 from marketplace.modules.commerce.presentation.orders import install_orders
 from marketplace.modules.commerce.presentation.purchases import PurchasesClosed, install_purchases
+from marketplace.modules.fulfillment.application.service import Fulfillment
+from marketplace.modules.fulfillment.presentation.http import install_fulfillment
+from marketplace.modules.fulfillment.public import DeliveryConflict, DeliveryDenied
 from marketplace.modules.inventory.public import CapacityConflict, StockConflict
-from marketplace.modules.payments.public import FinanceConflict
+from marketplace.modules.payments.presentation.settlements import install_settlements
+from marketplace.modules.payments.public import FinanceConflict, SettlementDenied
 from marketplace.modules.platform.application.enrollment import Enrollment
 from marketplace.modules.platform.application.listings import Listings
 from marketplace.modules.platform.application.moderation import Moderation
@@ -81,6 +88,14 @@ from marketplace.modules.platform.public import StoreAccess
 from marketplace.modules.production.application.service import Factory
 from marketplace.modules.production.domain.bench import Conflict as BenchConflict
 from marketplace.modules.production.presentation.http import install_factory
+from marketplace.modules.support.presentation.http import install_support
+from marketplace.modules.support.public import (
+    Service,
+    SignedOut,
+    SupportConflict,
+    SupportDenied,
+    Unavailable,
+)
 
 from .database import database
 from .openapi import contract
@@ -93,13 +108,28 @@ class PlatformAPI(FastAPI):
         return contract(self)
 
 
-app = PlatformAPI(title="Grade Onze", version="0.17.0")
+app = PlatformAPI(title="Grade Onze", version="0.18.0")
 environment = os.getenv("ENVIRONMENT")
 local = environment == "development"
 postgres = Postgres(engine)
 stores = Stores(postgres.transaction)
 ERRORS.update(
     {
+        SettlementDenied: (403, "settlement_denied", "Sem autorização para consultar repasses."),
+        SignedOut: (401, "support_session", "Entre novamente na central."),
+        SupportDenied: (403, "support_denied", "Confira sua autorização para este atendimento."),
+        Unavailable: (404, "support_unavailable", "Atendimento indisponível."),
+        SupportConflict: (
+            409,
+            "support_conflict",
+            "Confira a situação do atendimento e do recebimento.",
+        ),
+        DeliveryConflict: (
+            409,
+            "fulfillment_conflict",
+            "Confira a remessa e a situação das peças.",
+        ),
+        DeliveryDenied: (403, "fulfillment_denied", "Sem autorização para esta remessa."),
         MissingTag: (428, "revision_required", "Informe a revisão em If-Match."),
         InvalidTag: (400, "unsupported_revision", "Use uma única etiqueta em If-Match."),
         StaleProof: (412, "outdated", "A prova ou a grade mudou. Confira de novo."),
@@ -198,6 +228,18 @@ def workshop_user(request: Request, csrf: str) -> tuple[str, str, str]:
     return host, request.cookies.get("grade_dev" if local else "__Host-grade", ""), csrf
 
 
+def support_origin(request: Request) -> None:
+    if not testing or central != "central.localhost" or hostname(request) != central:
+        raise Unavailable
+    if request.method != "GET":
+        require_origin(request, local=local)
+
+
+install_settlements(app, StoreSettlements(engine, access), workshop_user, Problem)
+install_support(app, Service(SupportDesk(engine).transaction), support_origin, Problem, local=local)
+install_fulfillment(
+    app, Fulfillment(StoreDelivery(engine, access).transaction), workshop_user, Problem
+)
 install_artwork(app, Artwork(workshop.studio), workshop_user, Problem)
 install_factory(app, Factory(workshop.factory), workshop_user, Problem)
 install_campaigns(
