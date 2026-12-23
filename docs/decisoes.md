@@ -334,3 +334,23 @@ A [integração](../api/src/marketplace/integrations/support.py) usa a transaç�
 **Decisão.** Preservar o comportamento padrão. A [revisão 0036](../api/migrations/versions/0036_payment_labs.py) permite à preparação vincular explicitamente uma loja e um dos dez endereços internos à simulação. A tabela nasce vazia, com isolamento por loja. Exigir o par exato e os controles anteriores de sessão, papel e identidade. O cliente HTTP, o despachante e o trabalhador não podem efetuar o cadastro.
 
 **Consequências.** O [ensaio](carga.md) chega ao mesmo código de compra com dez lojas. Nada autoriza uma conta de pagamento real. Uma integração comercial exige uma decisão própria sobre credenciais, eventos, disputa de valores e evidência do provedor.
+
+## ADR 047 · Coleções públicas entre lojas
+
+Aceita em 23 de dezembro de 2026 no laboratório da etapa 08.
+
+**Problema.** A busca da loja separava as ofertas corretamente. Na central, quem buscava a mesma camiseta em duas confecções encontrava o formulário de cadastro de vendedores. Ler tabelas comerciais por uma conexão privilegiada criaria outro caminho de autorização.
+
+**Decisão.** A [consulta de coleções](../api/src/marketplace/modules/commerce/application/marketplace.py) usa a mesma oferta pública e a mesma disponibilidade da loja. A composição registra Aurora e Maré como participantes do ensaio. A central percorre apenas esses endereços, abrindo [uma transação sem sessão por loja](../api/src/marketplace/integrations/carts.py). Uma loja inativa some do resultado. Erros de banco interrompem a leitura. A resposta HTTP não pode ser armazenada. A ordenação e o cursor usam endereço e código da oferta. Um mesmo SKU em outra loja continua acessível.
+
+**Consequências.** A página mostra no máximo doze ofertas. Cada loja tem sua própria leitura consistente. Uma venda ou suspensão concorrente pode mudar a disponibilidade entre visitas. A loja de destino relê a publicação e valida a revisão antes da compra. A quantidade de consultas cresce com o número de participantes. Para ampliar a rede, medir o custo da busca e estudar um índice público com retirada verificável antes de substituir a leitura direta. Adicionar um vendedor à central requer validar sua ativação, endereço e política de catálogo.
+
+## ADR 048 · Dia de confirmação da devolução
+
+Aceita em 23 de dezembro de 2026 para a conferência do simulador.
+
+**Problema.** O primeiro aviso de um estorno pode registrar uma resposta perdida. Quando a confirmação chega depois da meia-noite UTC, a ordenação pela primeira tentativa mantém uma divergência mesmo com o valor devolvido.
+
+**Decisão.** Na [revisão 0037](../api/migrations/versions/0037_refund_day.py), limitar as evidências ao fechamento consultado e preferir a primeira confirmação efetiva do movimento. Enquanto só houver avisos de incerteza, manter o alerta. Os avisos, os lançamentos e as permissões da função são preservados. A migração interrompe a execução se encontrar uma definição inesperada.
+
+**Consequências.** A [regressão de virada do ano](../api/tests/test_daily_reconciliation_postgres.py) verifica o fechamento original e o seguinte por conciliação e por confirmação direta. Um reenvio não transfere a data do movimento. A volta ao binário anterior conserva a função corrigida. Reverter a função traria novamente a divergência e exigiria revisão dos fechamentos em aberto.
